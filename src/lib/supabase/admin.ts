@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { publicEnv } from "@/lib/env";
+import type { Database } from "@/lib/supabase/database.types";
 import { serverEnv } from "@/lib/env.server";
 
 /**
@@ -14,7 +15,11 @@ import { serverEnv } from "@/lib/env.server";
  * Nunca usar para ler conteúdos do site público.
  */
 export function createAdminClient() {
-  return createClient(publicEnv().NEXT_PUBLIC_SUPABASE_URL, serverEnv().SUPABASE_SECRET_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
+  return createClient<Database>(
+    publicEnv().NEXT_PUBLIC_SUPABASE_URL,
+    serverEnv().SUPABASE_SECRET_KEY,
+    {
+      auth: { autoRefreshToken: false, persistSession: false },
+    },
+  );
 }

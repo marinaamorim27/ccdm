@@ -1,0 +1,3 @@
+Modelos de email da autenticação (pt-PT). Em produção, copiar o conteúdo de
+cada ficheiro para Supabase → Authentication → Emails, com o mesmo assunto.
+As ligações usam token_hash e a rota /auth/confirm do site.

@@ -25,14 +25,34 @@ export function adminClient() {
   });
 }
 
-export async function createTestUser(email: string, password: string) {
+export type TestRole = "editor" | "direcao" | "admin";
+
+export async function createTestUser(
+  email: string,
+  password: string,
+  options: { role?: TestRole; active?: boolean } = {},
+) {
   const admin = adminClient();
   const { data, error } = await admin.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
+    app_metadata: options.role ? { role: options.role } : undefined,
   });
   if (error) throw error;
+  // O Auth cria o utilizador antes de gravar o app_metadata, por isso o perfil
+  // nasce sempre como editor. A função e o estado são definidos no perfil com a
+  // chave secreta, tal como fará o convite do painel.
+  if (options.role || options.active === false) {
+    const { error: updateError } = await admin
+      .from("profiles")
+      .update({
+        ...(options.role ? { role: options.role } : {}),
+        ...(options.active === false ? { is_active: false } : {}),
+      })
+      .eq("id", data.user.id);
+    if (updateError) throw updateError;
+  }
   return data.user;
 }
 

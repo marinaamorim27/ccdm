@@ -50,6 +50,12 @@ jobs:
       - name: Variáveis de ambiente locais
         run: npm run env:local
 
+      - name: Testes da base de dados (pgTAP)
+        run: npx supabase test db
+
+      - name: Testes de integração (RLS e Storage pela API)
+        run: npm run test:integration
+
       - name: Build
         run: npm run build
 

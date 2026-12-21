@@ -65,6 +65,9 @@ Nenhuma funcionalidade é eliminada sem substituto.
   sem fonte nem atualização.
 - Duas cores de vermelho diferentes entre versões (`#990012` atual, `#D71920` anterior). Não está claro qual
   é a cor oficial.
+  *Atualização (21/12/2026):* o emblema enviado pela direção usa um vermelho próximo de `#D82024` e um
+  preto próximo de `#202020` (medidos na imagem). O `#990012` do site atual não corresponde ao emblema
+  e deixa de ser usado. As cores definitivas confirmam-se com o ficheiro vetorial (P1).
 - O logótipo atual (`assets/logo.svg`) é um desenho simples (círculo e triângulo vermelhos com o texto "CCDM")
   e usa a fonte Montserrat dentro de um `<img>`, onde essa fonte não carrega. O logótipo da versão anterior
   é outro desenho. **Nenhum parece ser o emblema oficial.**
@@ -430,7 +433,8 @@ restantes páginas.
 
 ## 4. Informação em falta (só a direção pode fornecer)
 
-- **P1** Emblema oficial em alta resolução (SVG, PDF ou AI de preferência) e cores oficiais.
+- **P1** Emblema oficial: ✅ recebida uma imagem (21/12/2026). Falta, de preferência, a versão vetorial
+  (SVG, PDF ou AI) e a confirmação das cores oficiais.
 - **P2** Fotografias reais (atividades, equipas, teatro, sede, eventos) e confirmação de autorização de uso,
   sobretudo de menores.
 - **P3** Fonte ou referência tipográfica já usada pelo clube (cartazes, equipamentos), se existir.

@@ -283,22 +283,25 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Modelos em português (ver supabase/templates/_estilo.txt).
+      "template": {
+        "invite": {
+          "subject": "Convite para a área de gestão do CCDM",
+          "content_path": "./supabase/templates/convite.html"
+        },
+        "recovery": {
+          "subject": "Recuperar a palavra-passe — CCDM",
+          "content_path": "./supabase/templates/recuperar.html"
+        }
+      },
 
-      // Uncomment to customize notification email template
-      // "notification": {
-      //   "password_changed": {
-      //     "enabled": true,
-      //     "subject": "Your password has been changed",
-      //     "content_path": "./supabase/templates/password_changed_notification.html"
-      //   }
-      // },
+      "notification": {
+        "password_changed": {
+          "enabled": true,
+          "subject": "A sua palavra-passe foi alterada — CCDM",
+          "content_path": "./supabase/templates/palavra-passe-alterada.html"
+        }
+      },
     },
 
     "sms": {

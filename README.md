@@ -30,15 +30,16 @@ recuperação de palavra-passe) em <http://127.0.0.1:64324>.
 
 ## Comandos
 
-| Comando            | O que faz                                            |
-| ------------------ | ---------------------------------------------------- |
-| `npm run check`    | Lint + tipos + testes unitários                      |
-| `npm test`         | Testes unitários (Vitest)                            |
-| `npm run test:e2e` | Build de produção + testes end-to-end (Playwright)   |
-| `npm run format`   | Formata o código (Prettier)                          |
-| `npm run db:reset` | Recria a base de dados local a partir das migrations |
-| `npm run db:test`  | Testes da base de dados e das políticas RLS (pgTAP)  |
-| `npm run db:types` | Gera os tipos TypeScript a partir do esquema local   |
+| Comando                    | O que faz                                                    |
+| -------------------------- | ------------------------------------------------------------ |
+| `npm run check`            | Lint + tipos + testes unitários                              |
+| `npm test`                 | Testes unitários (Vitest)                                    |
+| `npm run test:integration` | Testes de integração contra o Supabase local (RLS e Storage) |
+| `npm run test:e2e`         | Build de produção + testes end-to-end (Playwright)           |
+| `npm run format`           | Formata o código (Prettier)                                  |
+| `npm run db:reset`         | Recria a base de dados local a partir das migrations         |
+| `npm run db:test`          | Testes da base de dados e das políticas RLS (pgTAP)          |
+| `npm run db:types`         | Gera os tipos TypeScript a partir do esquema local           |
 
 ## Variáveis de ambiente
 
