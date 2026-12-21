@@ -1,0 +1,8 @@
+legacy/
+docs/
+supabase/config.jsonc
+package-lock.json
+.next/
+playwright-report/
+test-results/
+src/lib/supabase/database.types.ts

@@ -1,6 +1,6 @@
 # CCDM — Fase 1: Auditoria e proposta de arquitetura
 
-> Estado: **decisões D2, D3, D4 e D7 tomadas a 21/12/2026** (ver secção 3). Nenhum ficheiro do website atual foi alterado.
+> Estado: **todas as decisões tomadas a 21/12/2026** (ver secção 3). Nenhum ficheiro do website atual foi alterado.
 > Data da auditoria: 21/12/2026. Ramo: `claude/beautiful-pasteur-o5u7r6`.
 
 ---
@@ -412,7 +412,7 @@ restantes páginas.
 
 **Decididas a 21/12/2026:** D2 — Supabase gratuito (com tarefa diária contra a pausa e backup manual). D3 — Vercel, depois de a Vercel confirmar que o plano Hobby serve; caso contrário, Netlify. D4 — os editores **publicam diretamente** (matriz em 2.6). D7 — apenas pedido de adesão de sócio nesta versão.
 
-**Ainda abertas** (seguem a recomendação, salvo indicação em contrário): D1, D5, D6, D8, D9, D10.
+**Aceites a 21/12/2026, conforme a recomendação:** D1, D5, D6, D8, D9 e D10. A D9 (tornar o repositório privado) e a confirmação da Vercel (D3) são ações tuas nas definições do GitHub e da Vercel.
 
 
 | # | Decisão | Recomendação |

@@ -1,0 +1,39 @@
+import { loadEnvConfig } from "@next/env";
+import { defineConfig, devices } from "@playwright/test";
+
+// Mesmas variáveis que o Next.js (.env.local) para os utilitários de teste.
+loadEnvConfig(process.cwd());
+
+const PORT = Number(process.env.E2E_PORT ?? 3100);
+const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
+
+/**
+ * Testes end-to-end contra o build de produção (`next build` + `next start`).
+ * Requer o Supabase local a correr (`npm run db:start`) e o .env.local preenchido.
+ */
+export default defineConfig({
+  testDir: "./tests/e2e",
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
+  use: {
+    baseURL,
+    trace: "off",
+    locale: "pt-PT",
+  },
+  projects: [
+    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    { name: "telemovel", use: { ...devices["Pixel 7"] } },
+  ],
+  webServer: process.env.E2E_BASE_URL
+    ? undefined
+    : {
+        command: process.env.E2E_SKIP_BUILD
+          ? `npm run start -- -p ${PORT}`
+          : `npm run build && npm run start -- -p ${PORT}`,
+        url: baseURL,
+        timeout: 240_000,
+        reuseExistingServer: !process.env.CI,
+      },
+});

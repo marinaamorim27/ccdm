@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+/*
+ * Tokens provisórios. O sistema de design definitivo (tipografia, paleta
+ * oficial do CCDM, espaçamentos) é definido na Fase 3, depois de recebermos
+ * o emblema e as cores oficiais.
+ */
+@theme {
+  --color-ink: #111111;
+  --color-paper: #faf8f5;
+  --color-muted: #5c5c5c;
+  --color-accent: #990012;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html {
+  color: var(--color-ink);
+  background: var(--color-paper);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
