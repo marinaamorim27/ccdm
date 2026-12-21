@@ -1,6 +1,6 @@
 # CCDM — Fase 1: Auditoria e proposta de arquitetura
 
-> Estado: **proposta para aprovação**. Nenhum ficheiro do website atual foi alterado.
+> Estado: **decisões D2, D3, D4 e D7 tomadas a 21/12/2026** (ver secção 3). Nenhum ficheiro do website atual foi alterado.
 > Data da auditoria: 21/12/2026. Ramo: `claude/beautiful-pasteur-o5u7r6`.
 
 ---
@@ -300,13 +300,13 @@ Colunas comuns aos conteúdos publicáveis: `id uuid`, `slug` (único), `status`
 - Sessão em cookies `HttpOnly`, `Secure` e `SameSite=Lax`, renovada no proxy. Cada Server Action volta a
   verificar o utilizador e a função.
 
-**Matriz proposta (D4):**
+**Matriz aprovada (D4, revista em 21/12/2026: os editores publicam diretamente):**
 
 | Ação | Editor | Direção | Admin |
 |---|:-:|:-:|:-:|
 | Criar e editar rascunhos (notícias, eventos, galerias, horários, resultados) | ✓ | ✓ | ✓ |
-| Publicar e retirar | — (submete para revisão) | ✓ | ✓ |
-| Eliminar | só os seus rascunhos | ✓ | ✓ |
+| Publicar e retirar (notícias, eventos, galerias, horários, resultados) | ✓ | ✓ | ✓ |
+| Eliminar | só conteúdos criados por si | ✓ | ✓ |
 | Modalidades, equipas, páginas institucionais, contactos | — | ✓ | ✓ |
 | Ler mensagens do formulário | — | ✓ | ✓ |
 | Ver histórico | — | ✓ | ✓ |
@@ -314,7 +314,7 @@ Colunas comuns aos conteúdos publicáveis: `id uuid`, `slug` (único), `status`
 
 ### 2.7 Gestão de conteúdos e atualização do site
 
-- **Fluxo:** Rascunho → (Em revisão) → Publicado (imediato ou agendado) → Retirado/Arquivado.
+- **Fluxo:** Rascunho → Publicado (imediato ou agendado) → Retirado/Arquivado. Todas as publicações ficam no histórico com o autor.
 - **Editor:** título, texto formatado (negrito, itálico, títulos, listas, citações, ligações), imagens da
   biblioteca, galeria, data de publicação, pré-visualização e eliminação com confirmação.
 - **Pré-visualização:** usa o *draft mode* do Next.js, que mostra a página pública real com o rascunho. Só
@@ -408,14 +408,19 @@ restantes páginas.
 
 ---
 
-## 3. Decisões que precisam da tua aprovação
+## 3. Decisões
+
+**Decididas a 21/12/2026:** D2 — Supabase gratuito (com tarefa diária contra a pausa e backup manual). D3 — Vercel, depois de a Vercel confirmar que o plano Hobby serve; caso contrário, Netlify. D4 — os editores **publicam diretamente** (matriz em 2.6). D7 — apenas pedido de adesão de sócio nesta versão.
+
+**Ainda abertas** (seguem a recomendação, salvo indicação em contrário): D1, D5, D6, D8, D9, D10.
+
 
 | # | Decisão | Recomendação |
 |---|---|---|
 | **D1** | Stack Next.js + TypeScript + Tailwind + Supabase | Aprovar |
 | **D2** | Supabase gratuito (com tarefa diária contra a pausa e backup manual) ou Pro (cerca de 25 US$/mês) | Começar gratuito e passar a Pro se a direção quiser zero risco de pausa e backups automáticos |
 | **D3** | Alojamento: Vercel (confirmar elegibilidade do Hobby) ou Netlify Free | Pedir confirmação à Vercel; se não houver resposta clara, Netlify |
-| **D4** | Matriz de permissões (2.6), em especial: editores **não** publicam diretamente? | Sim, os editores submetem para revisão |
+| **D4** | Matriz de permissões (2.6): os editores publicam diretamente? | ~~Revisão prévia~~ → **Decidido: sim, publicam** |
 | **D5** | MFA obrigatório para administradores | Sim |
 | **D6** | Dois buckets de imagens (rascunhos privados) vs. um bucket público simples | Dois buckets, por causa das fotografias de menores |
 | **D7** | Formulário de sócio: pedido de adesão via formulário de contacto (sem gestão de sócios e quotas no painel nesta versão) | Sim. A gestão de sócios e quotas é um módulo futuro com requisitos RGPD próprios |
