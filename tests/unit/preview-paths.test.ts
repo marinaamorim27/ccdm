@@ -45,6 +45,10 @@ describe("safeReturnPath", () => {
       "//evil.example",
       "https://evil.example",
       "/\\evil.example",
+      // Os browsers apagam tabs e mudanças de linha: "/\t/x" passaria a "//x".
+      "/\t/evil.example",
+      "/\n/evil.example",
+      "/\u0000/evil.example",
       "",
       null,
       "noticias",

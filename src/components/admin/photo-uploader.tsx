@@ -118,7 +118,7 @@ export function PhotoUploader({
           {file ? file.name : "Nenhuma fotografia escolhida."}
         </p>
         {errors.file ? (
-          <p id={`${fileInput}-erro`} className="text-sm font-medium text-accent-ink">
+          <p id={`${fileInput}-erro`} role="alert" className="text-sm font-medium text-accent-ink">
             {errors.file}
           </p>
         ) : null}

@@ -1,0 +1,15 @@
+# Verificação de segredos (gitleaks) — regras por omissão e exceções justificadas.
+# Cada exceção é um texto exato e fictício usado nos testes; nunca um padrão largo.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Valores fictícios dos testes"
+regexTarget = "match"
+regexes = [
+  # tests/e2e/auth.spec.ts: palavra-passe inventada para provar que o registo público está fechado.
+  '''Intruso123456''',
+  # tests/unit/env.test.ts: chave publicável fictícia para testar a validação das variáveis.
+  '''sb_publishable_exemplo_1234567890''',
+]
