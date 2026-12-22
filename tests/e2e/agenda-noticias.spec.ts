@@ -41,12 +41,9 @@ test.describe("Notícias", () => {
   test("lista as notícias publicadas, da mais recente para a mais antiga", async ({ page }) => {
     await page.goto("/noticias");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Notícias");
-    const titulos = await page
-      .getByRole("main")
-      .getByRole("heading", { level: 2 })
-      .allTextContents();
-    expect(titulos).toHaveLength(3);
-    expect(titulos[0]).toContain("propositadamente longo");
+    const titulos = page.getByRole("main").getByRole("heading", { level: 2 });
+    await expect(titulos).toHaveCount(3);
+    await expect(titulos.first()).toContainText("propositadamente longo");
     await expect(page.getByText("rascunho", { exact: false })).toHaveCount(0);
     await expect(page.getByText("agendada", { exact: false })).toHaveCount(0);
   });
