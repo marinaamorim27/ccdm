@@ -169,16 +169,14 @@ test("uma página fixa em rascunho pré-visualiza-se em /sobre", async ({ browse
   const existing = await admin.from("pages").select("id").eq("key", "instalacoes").maybeSingle();
   test.skip(Boolean(existing.data), "A página 'instalacoes' já existe nesta base de dados.");
   const text = `Texto das instalações em rascunho ${TAG}`;
-  const { error } = await admin
-    .from("pages")
-    .insert({
-      key: "instalacoes",
-      title: `Instalações ${TAG}`,
-      body: {
-        type: "doc",
-        content: [{ type: "paragraph", content: [{ type: "text", text }] }],
-      },
-    });
+  const { error } = await admin.from("pages").insert({
+    key: "instalacoes",
+    title: `Instalações ${TAG}`,
+    body: {
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+    },
+  });
   if (error) throw error;
   const { context, page } = await staffPage(browser, baseURL!, editor!);
   await page.goto("/api/pre-visualizar?tipo=pagina&id=instalacoes");
