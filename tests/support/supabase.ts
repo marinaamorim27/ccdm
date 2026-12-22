@@ -1,4 +1,5 @@
 import { createClient, type Session } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
 
 /**
  * Utilitários de teste contra o Supabase LOCAL. Usam a chave secreta do
@@ -81,4 +82,13 @@ export function sessionCookies(session: Session) {
     chunks.push({ name: `${name}.${i}`, value: value.slice(i * chunkSize, (i + 1) * chunkSize) });
   }
   return chunks;
+}
+
+/** Cliente com a sessão de um utilizador (sujeito ao RLS), como no servidor do painel. */
+export async function userClient(email: string, password: string) {
+  const session = await signIn(email, password);
+  return createClient<Database>(supabaseUrl(), requireEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"), {
+    auth: { autoRefreshToken: false, persistSession: false },
+    global: { headers: { Authorization: `Bearer ${session.access_token}` } },
+  });
 }
