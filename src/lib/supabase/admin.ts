@@ -12,7 +12,8 @@ import { serverEnv } from "@/lib/env.server";
  *   - convites e gestão de contas por administradores (listar a equipa,
  *     convidar, reenviar e cancelar convites, bloquear o acesso de contas
  *     desativadas), só através de src/lib/admin/team/auth-admin.ts;
- *   - gravar mensagens do formulário público depois da verificação anti-spam.
+ *   - gravar mensagens do formulário público depois da verificação anti-spam
+ *     e saber a quem enviar o aviso (src/lib/notify/new-message.ts).
  *
  * Nunca usar para ler conteúdos do site público.
  */

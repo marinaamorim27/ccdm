@@ -1,11 +1,13 @@
 "use server";
 
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { contactConfig, ContactConfigError } from "@/lib/contact/config";
 import { parseContactForm } from "@/lib/contact/schema";
 import type { ContactFormState, ContactFormValues } from "@/lib/contact/state";
 import { checkFormToken, hashIp } from "@/lib/contact/token";
 import { verifyTurnstile } from "@/lib/contact/turnstile";
+import { notifyNewMessage } from "@/lib/notify/new-message";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const MAX_PER_HOUR = 3;
@@ -109,19 +111,27 @@ export async function sendContactMessage(
     );
   }
 
-  const { error } = await admin.from("contact_messages").insert({
-    name: parsed.data.name,
-    email: parsed.data.email,
-    phone: parsed.data.phone,
-    subject: parsed.data.subject,
-    message: parsed.data.message,
-    consent_at: new Date().toISOString(),
-    ip_hash: ipHash,
-    user_agent: requestHeaders.get("user-agent")?.slice(0, 300) ?? null,
-  });
+  const { data: saved, error } = await admin
+    .from("contact_messages")
+    .insert({
+      name: parsed.data.name,
+      email: parsed.data.email,
+      phone: parsed.data.phone,
+      subject: parsed.data.subject,
+      message: parsed.data.message,
+      consent_at: new Date().toISOString(),
+      ip_hash: ipHash,
+      user_agent: requestHeaders.get("user-agent")?.slice(0, 300) ?? null,
+    })
+    .select("id")
+    .single();
   if (error) {
     console.error("Formulário de contacto: falha ao gravar.", error.message);
     return fail("Não foi possível enviar a mensagem. Tente mais tarde.");
   }
+  // O aviso à Direção segue depois da resposta: o visitante não espera por ele
+  // e uma falha no email não afeta a mensagem, que já está gravada.
+  const subject = parsed.data.subject;
+  after(() => notifyNewMessage(saved.id, subject));
   return { status: "sent" };
 }
