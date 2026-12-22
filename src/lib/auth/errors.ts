@@ -5,7 +5,9 @@
 const MESSAGES: Record<string, string> = {
   invalid_credentials: "Email ou palavra-passe incorretos.",
   email_not_confirmed: "Email ou palavra-passe incorretos.",
-  user_banned: "Esta conta está suspensa. Contacte um administrador.",
+  // O Auth responde "user_banned" mesmo com a palavra-passe errada: dizer que a
+  // conta está suspensa revelaria que o email existe.
+  user_banned: "Email ou palavra-passe incorretos.",
   over_request_rate_limit: "Demasiadas tentativas. Aguarde alguns minutos e tente de novo.",
   over_email_send_rate_limit: "Demasiados pedidos. Aguarde alguns minutos e tente de novo.",
   weak_password:

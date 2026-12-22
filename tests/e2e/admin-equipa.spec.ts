@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { confirmLink, waitForEmail } from "../support/mailpit";
+import { confirmLink, countEmails, waitForEmail } from "../support/mailpit";
 import { adminClient, deleteTestUser } from "../support/supabase";
 import { captureAction, replayAction } from "./support/actions";
 import {
@@ -47,6 +47,40 @@ test.afterAll(async () => {
   }
   await Promise.all([removeStaff(admin), removeStaff(editor), removeStaff(direcao)]);
 });
+
+/** Membro da equipa com nome, para encontrar a sua linha. */
+async function namedStaff(label: string) {
+  const user = await createStaff("editor");
+  const name = `Pessoa ${label} ${tag}-${randomUUID().slice(0, 4)}`;
+  await adminClient().from("profiles").update({ full_name: name }).eq("id", user.id);
+  return { ...user, name };
+}
+
+/** Convite feito diretamente no Auth, com nome no perfil. */
+async function seedInvite(label: string) {
+  const email = newEmail(label);
+  const { data, error } = await adminClient().auth.admin.inviteUserByEmail(email);
+  if (error) throw error;
+  const name = `Convidada ${label} ${tag}`;
+  await adminClient().from("profiles").update({ full_name: name }).eq("id", data.user.id);
+  return { id: data.user.id, email, name };
+}
+
+async function profile(id: string) {
+  const { data } = await adminClient()
+    .from("profiles")
+    .select("role, is_active")
+    .eq("id", id)
+    .single();
+  return data!;
+}
+
+async function login(page: Page, email: string, password: string) {
+  await page.goto("/admin/entrar");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByRole("button", { name: "Entrar" }).click();
+}
 
 function inviteForm(page: Page) {
   return page.getByRole("region", { name: "Convidar pessoa" });
@@ -131,6 +165,116 @@ test.describe("equipa", () => {
     await replayAction(context, action);
     await expect.poll(async () => (await authUser(second)) !== null).toBe(true);
     await context.close();
+  });
+
+  test("mudar a função", async ({ browser, baseURL }) => {
+    const person = await namedStaff("Função");
+    const { context, page } = await adminPage(browser, baseURL!, admin!);
+    await page.goto("/admin/equipa");
+    await row(page, person.email)
+      .getByRole("combobox", { name: "Função" })
+      .selectOption({ label: "Direção" });
+    await row(page, person.email).getByRole("button", { name: "Guardar função" }).click();
+    await expect(page.getByRole("status")).toContainText("Função alterada.");
+    await expect(row(page, person.email)).toContainText("Direção");
+    expect((await profile(person.id)).role).toBe("direcao");
+    await page.goto("/admin/historico");
+    await expect(page.getByText(`mudou a função de «${person.name}»`).first()).toBeVisible();
+    await context.close();
+    await removeStaff(person);
+  });
+
+  test("desativar e reativar", async ({ browser, baseURL }) => {
+    const person = await namedStaff("Desativar");
+    const own = await staffPage(browser, baseURL!, person);
+    await own.page.goto("/admin");
+    await expect(own.page).toHaveURL(/\/admin$/);
+
+    const { context, page } = await adminPage(browser, baseURL!, admin!);
+    await page.goto("/admin/equipa");
+    await row(page, person.email).getByRole("button", { name: "Desativar" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Desativar" }).click();
+    await expect(page.getByRole("status")).toContainText("Conta desativada.");
+    await expect(row(page, person.email)).toContainText("Desativada");
+
+    await own.page.reload();
+    await expect(own.page).toHaveURL(/\/admin\/sem-acesso$/);
+    await own.context.close();
+
+    const fresh = await browser.newContext();
+    const freshPage = await fresh.newPage();
+    await login(freshPage, person.email, person.password);
+    await expect(freshPage.locator("[data-form-error]")).toHaveText(
+      "Email ou palavra-passe incorretos.",
+    );
+    await fresh.close();
+
+    await row(page, person.email).getByRole("button", { name: "Reativar" }).click();
+    await expect(page.getByRole("status")).toContainText("Conta reativada.");
+    await expect(row(page, person.email)).toContainText("Ativa");
+    const back = await staffPage(browser, baseURL!, person);
+    await back.page.goto("/admin");
+    await expect(back.page).toHaveURL(/\/admin$/);
+    await back.context.close();
+    await context.close();
+    await removeStaff(person);
+  });
+
+  test("um pedido forjado sobre a própria conta é recusado", async ({ browser, baseURL }) => {
+    const person = await namedStaff("Própria");
+    const { context, page } = await adminPage(browser, baseURL!, admin!);
+    await page.goto("/admin/equipa");
+    await row(page, person.email)
+      .getByRole("combobox", { name: "Função" })
+      .selectOption({ label: "Editor" });
+    const action = await captureAction(
+      page,
+      () => row(page, person.email).getByRole("button", { name: "Guardar função" }).click(),
+      (body) => body.replaceAll(person.id, admin!.id),
+    );
+    await replayAction(context, action);
+    expect(await profile(admin!.id)).toEqual({ role: "admin", is_active: true });
+    await context.close();
+    await removeStaff(person);
+  });
+
+  test("reenviar e cancelar um convite", async ({ browser, baseURL }) => {
+    const invite = await seedInvite("reenviar");
+    await waitForEmail(invite.email, "Convite para a área de gestão");
+    const { context, page } = await adminPage(browser, baseURL!, admin!);
+    await page.goto("/admin/equipa");
+    await row(page, invite.email).getByRole("button", { name: "Reenviar convite" }).click();
+    await expect(page.getByRole("status")).toContainText("Convite reenviado.");
+    await expect.poll(() => countEmails(invite.email)).toBe(2);
+
+    await row(page, invite.email).getByRole("button", { name: "Cancelar convite" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Cancelar convite" }).click();
+    await expect(page.getByRole("status")).toContainText("Convite cancelado.");
+    await expect(row(page, invite.email)).toHaveCount(0);
+    expect(await authUser(invite.email)).toBeNull();
+    await context.close();
+  });
+
+  test("desativar forjado pela Direção é recusado", async ({ browser, baseURL }) => {
+    const [first, second] = await Promise.all([namedStaff("Alvo A"), namedStaff("Alvo B")]);
+    const { context, page } = await adminPage(browser, baseURL!, admin!);
+    await page.goto("/admin/equipa");
+    await row(page, first.email).getByRole("button", { name: "Desativar" }).click();
+    const action = await captureAction(
+      page,
+      () => page.getByRole("dialog").getByRole("button", { name: "Desativar" }).click(),
+      (body) => body.replaceAll(first.id, second.id),
+    );
+
+    const other = await staffPage(browser, baseURL!, direcao!);
+    await replayAction(other.context, action);
+    expect((await profile(second.id)).is_active).toBe(true);
+    await other.context.close();
+
+    await replayAction(context, action);
+    await expect.poll(async () => (await profile(second.id)).is_active).toBe(false);
+    await context.close();
+    await Promise.all([removeStaff(first), removeStaff(second)]);
   });
 
   test("a própria linha não tem ações", async ({ browser, baseURL }) => {

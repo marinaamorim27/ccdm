@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { authErrorMessage, GENERIC_AUTH_ERROR, validateNewPassword } from "@/lib/auth/errors";
 
 describe("authErrorMessage", () => {
+  it("uma conta bloqueada mostra o mesmo erro genérico (não revela que o email existe)", () => {
+    expect(authErrorMessage({ code: "user_banned" })).toBe("Email ou palavra-passe incorretos.");
+  });
   it("traduz erros conhecidos", () => {
     expect(authErrorMessage({ code: "invalid_credentials" })).toBe(
       "Email ou palavra-passe incorretos.",

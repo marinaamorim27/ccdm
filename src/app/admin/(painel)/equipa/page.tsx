@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { InviteForm } from "@/components/admin/invite-form";
+import { TeamRowActions } from "@/components/admin/team-row-actions";
+import type { TeamNotice } from "@/lib/admin/team/actions";
 import { listTeam } from "@/lib/admin/team/auth-admin";
 import { ACCOUNT_STATUS_LABEL, TEAM_MESSAGES } from "@/lib/admin/team/rules";
 import { ROLE_LABEL } from "@/lib/auth/roles";
@@ -23,9 +25,19 @@ export default function TeamPage(props: PageProps<"/admin/equipa">) {
   );
 }
 
+const NOTICE: Record<TeamNotice, string> = {
+  funcao: TEAM_MESSAGES.roleChanged,
+  desativada: TEAM_MESSAGES.deactivated,
+  reativada: TEAM_MESSAGES.reactivated,
+  reenviado: TEAM_MESSAGES.resent,
+  cancelado: TEAM_MESSAGES.cancelled,
+};
+
 function notice(params: Record<string, string | string[] | undefined>): string | null {
   const invited = params.convidado;
   if (typeof invited === "string" && invited) return TEAM_MESSAGES.invited(invited);
+  const key = params.aviso;
+  if (typeof key === "string" && key in NOTICE) return NOTICE[key as TeamNotice];
   return null;
 }
 
@@ -70,6 +82,14 @@ async function Team({
                   ? ` · Enviado a ${formatNewsDate(member.invitedAt)}`
                   : null}
               </p>
+              {own ? null : (
+                <TeamRowActions
+                  id={member.id}
+                  name={member.fullName || member.email}
+                  role={member.role}
+                  status={member.status}
+                />
+              )}
             </li>
           );
         })}

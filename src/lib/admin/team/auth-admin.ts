@@ -101,3 +101,30 @@ export async function deleteInvitedUser(session: StaffSession, id: string): Prom
   const { error: deleteError } = await admin.auth.admin.deleteUser(id);
   return !deleteError;
 }
+
+/**
+ * Bloqueia (ou desbloqueia) a conta no Auth: deixa de poder entrar e de
+ * renovar a sessão. As sessões já abertas ficam sem acesso no pedido
+ * seguinte, porque o perfil desativado é verificado em cada pedido.
+ */
+export async function setBanned(
+  session: StaffSession,
+  id: string,
+  banned: boolean,
+): Promise<boolean> {
+  assertAdmin(session);
+  const { error } = await createAdminClient().auth.admin.updateUserById(id, {
+    ban_duration: banned ? "876000h" : "none",
+  });
+  return !error;
+}
+
+/** Envia de novo o convite a quem nunca entrou (nova ligação, válida 24 horas). */
+export async function resendInvite(session: StaffSession, id: string): Promise<boolean> {
+  assertAdmin(session);
+  const admin = createAdminClient();
+  const { data, error } = await admin.auth.admin.getUserById(id);
+  if (error || !data.user?.email || data.user.last_sign_in_at) return false;
+  const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(data.user.email);
+  return !inviteError;
+}

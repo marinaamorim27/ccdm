@@ -29,3 +29,13 @@ export function confirmLink(html: string, baseURL: string): string {
   const link = new URL(match[1].replace(/&amp;/g, "&"));
   return new URL(`${link.pathname}${link.search}`, baseURL).toString();
 }
+
+/** Quantos emails recebeu um endereço (para confirmar um reenvio). */
+export async function countEmails(to: string): Promise<number> {
+  const response = await fetch(
+    `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`,
+  );
+  if (!response.ok) return 0;
+  const { messages } = (await response.json()) as { messages: MailpitSummary[] };
+  return messages.length;
+}
