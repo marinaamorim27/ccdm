@@ -5,7 +5,12 @@ const EMPTY_DOC = JSON.stringify({ type: "doc", content: [] });
 
 function form(values: Record<string, string>) {
   const fd = new FormData();
-  const base = { name: "Futebol", category: "desporto", operating_status: "planeada", body: EMPTY_DOC };
+  const base = {
+    name: "Futebol",
+    category: "desporto",
+    operating_status: "planeada",
+    body: EMPTY_DOC,
+  };
   for (const [key, value] of Object.entries({ ...base, ...values })) fd.set(key, value);
   return fd;
 }

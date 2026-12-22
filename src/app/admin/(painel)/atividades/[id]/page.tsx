@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActivityForm } from "@/components/admin/activity-form";
+import { SchedulesSection, StaffSection, TeamsSection } from "@/components/admin/activity-sections";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { deleteActivity } from "@/lib/admin/activities/actions";
@@ -10,6 +11,7 @@ import { getActivityAdmin } from "@/lib/admin/activities/queries";
 import { SAVED_MESSAGE, parseIntent } from "@/lib/admin/content-form";
 import { locationOptions } from "@/lib/admin/events/queries";
 import { isUuid } from "@/lib/admin/fields";
+import { personOptions } from "@/lib/admin/people/queries";
 import { requireStaff } from "@/lib/auth/session";
 import { formatNewsDate, isoToLisbonInput } from "@/lib/format/dates";
 import { createClient } from "@/lib/supabase/server";
@@ -29,6 +31,12 @@ export default function EditActivityPage(props: PageProps<"/admin/atividades/[id
   );
 }
 
+const NOTICES: Record<string, { added: string; removed: string }> = {
+  equipa: { added: "Equipa acrescentada.", removed: "Equipa eliminada." },
+  horario: { added: "Horário acrescentado.", removed: "Horário eliminado." },
+  responsavel: { added: "Responsável acrescentado.", removed: "Responsável retirado." },
+};
+
 function plural(count: number, one: string, many: string) {
   return `${count} ${count === 1 ? one : many}`;
 }
@@ -46,6 +54,10 @@ async function Editor({
     locationOptions(supabase),
   ]);
   if (!activity) notFound();
+  // A lista de pessoas só é lida por quem pode escolher responsáveis.
+  const people = activity.canEdit ? await personOptions(supabase) : [];
+  const notice = NOTICES[String(query.acrescentado ?? query.eliminado ?? "")];
+  const noticeText = notice ? (query.acrescentado ? notice.added : notice.removed) : null;
 
   let savedMessage: string | undefined;
   if (typeof query.guardado === "string") {
@@ -76,6 +88,11 @@ async function Editor({
           </a>
         </p>
       ) : null}
+      {noticeText ? (
+        <p role="status" className="mt-4 border-l-4 border-ink bg-white px-4 py-3">
+          {noticeText}
+        </p>
+      ) : null}
       <div className="mt-6">
         <ActivityForm
           canEdit={activity.canEdit}
@@ -102,6 +119,9 @@ async function Editor({
           }}
         />
       </div>
+      <TeamsSection activity={activity} />
+      <SchedulesSection activity={activity} locations={locations} />
+      <StaffSection activity={activity} people={people} />
       {activity.canEdit ? (
         <section aria-labelledby="eliminar" className="mt-10 border-t border-ink/15 pt-6">
           <h2 id="eliminar" className="font-semibold">

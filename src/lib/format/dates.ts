@@ -106,3 +106,19 @@ export function isoToLisbonInput(iso: string): { date: string; time: string } {
     time: part(date, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
   };
 }
+
+/** Dia (AAAA-MM-DD) em Lisboa a que pertence `date`. */
+export function lisbonDate(date: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+/** Data AAAA-MM-DD como "7 de setembro" (sem ano). */
+export function formatDayMonth(ymd: string): string {
+  // Meio-dia UTC: o mesmo dia em Lisboa em qualquer época do ano.
+  return part(new Date(`${ymd}T12:00:00Z`), { day: "numeric", month: "long" });
+}

@@ -1,7 +1,14 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { publicMediaUrl, PUBLIC_BUCKET } from "@/lib/media";
-import { formatTime, lisbonDayStart, weekdayLabel } from "@/lib/format/dates";
+import {
+  formatDayMonth,
+  formatTime,
+  lisbonDate,
+  lisbonDayStart,
+  weekdayLabel,
+} from "@/lib/format/dates";
+import { scheduleVisibility } from "@/lib/data/schedule";
 import type {
   ActivityDetail,
   ActivitySummary,
@@ -139,7 +146,7 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
     db
       .from("schedules")
       .select(
-        `weekday, start_time, end_time, notes, valid_until,
+        `weekday, start_time, end_time, notes, valid_from, valid_until,
          team:teams!schedules_team_id_fkey(name),
          location:locations!schedules_location_id_fkey(name)`,
       )
@@ -175,7 +182,7 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
   if (staff.error) fail("os responsáveis", staff.error);
   if (news.error) fail("as notícias", news.error);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = lisbonDate(new Date());
   type ScheduleRow = {
     weekday: number;
     start_time: string;
@@ -196,9 +203,14 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
         valid_until?: string | null;
       })[]
     )
-      .filter((s) => !s.valid_until || s.valid_until >= today)
+      .map((s) => ({
+        ...s,
+        visibility: scheduleVisibility(s.valid_from ?? null, s.valid_until ?? null, today),
+      }))
+      .filter((s) => s.visibility !== "hidden")
       .map((s) => ({
         weekday: weekdayLabel(s.weekday),
+        from: s.visibility === "upcoming" && s.valid_from ? formatDayMonth(s.valid_from) : null,
         start: formatTime(s.start_time),
         end: formatTime(s.end_time),
         team: s.team?.name ?? null,

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   formatEventDate,
+  formatDayMonth,
   formatNewsDate,
+  lisbonDate,
   formatTime,
   lisbonDayStart,
   weekdayLabel,
@@ -85,5 +87,19 @@ describe("conversão entre campos do formulário e UTC", () => {
       date: "2026-12-31",
       time: "23:30",
     });
+  });
+});
+
+describe("lisbonDate", () => {
+  it("usa o dia de Lisboa, não o de UTC", () => {
+    // 23:30 UTC de 30 de junho já é 1 de julho em Lisboa (hora de verão).
+    expect(lisbonDate(new Date("2026-06-30T23:30:00Z"))).toBe("2026-07-01");
+    expect(lisbonDate(new Date("2026-12-22T10:00:00Z"))).toBe("2026-12-22");
+  });
+});
+
+describe("formatDayMonth", () => {
+  it("escreve o dia e o mês por extenso", () => {
+    expect(formatDayMonth("2027-09-07")).toBe("7 de setembro");
   });
 });

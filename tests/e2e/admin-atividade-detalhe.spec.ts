@@ -1,0 +1,295 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+import { adminClient } from "../support/supabase";
+import { captureAction, replayAction } from "./support/actions";
+import {
+  createStaff,
+  hasNoHorizontalScroll,
+  removeStaff,
+  staffPage,
+  type StaffUser,
+} from "./support/staff";
+
+const DELETE_DENIED = "Só pode eliminar conteúdos que criou.";
+
+let editor: StaffUser | undefined;
+let direcao: StaffUser | undefined;
+const tag = randomUUID().slice(0, 8);
+const unique = (label: string) => `${label} ${tag}-${randomUUID().slice(0, 4)}`;
+
+test.beforeAll(async () => {
+  [editor, direcao] = await Promise.all([createStaff("editor"), createStaff("direcao")]);
+});
+
+test.afterAll(async () => {
+  const admin = adminClient();
+  await admin.from("activities").delete().like("name", `%${tag}%`);
+  await admin.from("people").delete().like("name", `%${tag}%`);
+  await Promise.all([removeStaff(editor), removeStaff(direcao)]);
+});
+
+async function seedActivity() {
+  const { data, error } = await adminClient()
+    .from("activities")
+    .insert({
+      name: unique("Andebol"),
+      slug: `teste-${randomUUID().slice(0, 12)}`,
+      category: "desporto",
+      operating_status: "ativa",
+      status: "published",
+      published_at: new Date(Date.now() - 60_000).toISOString(),
+    })
+    .select("id, slug")
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+async function seedPerson(name: string) {
+  const { data, error } = await adminClient()
+    .from("people")
+    .insert({ name, is_public: true })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return data.id;
+}
+
+async function seedSchedule(activityId: string, createdBy: string) {
+  const { data, error } = await adminClient()
+    .from("schedules")
+    .insert({
+      activity_id: activityId,
+      weekday: 4,
+      start_time: "19:00",
+      end_time: "20:00",
+      created_by: createdBy,
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return data.id;
+}
+
+const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
+
+async function openAdd(page: Page, name: string) {
+  const region = section(page, name);
+  await region.getByRole("button", { name: "Abrir" }).click();
+  return region;
+}
+
+test.describe("página da atividade", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "Escreve dados: só no projeto desktop.");
+  });
+
+  test("a direção acrescenta equipa, horário publicado e responsável, e tudo aparece no site", async ({
+    browser,
+    baseURL,
+  }) => {
+    const activity = await seedActivity();
+    const person = unique("Treinadora");
+    await seedPerson(person);
+    const team = unique("Seniores");
+    const { context, page } = await staffPage(browser, baseURL!, direcao!);
+    await page.goto(`/admin/atividades/${activity.id}`);
+
+    let region = await openAdd(page, "Equipas");
+    await region.getByLabel("Nome da equipa").fill(team);
+    await region.getByRole("button", { name: "Acrescentar equipa" }).click();
+    await expect(page.getByRole("status")).toHaveText("Equipa acrescentada.");
+
+    region = await openAdd(page, "Horários");
+    await region.getByLabel("Dia da semana").selectOption({ label: "Terça-feira" });
+    await region.getByLabel("Início").fill("18:30");
+    await region.getByLabel("Fim").fill("20:00");
+    await region.getByLabel("Equipa (opcional)").selectOption({ label: team });
+    await region.getByRole("button", { name: "Publicar" }).click();
+    await expect(page.getByRole("status")).toHaveText("Horário acrescentado.");
+
+    region = await openAdd(page, "Responsáveis");
+    await region.getByLabel("Pessoa").selectOption({ label: person });
+    await region.getByLabel("Função").fill("Treinadora principal");
+    await region.getByRole("button", { name: "Acrescentar responsável" }).click();
+    await expect(page.getByRole("status")).toHaveText("Responsável acrescentado.");
+
+    const site = await context.newPage();
+    await site.goto(`/atividades/${activity.slug}`);
+    const horarios = site.getByRole("region", { name: "Horários" });
+    await expect(horarios.getByText("Terça-feira")).toBeVisible();
+    await expect(horarios.getByText("18:30–20:00")).toBeVisible();
+    await expect(horarios.getByText(team)).toBeVisible();
+    await expect(site.getByRole("region", { name: "Equipas" }).getByText(team)).toBeVisible();
+    await expect(site.getByText(person)).toBeVisible();
+    await context.close();
+  });
+
+  test("horário com fim antes do início mostra o erro e mantém os valores", async ({
+    browser,
+    baseURL,
+  }) => {
+    const activity = await seedActivity();
+    const { context, page } = await staffPage(browser, baseURL!, direcao!);
+    await page.goto(`/admin/atividades/${activity.id}`);
+    const region = await openAdd(page, "Horários");
+    await region.getByLabel("Dia da semana").selectOption({ label: "Sexta-feira" });
+    await region.getByLabel("Início").fill("20:00");
+    await region.getByLabel("Fim").fill("19:00");
+    await region.getByRole("button", { name: "Guardar rascunho" }).click();
+    await expect(region.getByText("O fim tem de ser depois do início.")).toBeVisible();
+    await expect(region.getByLabel("Início")).toHaveValue("20:00");
+    await expect(region.getByLabel("Dia da semana")).toHaveValue("5");
+    await context.close();
+  });
+
+  test("horário com «A partir de» no futuro aparece com «A partir de»", async ({
+    browser,
+    baseURL,
+  }) => {
+    const activity = await seedActivity();
+    const { context, page } = await staffPage(browser, baseURL!, direcao!);
+    await page.goto(`/admin/atividades/${activity.id}`);
+    const region = await openAdd(page, "Horários");
+    await region.getByLabel("Dia da semana").selectOption({ label: "Sábado" });
+    await region.getByLabel("Início").fill("10:00");
+    await region.getByLabel("Fim").fill("11:00");
+    const nextYear = new Date().getUTCFullYear() + 1;
+    await region.getByLabel("A partir de (opcional)").fill(`${nextYear}-09-07`);
+    await region.getByRole("button", { name: "Publicar" }).click();
+    await expect(page.getByRole("status")).toHaveText("Horário acrescentado.");
+
+    const site = await context.newPage();
+    await site.goto(`/atividades/${activity.slug}`);
+    await expect(
+      site.getByRole("region", { name: "Horários" }).getByText("A partir de 7 de setembro"),
+    ).toBeVisible();
+    await context.close();
+  });
+
+  test("o editor acrescenta um horário mas não altera equipas nem responsáveis", async ({
+    browser,
+    baseURL,
+  }) => {
+    const activity = await seedActivity();
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    await page.goto(`/admin/atividades/${activity.id}`);
+    await expect(section(page, "Equipas").getByRole("button", { name: "Abrir" })).toHaveCount(0);
+    await expect(section(page, "Responsáveis").getByRole("button", { name: "Abrir" })).toHaveCount(
+      0,
+    );
+    const region = await openAdd(page, "Horários");
+    await region.getByLabel("Dia da semana").selectOption({ label: "Segunda-feira" });
+    await region.getByLabel("Início").fill("17:00");
+    await region.getByLabel("Fim").fill("18:00");
+    await region.getByRole("button", { name: "Guardar rascunho" }).click();
+    await expect(page.getByRole("status")).toHaveText("Horário acrescentado.");
+    const { data } = await adminClient()
+      .from("schedules")
+      .select("status, created_by")
+      .eq("activity_id", activity.id);
+    expect(data).toEqual([{ status: "draft", created_by: editor!.id }]);
+    await context.close();
+  });
+
+  test("o editor não elimina um horário criado pela direção", async ({ browser, baseURL }) => {
+    const activity = await seedActivity();
+    const target = await seedSchedule(activity.id, direcao!.id);
+    const decoy = await seedSchedule(activity.id, direcao!.id);
+
+    const editorSession = await staffPage(browser, baseURL!, editor!);
+    await editorSession.page.goto(`/admin/atividades/${activity.id}`);
+    await expect(
+      section(editorSession.page, "Horários").getByRole("button", { name: "Eliminar" }),
+    ).toHaveCount(0);
+
+    const direcaoSession = await staffPage(browser, baseURL!, direcao!);
+    await direcaoSession.page.goto(`/admin/atividades/${activity.id}`);
+    const item = section(direcaoSession.page, "Horários").getByRole("listitem").first();
+    await item.getByRole("button", { name: "Editar" }).click();
+    await item.getByRole("button", { name: "Eliminar" }).click();
+    const captured = await captureAction(
+      direcaoSession.page,
+      () => item.getByRole("dialog").getByRole("button", { name: "Eliminar" }).click(),
+      (body) => body.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, (id) => (id === decoy ? target : id)),
+    );
+    const editorResponse = await replayAction(editorSession.context, captured);
+    expect(await editorResponse.text()).toContain(DELETE_DENIED);
+    const { data } = await adminClient().from("schedules").select("id").eq("id", target);
+    expect(data).toHaveLength(1);
+    await Promise.all([editorSession.context.close(), direcaoSession.context.close()]);
+  });
+
+  test("a mesma pessoa com a mesma função duas vezes dá a mensagem de duplicado", async ({
+    browser,
+    baseURL,
+  }) => {
+    const activity = await seedActivity();
+    const person = unique("Coordenador");
+    const personId = await seedPerson(person);
+    await adminClient()
+      .from("activity_staff")
+      .insert({ activity_id: activity.id, person_id: personId, role_label: "Coordenador" });
+    const { context, page } = await staffPage(browser, baseURL!, direcao!);
+    await page.goto(`/admin/atividades/${activity.id}`);
+    const region = await openAdd(page, "Responsáveis");
+    const form = region.locator("form").filter({ hasText: "Acrescentar responsável" });
+    await form.getByLabel("Pessoa").selectOption({ label: person });
+    await form.getByLabel("Função").fill("Coordenador");
+    await form.getByRole("button", { name: "Acrescentar responsável" }).click();
+    await expect(form.getByRole("alert")).toHaveText(
+      "Esta pessoa já tem esta função nesta atividade.",
+    );
+    await context.close();
+  });
+
+  test("o editor não consegue gravar uma equipa por envio forçado", async ({
+    browser,
+    baseURL,
+  }) => {
+    const activity = await seedActivity();
+    const { data: teams, error } = await adminClient()
+      .from("teams")
+      .insert([
+        { activity_id: activity.id, name: `Protegida ${tag}`, sort_order: 10 },
+        { activity_id: activity.id, name: `Isco ${tag}`, sort_order: 20 },
+      ])
+      .select("id, name");
+    if (error) throw error;
+    const target = teams.find((t) => t.name.startsWith("Protegida"))!.id;
+    const decoy = teams.find((t) => t.name.startsWith("Isco"))!.id;
+
+    const direcaoSession = await staffPage(browser, baseURL!, direcao!);
+    await direcaoSession.page.goto(`/admin/atividades/${activity.id}`);
+    const item = section(direcaoSession.page, "Equipas")
+      .getByRole("listitem")
+      .filter({ has: direcaoSession.page.getByRole("button", { name: `Subir «Isco ${tag}»` }) });
+    await item.getByRole("button", { name: "Editar" }).click();
+    await item.getByLabel("Nome da equipa").fill(`Alterada ${tag}`);
+    const captured = await captureAction(
+      direcaoSession.page,
+      () => item.getByRole("button", { name: "Guardar alterações" }).click(),
+      (body) => body.replaceAll(decoy, target),
+    );
+    const editorSession = await staffPage(browser, baseURL!, editor!);
+    await replayAction(editorSession.context, captured);
+    const name = async () =>
+      (await adminClient().from("teams").select("name").eq("id", target).single()).data?.name;
+    expect(await name()).toBe(`Protegida ${tag}`);
+
+    await replayAction(direcaoSession.context, captured);
+    expect(await name()).toBe(`Alterada ${tag}`);
+    await Promise.all([editorSession.context.close(), direcaoSession.context.close()]);
+  });
+});
+
+test("a página da atividade cabe num ecrã de 360 px", async ({ browser, baseURL }) => {
+  const activity = await seedActivity();
+  const { context, page } = await staffPage(browser, baseURL!, direcao!, {
+    viewport: { width: 360, height: 780 },
+  });
+  await page.goto(`/admin/atividades/${activity.id}`);
+  await expect(page.getByRole("heading", { name: "Horários" })).toBeVisible();
+  expect(await hasNoHorizontalScroll(page)).toBe(true);
+  await context.close();
+});

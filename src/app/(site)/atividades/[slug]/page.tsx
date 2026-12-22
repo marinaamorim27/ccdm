@@ -81,6 +81,9 @@ export default async function ActivityPage({ params }: PageProps<"/atividades/[s
                       <td className="py-3 text-muted">
                         {[s.team, s.place].filter(Boolean).join(", ")}
                         {s.notes ? <span className="block">{s.notes}</span> : null}
+                        {s.from ? (
+                          <span className="block font-medium text-ink">A partir de {s.from}</span>
+                        ) : null}
                       </td>
                     </tr>
                   ))}

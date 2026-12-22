@@ -49,6 +49,8 @@ export type Place = { name: string; address: string | null; mapsUrl: string | nu
 
 export type ScheduleItem = {
   weekday: string;
+  /** Data em que começa, quando ainda não está em vigor ("7 de setembro"). */
+  from: string | null;
   start: string;
   end: string;
   team: string | null;

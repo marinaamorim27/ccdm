@@ -164,6 +164,9 @@ export function SelectField({
   return (
     <FieldFrame id={id} label={label} required={required} error={error} hint={hint}>
       <select
+        // O React repõe o formulário depois de uma ação, mas uma lista não
+        // segue um novo defaultValue: muda a chave para a voltar a criar.
+        key={String(props.defaultValue ?? "")}
         id={id}
         name={name}
         required={required}
