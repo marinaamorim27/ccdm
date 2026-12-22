@@ -77,7 +77,8 @@ type Entry = { action: AuditAction; table: AuditedTable; label: string | null };
 /** A frase em duas partes: o verbo ("publicou") e o conteúdo ("a notícia «Festa»"). */
 export function describeParts({ action, table, label }: Entry): { verb: string; object: string } {
   const name = displayLabel(table, label);
-  if (action === "role_change") return { verb: VERB.role_change, object: `«${name ?? "perfil"}»` };
+  if (action === "role_change")
+    return { verb: VERB.role_change, object: name ? `«${name}»` : "um perfil sem nome" };
   const { noun, article } = TABLE_LABEL[table];
   if (!name) return { verb: VERB[action], object: `${article === "a" ? "uma" : "um"} ${noun}` };
   return { verb: VERB[action], object: `${article} ${noun} «${name}»` };

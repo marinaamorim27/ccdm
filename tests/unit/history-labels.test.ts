@@ -42,6 +42,12 @@ describe("describeEntry", () => {
     );
   });
 
+  it("mudar a função de um perfil sem nome", () => {
+    expect(describeEntry({ action: "role_change", table: "profiles", label: "" })).toBe(
+      "mudou a função de um perfil sem nome",
+    );
+  });
+
   it("sem nome usa o artigo indefinido", () => {
     expect(describeEntry({ action: "insert", table: "schedules", label: null })).toBe(
       "criou um horário",
