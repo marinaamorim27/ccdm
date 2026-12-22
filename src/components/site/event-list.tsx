@@ -6,9 +6,12 @@ import { formatEventDate } from "@/lib/format/dates";
 export function EventList({
   events,
   headingLevel = 3,
+  showYear = false,
   className = "",
 }: {
   events: EventSummary[];
+  /** Mostrar o ano (eventos passados). */
+  showYear?: boolean;
   headingLevel?: 2 | 3;
   className?: string;
 }) {
@@ -25,7 +28,10 @@ export function EventList({
           >
             <time dateTime={date.dateTime} className="leading-none">
               <span className="block font-cartaz text-4xl font-bold">{date.day}</span>
-              <span className="mt-1 block text-lg">{date.month}</span>
+              <span className="mt-1 block text-lg">
+                {date.month}
+                {showYear ? <span className="block text-base text-muted">{date.year}</span> : null}
+              </span>
             </time>
             <div>
               <Heading className="text-xl font-semibold text-balance md:text-2xl">
@@ -36,7 +42,7 @@ export function EventList({
               {event.activityName ? <p className="mt-1 text-muted">{event.activityName}</p> : null}
             </div>
             <p className="col-start-2 mt-2 text-muted md:col-start-3 md:mt-0">
-              <span className="capitalize">{date.weekday}</span>
+              <span className="inline-block first-letter:uppercase">{date.weekday}</span>
               {time ? `, ${time}` : ""}
               {event.place ? <span className="block">{event.place}</span> : null}
             </p>

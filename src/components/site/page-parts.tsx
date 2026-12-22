@@ -17,9 +17,12 @@ export function PageHero({
   kicker,
   intro,
   photo,
+  size = "large",
   children,
 }: {
   title: string;
+  /** "medium" para títulos longos, como os das notícias. */
+  size?: "large" | "medium";
   kicker?: ReactNode;
   intro?: string | null;
   photo?: Photo;
@@ -45,7 +48,11 @@ export function PageHero({
           className={`relative z-10 pt-10 pb-10 md:pt-14 md:pb-12 ${photo ? "md:w-[54%] md:pr-8" : ""}`}
         >
           {kicker ? <div className="text-lg font-bold text-accent">{kicker}</div> : null}
-          <h1 className={`mt-3 text-5xl md:text-7xl ${displayTitle}`}>{title}</h1>
+          <h1
+            className={`mt-3 ${size === "large" ? "text-5xl md:text-7xl" : "text-4xl md:text-6xl"} ${displayTitle}`}
+          >
+            {title}
+          </h1>
           {intro ? <p className="mt-5 max-w-xl text-lg text-on-night-muted">{intro}</p> : null}
           {children}
         </div>
