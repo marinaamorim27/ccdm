@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { GalleryForm } from "@/components/admin/gallery-form";
+import { GalleryGrid } from "@/components/admin/gallery-grid";
 import { GalleryUploader } from "@/components/admin/gallery-uploader";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { SAVED_MESSAGE, parseIntent } from "@/lib/admin/content-form";
@@ -106,25 +107,13 @@ async function Editor({
         <h2 id="fotografias" className="text-2xl font-bold">
           Fotografias
         </h2>
-        {count === 0 ? (
-          <p className="mt-2 text-muted">Ainda não há fotografias nesta galeria.</p>
-        ) : (
-          <ul className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-5">
-            {gallery.items.map((item) => (
-              <li key={item.mediaId} className="flex flex-col gap-2">
-                {item.thumbUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={item.thumbUrl}
-                    alt={item.alt}
-                    className="aspect-square w-full object-cover"
-                  />
-                ) : null}
-                <p className="text-sm break-words">{item.alt}</p>
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="mt-4">
+          <GalleryGrid
+            galleryId={gallery.id}
+            items={gallery.items}
+            coverMediaId={gallery.coverMediaId}
+          />
+        </div>
       </section>
       {gallery.canDelete ? (
         <section aria-labelledby="eliminar" className="mt-12 border-t border-ink/15 pt-6">

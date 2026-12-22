@@ -54,14 +54,24 @@ test.afterAll(async () => {
   await Promise.all([removeStaff(editor), removeStaff(editor2), removeStaff(direcao)]);
 });
 
-async function seedGallery(title: string, createdBy: string) {
+async function seedGallery(title: string, createdBy: string, published = false) {
   const { data, error } = await adminClient()
     .from("galleries")
-    .insert({ title, slug: `teste-${randomUUID().slice(0, 12)}`, created_by: createdBy })
-    .select("id")
+    .insert({
+      title,
+      slug: `teste-${randomUUID().slice(0, 12)}`,
+      created_by: createdBy,
+      ...(published
+        ? {
+            status: "published" as const,
+            published_at: new Date(Date.now() - 60_000).toISOString(),
+          }
+        : {}),
+    })
+    .select("id, slug")
     .single();
   if (error) throw error;
-  return data.id;
+  return data;
 }
 
 async function jpeg(color: string) {
@@ -75,6 +85,49 @@ async function chooseFiles(
   files: { name: string; mimeType: string; buffer: Buffer }[],
 ) {
   await page.getByLabel("Escolher fotografias").setInputFiles(files);
+}
+
+type Seeded = { mediaId: string; alt: string; storagePath: string };
+
+/**
+ * Carrega `count` fotografias pela página da galeria e dá a cada uma um texto
+ * alternativo próprio (A, B, C…), pela ordem da galeria.
+ */
+async function seedPhotos(page: Page, galleryId: string, count: number): Promise<Seeded[]> {
+  await page.goto(`/admin/galerias/${galleryId}`);
+  const colors = ["#aa0000", "#00aa00", "#0000aa", "#aaaa00"];
+  await chooseFiles(
+    page,
+    await Promise.all(
+      Array.from({ length: count }, async (_, index) => ({
+        name: `f${index}.jpg`,
+        mimeType: "image/jpeg",
+        buffer: await jpeg(colors[index] ?? "#555555"),
+      })),
+    ),
+  );
+  await page.getByLabel("Texto alternativo para estas fotografias").fill(`Foto ${tag}`);
+  await page.getByRole("button", { name: /^Carregar \d+ fotografias?$/ }).click();
+  await expect(page.getByText(/acrescentadas?\.$/)).toBeVisible({ timeout: 30_000 });
+  const admin = adminClient();
+  const { data, error } = await admin
+    .from("gallery_items")
+    .select("media_id, media:media!gallery_items_media_id_fkey(storage_path)")
+    .eq("gallery_id", galleryId)
+    .order("position");
+  if (error) throw error;
+  const seeded: Seeded[] = [];
+  for (const [index, row] of (data ?? []).entries()) {
+    const alt = `${"ABCD"[index]} ${tag}-${randomUUID().slice(0, 4)}`;
+    await admin.from("media").update({ alt_text: alt }).eq("id", row.media_id);
+    seeded.push({
+      mediaId: row.media_id,
+      alt,
+      storagePath: (row.media as unknown as { storage_path: string }).storage_path,
+    });
+  }
+  await page.reload();
+  return seeded;
 }
 
 test.describe("galerias", () => {
@@ -109,7 +162,7 @@ test.describe("galerias", () => {
     browser,
     baseURL,
   }) => {
-    const id = await seedGallery(unique("Jogo"), editor!.id);
+    const { id } = await seedGallery(unique("Jogo"), editor!.id);
     const alt = `Jogo de teste ${tag}`;
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     await page.setViewportSize({ width: 360, height: 780 });
@@ -138,7 +191,7 @@ test.describe("galerias", () => {
   });
 
   test("um ficheiro inválido falha sozinho", async ({ browser, baseURL }) => {
-    const id = await seedGallery(unique("Festa"), editor!.id);
+    const { id } = await seedGallery(unique("Festa"), editor!.id);
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     await page.goto(`/admin/galerias/${id}`);
     await chooseFiles(page, [
@@ -156,12 +209,162 @@ test.describe("galerias", () => {
     await context.close();
   });
 
+  test("Subir muda a ordem no site", async ({ browser, baseURL }) => {
+    const gallery = await seedGallery(unique("Ordem"), editor!.id, true);
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    const [a, b, c] = await seedPhotos(page, gallery.id, 3);
+    await page.getByRole("button", { name: `Subir «${c!.alt}»` }).click();
+    await expect(page.getByRole("button", { name: `Descer «${b!.alt}»` })).toBeDisabled();
+    await page.goto(`/galeria/${gallery.slug}`);
+    const alts = await page
+      .getByRole("main")
+      .getByRole("img")
+      .evaluateAll((imgs) => imgs.map((img) => img.getAttribute("alt")));
+    expect(alts).toEqual([a!.alt, c!.alt, b!.alt]);
+    await context.close();
+  });
+
+  test("Usar como capa muda a capa na lista do site", async ({ browser, baseURL }) => {
+    const title = unique("Capa");
+    const gallery = await seedGallery(title, editor!.id, true);
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    const [a, b] = await seedPhotos(page, gallery.id, 2);
+    await page.getByRole("button", { name: `Usar «${b!.alt}» como capa` }).click();
+    await expect(
+      page
+        .getByRole("listitem")
+        .filter({ has: page.getByText("Capa", { exact: true }) })
+        .getByRole("img"),
+    ).toHaveAttribute("alt", b!.alt);
+    const { data } = await adminClient()
+      .from("galleries")
+      .select("cover_media_id")
+      .eq("id", gallery.id)
+      .single();
+    expect(data?.cover_media_id).toBe(b!.mediaId);
+    await page.goto("/galeria");
+    // A imagem da lista é decorativa (alt vazio): o nome do link é o título.
+    const cover = page.getByRole("link", { name: title }).locator("img");
+    const fileOf = (path: string) => path.split("/").pop()!.replace(".webp", "");
+    await expect(cover).toHaveAttribute("src", new RegExp(fileOf(b!.storagePath)));
+    expect(await cover.getAttribute("src")).not.toContain(fileOf(a!.storagePath));
+    await context.close();
+  });
+
+  test("Retirar da galeria não apaga a fotografia da biblioteca", async ({ browser, baseURL }) => {
+    const gallery = await seedGallery(unique("Retirar"), editor!.id);
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    const [a, b] = await seedPhotos(page, gallery.id, 2);
+    await page.getByRole("button", { name: `Retirar «${a!.alt}» da galeria` }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Retirar" }).click();
+    const grid = page.getByRole("region", { name: "Fotografias", exact: true });
+    await expect(grid.getByRole("img")).toHaveCount(1);
+    await expect(grid.getByRole("img")).toHaveAttribute("alt", b!.alt);
+    const { data } = await adminClient().from("media").select("id").eq("id", a!.mediaId);
+    expect(data).toHaveLength(1);
+    await page.goto(`/admin/fotografias?q=${encodeURIComponent(a!.alt)}`);
+    await expect(page.getByRole("img", { name: a!.alt })).toBeVisible();
+    await context.close();
+  });
+
+  test("não retira a última fotografia de uma galeria publicada", async ({ browser, baseURL }) => {
+    const gallery = await seedGallery(unique("Ultima"), editor!.id, true);
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    const [a] = await seedPhotos(page, gallery.id, 1);
+    await page.getByRole("button", { name: `Retirar «${a!.alt}» da galeria` }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Retirar" }).click();
+    await expect(
+      page.getByText(
+        "Uma galeria publicada precisa de pelo menos uma fotografia. Retire-a do site primeiro.",
+      ),
+    ).toBeVisible();
+    const { data } = await adminClient()
+      .from("gallery_items")
+      .select("media_id")
+      .eq("gallery_id", gallery.id);
+    expect(data).toHaveLength(1);
+    await context.close();
+  });
+
+  test("retirar a capa e publicar usa a primeira fotografia", async ({ browser, baseURL }) => {
+    const gallery = await seedGallery(unique("Sem capa"), editor!.id);
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    const [a, b, c] = await seedPhotos(page, gallery.id, 3);
+    await page.getByRole("button", { name: `Usar «${a!.alt}» como capa` }).click();
+    await expect(page.getByRole("button", { name: `Usar «${a!.alt}» como capa` })).toHaveCount(0);
+    await page.getByRole("button", { name: `Retirar «${a!.alt}» da galeria` }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Retirar" }).click();
+    await expect(page.getByRole("button", { name: `Retirar «${a!.alt}» da galeria` })).toHaveCount(
+      0,
+    );
+    expect(
+      (await adminClient().from("galleries").select("cover_media_id").eq("id", gallery.id).single())
+        .data?.cover_media_id,
+    ).toBeNull();
+    await page.getByRole("button", { name: "Publicar" }).click();
+    await expect(page.getByText("Publicado.")).toBeVisible();
+    const { data } = await adminClient()
+      .from("galleries")
+      .select("status, cover_media_id")
+      .eq("id", gallery.id)
+      .single();
+    expect(data).toEqual({ status: "published", cover_media_id: b!.mediaId });
+    expect(c).toBeDefined();
+    await context.close();
+  });
+
+  test("editar a legenda aparece no site", async ({ browser, baseURL }) => {
+    const gallery = await seedGallery(unique("Legenda"), editor!.id, true);
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    const [a] = await seedPhotos(page, gallery.id, 1);
+    const caption = `Golo da vitória ${tag}`;
+    const item = page
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("img", { name: a!.alt }) });
+    await item.getByRole("button", { name: "Editar" }).click();
+    await item.getByLabel("Legenda (opcional)").fill(caption);
+    await item.getByRole("button", { name: "Guardar" }).click();
+    await expect(item.getByText(caption)).toBeVisible();
+    await page.goto(`/galeria/${gallery.slug}`);
+    await expect(page.getByRole("main").getByText(caption)).toBeVisible();
+    await context.close();
+  });
+
+  test("juntar da biblioteca a mesma fotografia duas vezes é recusado", async ({
+    browser,
+    baseURL,
+  }) => {
+    const source = await seedGallery(unique("Origem"), editor!.id);
+    const target = await seedGallery(unique("Destino"), editor!.id);
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    const [a] = await seedPhotos(page, source.id, 1);
+    await page.goto(`/admin/galerias/${target.id}`);
+    const join = async () => {
+      await page.getByRole("button", { name: "Juntar da biblioteca" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel("Pesquisar pelo texto alternativo").fill(a!.alt);
+      await dialog.getByRole("button", { name: "Pesquisar" }).click();
+      await dialog.getByRole("button", { name: `Juntar «${a!.alt}»` }).click();
+    };
+    await join();
+    const grid = page.getByRole("region", { name: "Fotografias", exact: true });
+    await expect(grid.getByRole("img", { name: a!.alt })).toBeVisible();
+    await join();
+    await expect(page.getByText("Esta fotografia já está na galeria.")).toBeVisible();
+    const { data } = await adminClient()
+      .from("gallery_items")
+      .select("media_id")
+      .eq("gallery_id", target.id);
+    expect(data).toHaveLength(1);
+    await context.close();
+  });
+
   test("o editor não elimina a galeria de outra pessoa (envio forçado)", async ({
     browser,
     baseURL,
   }) => {
-    const target = await seedGallery(unique("Alvo"), editor2!.id);
-    const decoy = await seedGallery(unique("Isco"), editor2!.id);
+    const { id: target } = await seedGallery(unique("Alvo"), editor2!.id);
+    const { id: decoy } = await seedGallery(unique("Isco"), editor2!.id);
 
     const direcaoSession = await staffPage(browser, baseURL!, direcao!);
     await direcaoSession.page.goto(`/admin/galerias/${decoy}`);

@@ -467,19 +467,44 @@ export async function getNews(slug: string): Promise<NewsDetail | null> {
 // Galerias
 // ---------------------------------------------------------------------------
 
-const GALLERY_SUMMARY = `slug, title, description, taken_on,
+const GALLERY_SUMMARY = `id, slug, title, description, taken_on,
   cover:media!galleries_cover_media_id_fkey(${MEDIA})`;
 
 type GalleryRow = {
+  id: string;
   slug: string;
   title: string;
   description: string | null;
   taken_on: string | null;
-  cover: MediaRow;
+  cover: MediaRow | null;
 };
 
+/**
+ * Galerias sem capa escolhida usam a primeira fotografia (pela ordem do site).
+ * Só consulta as fotografias das galerias que não têm capa.
+ */
+async function withFallbackCovers(
+  db: ReturnType<typeof createPublicClient>,
+  rows: GalleryRow[],
+): Promise<GalleryRow[]> {
+  const missing = rows.filter((row) => !row.cover).map((row) => row.id);
+  if (missing.length === 0) return rows;
+  const { data, error } = await db
+    .from("gallery_items")
+    .select(`gallery_id, media:media!gallery_items_media_id_fkey(${MEDIA})`)
+    .in("gallery_id", missing)
+    .order("position")
+    .order("created_at")
+    .order("media_id");
+  if (error) fail("as capas das galerias", error);
+  const first = new Map<string, MediaRow>();
+  for (const item of data as unknown as { gallery_id: string; media: MediaRow }[])
+    if (!first.has(item.gallery_id)) first.set(item.gallery_id, item.media);
+  return rows.map((row) => (row.cover ? row : { ...row, cover: first.get(row.id) ?? null }));
+}
+
 function toGallery(row: GalleryRow): GallerySummary {
-  const photo = toPhoto(row.cover);
+  const photo = row.cover ? toPhoto(row.cover) : undefined;
   return {
     slug: row.slug,
     title: row.title,
@@ -493,7 +518,8 @@ export async function listGalleries(): Promise<GallerySummary[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("galleries");
-  const { data, error } = await createPublicClient()
+  const db = createPublicClient();
+  const { data, error } = await db
     .from("galleries")
     .select(GALLERY_SUMMARY)
     .eq("status", "published")
@@ -501,7 +527,7 @@ export async function listGalleries(): Promise<GallerySummary[]> {
     .order("taken_on", { ascending: false, nullsFirst: false })
     .order("published_at", { ascending: false });
   if (error) fail("as galerias", error);
-  return (data as unknown as GalleryRow[]).map(toGallery);
+  return (await withFallbackCovers(db, data as unknown as GalleryRow[])).map(toGallery);
 }
 
 export async function getGallery(slug: string): Promise<GalleryDetail | null> {
@@ -511,7 +537,7 @@ export async function getGallery(slug: string): Promise<GalleryDetail | null> {
   const db = createPublicClient();
   const { data, error } = await db
     .from("galleries")
-    .select(`id, ${GALLERY_SUMMARY}, seo_title, seo_description`)
+    .select(`${GALLERY_SUMMARY}, seo_title, seo_description`)
     .eq("slug", slug)
     .eq("status", "published")
     .lte("published_at", nowIso())
@@ -519,7 +545,6 @@ export async function getGallery(slug: string): Promise<GalleryDetail | null> {
   if (error) fail("a galeria", error);
   if (!data) return null;
   const row = data as unknown as GalleryRow & {
-    id: string;
     seo_title: string | null;
     seo_description: string | null;
   };
@@ -527,12 +552,17 @@ export async function getGallery(slug: string): Promise<GalleryDetail | null> {
     .from("gallery_items")
     .select(`position, caption, media:media!gallery_items_media_id_fkey(${MEDIA})`)
     .eq("gallery_id", row.id)
-    .order("position");
+    .order("position")
+    .order("created_at")
+    .order("media_id");
   if (items.error) fail("as fotografias", items.error);
   type ItemRow = { caption: string | null; media: MediaRow };
+  const list = items.data as unknown as ItemRow[];
+  // Sem capa escolhida, a capa é a primeira fotografia.
+  const cover = row.cover ?? list[0]?.media ?? null;
   return {
-    ...toGallery(row),
-    items: (items.data as unknown as ItemRow[]).flatMap((item) => {
+    ...toGallery({ ...row, cover }),
+    items: list.flatMap((item) => {
       const photo = toPhoto(item.media);
       return photo ? [{ ...photo, caption: item.caption }] : [];
     }),

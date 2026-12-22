@@ -17,3 +17,7 @@ export function coverForPublish(
   if (currentCover && orderedMediaIds.includes(currentCover)) return currentCover;
   return orderedMediaIds[0] ?? null;
 }
+
+export const LAST_PHOTO_PUBLISHED =
+  "Uma galeria publicada precisa de pelo menos uma fotografia. Retire-a do site primeiro.";
+export const ALREADY_IN_GALLERY = "Esta fotografia já está na galeria.";
