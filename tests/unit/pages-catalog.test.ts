@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPageKey, PAGE_CATALOG, pagePublicPath } from "@/lib/admin/pages/catalog";
+import { isPageKey, PAGE_CATALOG, pagePublicPath, pageStatusLabel } from "@/lib/admin/pages/catalog";
 
 describe("catálogo das páginas", () => {
   it("tem as cinco páginas por esta ordem", () => {
@@ -21,5 +21,12 @@ describe("catálogo das páginas", () => {
     expect(pagePublicPath("instalacoes")).toBe("/sobre#instalacoes");
     expect(pagePublicPath("privacidade")).toBe("/privacidade");
     expect(pagePublicPath("apresentacao")).toBe("/");
+  });
+  it("estados no feminino, como no desenho", () => {
+    expect(pageStatusLabel(null)).toBe("Ainda não escrita");
+    expect(pageStatusLabel("publicado")).toBe("Publicada");
+    expect(pageStatusLabel("agendado")).toBe("Agendada");
+    expect(pageStatusLabel("rascunho")).toBe("Rascunho");
+    expect(pageStatusLabel("retirado")).toBe("Retirada do site");
   });
 });

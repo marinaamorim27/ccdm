@@ -26,6 +26,11 @@ insert into public.schedules (activity_id, weekday, start_time, end_time, status
 insert into public.teams (id, activity_id, name) values
   ('e0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 'Seniores');
 
+-- Uma página e um contacto, geridos pela Direção.
+insert into public.pages (key, title, status) values ('missao', 'Missão', 'draft');
+insert into public.contact_information (kind, label, value, url)
+values ('email', 'Secretaria', 'geral@exemplo.pt', 'mailto:geral@exemplo.pt');
+
 -- Um resultado registado pela Direção.
 insert into public.results (id, team_id, played_on, score_for, score_against, created_by) values
   ('f0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000001', '2026-12-01', 2, 1,
@@ -146,6 +151,16 @@ select throws_ok(
   '42501', null, 'o editor não cria páginas institucionais');
 select is((select count(*)::int from public.contact_messages where email = 'visitante@exemplo.pt'), 0,
   'o editor não vê mensagens do formulário');
+update public.pages set title = 'Alterada' where key = 'missao';
+select is((select title from public.pages where key = 'missao'), 'Missão',
+  'o editor não altera uma página');
+select throws_ok(
+  $$insert into public.contact_information (kind, label, value) values ('address', 'Sede', 'Rua')$$,
+  '42501', null, 'o editor não cria um contacto');
+update public.contact_information set value = 'outro@exemplo.pt' where label = 'Secretaria';
+select is((select value from public.contact_information where label = 'Secretaria'), 'geral@exemplo.pt',
+  'o editor não altera um contacto');
+select is((select count(*)::int from public.audit_logs), 0, 'o editor não lê o histórico');
 
 -- Eliminação: só o que criou.
 delete from public.news where slug = 'rascunho';

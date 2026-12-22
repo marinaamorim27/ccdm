@@ -1,3 +1,5 @@
+import type { DisplayStatus } from "@/lib/admin/status";
+
 /**
  * As páginas institucionais que o site usa. São fixas: o painel não cria
  * páginas novas (decisão do desenho da parte 4). Os nomes e o "onde aparece"
@@ -31,4 +33,16 @@ const PUBLIC_PATH: Record<PageKey, string> = {
 
 export function pagePublicPath(key: PageKey): string {
   return PUBLIC_PATH[key];
+}
+
+const STATUS_LABEL: Record<DisplayStatus, string> = {
+  publicado: "Publicada",
+  agendado: "Agendada",
+  rascunho: "Rascunho",
+  retirado: "Retirada do site",
+};
+
+/** Estado de uma página; `null` quando ainda não foi escrita. */
+export function pageStatusLabel(display: DisplayStatus | null): string {
+  return display ? STATUS_LABEL[display] : "Ainda não escrita";
 }

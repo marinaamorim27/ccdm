@@ -32,6 +32,7 @@ const ADMIN_PATH: Partial<Record<Table, string>> = {
   people: "/admin/pessoas",
   galleries: "/admin/galerias",
   gallery_items: "/admin/galerias",
+  pages: "/admin/paginas",
 };
 
 export type MediaUse = {
@@ -59,6 +60,7 @@ type Row = {
   name?: string;
   status?: string;
   is_public?: boolean;
+  key?: string;
   galleries?: { title: string; status: string } | null;
 };
 
@@ -68,6 +70,7 @@ export async function findMediaUses(supabase: Db, mediaId: string): Promise<Medi
     let select = "id, title, status";
     if (ref.table === "activities" || ref.table === "programs") select = "id, name, status";
     if (ref.table === "people") select = "id, name, is_public";
+    if (ref.table === "pages") select = "id, key, title, status";
     if (ref.table === "gallery_items") select = "gallery_id, galleries!inner(title, status)";
     const { data, error } = await supabase.from(ref.table).select(select).eq(ref.column, mediaId);
     if (error)
@@ -85,7 +88,7 @@ export async function findMediaUses(supabase: Db, mediaId: string): Promise<Medi
         id,
         label: `${ref.label}: ${title}`,
         published,
-        href: base ? `${base}/${id}` : null,
+        href: base ? `${base}/${row.key ?? id}` : null,
       };
     });
   });
