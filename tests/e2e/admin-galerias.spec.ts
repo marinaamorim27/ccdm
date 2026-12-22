@@ -162,11 +162,13 @@ test.describe("galerias", () => {
     browser,
     baseURL,
   }) => {
-    const { id } = await seedGallery(unique("Jogo"), editor!.id);
+    const title = unique("Jogo");
+    const { id } = await seedGallery(title, editor!.id);
     const alt = `Jogo de teste ${tag}`;
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     await page.setViewportSize({ width: 360, height: 780 });
     await page.goto(`/admin/galerias/${id}`);
+    await expect(page.getByRole("button", { name: "Carregar fotografias" })).toBeDisabled();
     await chooseFiles(page, [
       { name: "a.jpg", mimeType: "image/jpeg", buffer: await jpeg("#aa0000") },
       { name: "b.jpg", mimeType: "image/jpeg", buffer: await jpeg("#00aa00") },
@@ -187,6 +189,9 @@ test.describe("galerias", () => {
       alt,
     ]);
     expect(await hasNoHorizontalScroll(page)).toBe(true);
+    // Sem capa escolhida, a lista do painel mostra a primeira fotografia, como o site.
+    await page.goto(`/admin/galerias?q=${encodeURIComponent(title)}`);
+    await expect(page.getByRole("link", { name: title }).locator("img")).toHaveCount(1);
     await context.close();
   });
 

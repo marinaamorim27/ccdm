@@ -87,15 +87,13 @@ describe("galerias e visibilidade das fotografias", () => {
       .single();
     if (error) throw error;
     galleryId = gallery.id;
-    const items = await direcao
-      .from("gallery_items")
-      .insert(
-        ids.map((media_id, index) => ({
-          gallery_id: gallery.id,
-          media_id,
-          position: (index + 1) * 10,
-        })),
-      );
+    const items = await direcao.from("gallery_items").insert(
+      ids.map((media_id, index) => ({
+        gallery_id: gallery.id,
+        media_id,
+        position: (index + 1) * 10,
+      })),
+    );
     if (items.error) throw items.error;
 
     await syncMediaVisibility(direcao, ids);

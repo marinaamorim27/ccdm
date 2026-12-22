@@ -52,6 +52,22 @@ export async function listGalleriesAdmin(
     cover: MediaRow | null;
   };
   const rows = (data ?? []) as unknown as Row[];
+  // Sem capa escolhida, mostra a primeira fotografia, como o site.
+  const missing = rows.filter((row) => !row.cover).map((row) => row.id);
+  if (missing.length) {
+    const { data: firsts, error: itemsError } = await supabase
+      .from("gallery_items")
+      .select(`gallery_id, media:media!gallery_items_media_id_fkey(${MEDIA_COLUMNS})`)
+      .in("gallery_id", missing)
+      .order("position")
+      .order("created_at")
+      .order("media_id");
+    if (itemsError) throw new Error("Não foi possível ler as galerias.");
+    const first = new Map<string, MediaRow>();
+    for (const item of (firsts ?? []) as unknown as { gallery_id: string; media: MediaRow }[])
+      if (!first.has(item.gallery_id)) first.set(item.gallery_id, item.media);
+    for (const row of rows) if (!row.cover) row.cover = first.get(row.id) ?? null;
+  }
   const covers = await toOptions(
     supabase,
     rows.flatMap((row) => (row.cover ? [row.cover] : [])),

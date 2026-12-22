@@ -138,7 +138,11 @@ export function GalleryUploader({ galleryId }: { galleryId: string }) {
           disabled={running || count === 0}
           className="min-h-11 bg-ink px-5 font-semibold text-white disabled:opacity-60"
         >
-          {count === 1 ? "Carregar 1 fotografia" : `Carregar ${count} fotografias`}
+          {count === 0
+            ? "Carregar fotografias"
+            : count === 1
+              ? "Carregar 1 fotografia"
+              : `Carregar ${count} fotografias`}
         </button>
       </div>
       <div aria-live="polite" className="flex flex-col gap-2">
