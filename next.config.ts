@@ -4,6 +4,12 @@ import { buildSecurityHeaders } from "./src/lib/security/headers";
 const isDev = process.env.NODE_ENV !== "production";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
+function isLocalSupabase(url: string | undefined): boolean {
+  if (!url) return false;
+  const { hostname } = new URL(url);
+  return hostname === "127.0.0.1" || hostname === "localhost";
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   cacheComponents: true,
@@ -17,6 +23,9 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
+    // O Supabase local corre em 127.0.0.1: só nesse caso se deixa o otimizador
+    // de imagens ir buscar a um IP local. Em produção o URL é público.
+    dangerouslyAllowLocalIP: isLocalSupabase(supabaseUrl),
     remotePatterns: supabaseUrl
       ? [new URL(`${new URL(supabaseUrl).origin}/storage/v1/object/public/**`)]
       : [],
@@ -30,15 +39,6 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/admin",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
-      },
-      // Propostas visuais com conteúdos de exemplo (Fase 3): nunca indexar.
-      {
-        source: "/propostas/:path*",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
-      },
-      {
-        source: "/propostas",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
     ];

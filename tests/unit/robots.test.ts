@@ -16,7 +16,7 @@ describe("buildRobots", () => {
     const robots = buildRobots("production", "https://ccdm.pt");
     expect(robots.rules).toMatchObject({
       allow: "/",
-      disallow: ["/admin", "/auth", "/api", "/propostas"],
+      disallow: ["/admin", "/auth", "/api"],
     });
     expect(robots.sitemap).toBe("https://ccdm.pt/sitemap.xml");
   });

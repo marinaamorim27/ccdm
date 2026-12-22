@@ -53,5 +53,5 @@ next-env.d.ts
 
 # Fotografias recebidas da direção: pessoas identificáveis, nunca no repositório público.
 /fotografias-locais/
-/public/propostas/fotos/
 /capturas-propostas/
+/capturas-site/

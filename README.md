@@ -39,7 +39,7 @@ recuperação de palavra-passe) em <http://127.0.0.1:64324>.
 | `npm run format`           | Formata o código (Prettier)                                  |
 | `npm run db:reset`         | Recria a base de dados local a partir das migrations         |
 | `npm run db:test`          | Testes da base de dados e das políticas RLS (pgTAP)          |
-| `npm run propostas:fotos`  | Prepara as fotografias das propostas visuais (fora do git)   |
+| `npm run local:fotos`      | Carrega as fotografias de exemplo no Supabase local          |
 | `npm run db:types`         | Gera os tipos TypeScript a partir do esquema local           |
 
 ## Variáveis de ambiente

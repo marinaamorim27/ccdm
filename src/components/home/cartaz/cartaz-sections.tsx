@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ActivityStatus } from "@/components/site/activity-status";
-import { CATEGORY_LABEL, type HomeContent } from "@/components/home/types";
+import type { HomeContent } from "@/lib/data/types";
+import { CATEGORY_LABEL, MEMBERSHIP, PENDING_TEXT } from "@/lib/site";
 import { formatEventDate, formatNewsDate } from "@/lib/format/dates";
 
 const container = "mx-auto max-w-6xl px-5 md:px-8";
@@ -15,40 +16,46 @@ export function CartazActivities({ activities }: Pick<HomeContent, "activities">
         <h2 id="atividades" className={sectionTitle}>
           Atividades
         </h2>
-        <ul className="mt-10 border-b border-on-night-muted/40">
-          {activities.map((activity) => (
-            <li
-              key={activity.slug}
-              className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 border-t border-on-night-muted/40 py-5 md:grid-cols-[minmax(0,1fr)_14rem_6rem]"
-            >
-              <div>
-                <h3 className="font-cartaz text-3xl leading-tight font-bold uppercase md:text-4xl">
-                  <Link href={`/atividades/${activity.slug}`} className="hover:text-accent">
-                    {activity.name}
-                  </Link>
-                </h3>
-                <p className="mt-1 max-w-prose text-on-night-muted">{activity.summary}</p>
-              </div>
-              <div className="col-start-1 flex flex-wrap items-center gap-x-4 gap-y-1 md:col-start-2 md:row-start-1 md:flex-col md:items-start">
-                <span className="text-sm text-on-night-muted">
-                  {CATEGORY_LABEL[activity.category]}
-                </span>
-                <ActivityStatus status={activity.operatingStatus} tone="night" />
-              </div>
-              {activity.photo ? (
-                <div className="relative col-start-2 row-span-2 row-start-1 size-20 md:col-start-3 md:size-24">
-                  <Image
-                    src={activity.photo.srcSmall ?? activity.photo.src}
-                    alt={activity.photo.alt}
-                    fill
-                    sizes="96px"
-                    className="object-cover grayscale"
-                  />
+        {activities.length === 0 ? (
+          <p className="mt-8 text-lg text-on-night-muted">Sem atividades publicadas.</p>
+        ) : (
+          <ul className="mt-10 border-b border-on-night-muted/40">
+            {activities.map((activity) => (
+              <li
+                key={activity.slug}
+                className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 border-t border-on-night-muted/40 py-5 md:grid-cols-[minmax(0,1fr)_14rem_6rem]"
+              >
+                <div>
+                  <h3 className="font-cartaz text-3xl leading-tight font-bold uppercase md:text-4xl">
+                    <Link href={`/atividades/${activity.slug}`} className="hover:text-accent">
+                      {activity.name}
+                    </Link>
+                  </h3>
+                  {activity.summary ? (
+                    <p className="mt-1 max-w-prose text-on-night-muted">{activity.summary}</p>
+                  ) : null}
                 </div>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+                <div className="col-start-1 flex flex-wrap items-center gap-x-4 gap-y-1 md:col-start-2 md:row-start-1 md:flex-col md:items-start">
+                  <span className="text-sm text-on-night-muted">
+                    {CATEGORY_LABEL[activity.category]}
+                  </span>
+                  <ActivityStatus status={activity.operatingStatus} tone="night" />
+                </div>
+                {activity.photo ? (
+                  <div className="relative col-start-2 row-span-2 row-start-1 size-20 md:col-start-3 md:size-24">
+                    <Image
+                      src={activity.photo.src}
+                      alt={activity.photo.alt}
+                      fill
+                      sizes="96px"
+                      className="object-cover grayscale"
+                    />
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   );
@@ -58,25 +65,16 @@ export function CartazAgenda({ events }: Pick<HomeContent, "events">) {
   return (
     <section aria-labelledby="agenda" className="bg-on-night py-16 text-ink md:py-24">
       <div className={container}>
-        <div className="flex items-end justify-between gap-6">
-          <h2 id="agenda" className={sectionTitle}>
-            Agenda
-          </h2>
-          {/* O emblema nas cores originais, numa secção clara. */}
-          <Image
-            src="/marca/ccdm-simbolo-transparente.webp"
-            alt="Emblema do Centro Cultural e Desportivo de Macieira"
-            width={351}
-            height={400}
-            className="h-24 w-auto md:h-36"
-          />
-        </div>
+        <h2 id="agenda" className={sectionTitle}>
+          Agenda
+        </h2>
         {events.length === 0 ? (
           <p className="mt-8 text-lg text-muted">Sem eventos agendados.</p>
         ) : (
           <ol className="mt-10">
             {events.map((event) => {
               const date = formatEventDate(event.startsAt);
+              const time = event.allDay ? null : date.time;
               return (
                 <li
                   key={event.slug}
@@ -98,7 +96,7 @@ export function CartazAgenda({ events }: Pick<HomeContent, "events">) {
                   </div>
                   <p className="col-start-2 mt-2 text-muted md:col-start-3 md:mt-0">
                     <span className="capitalize">{date.weekday}</span>
-                    {date.time ? `, ${date.time}` : ""}
+                    {time ? `, ${time}` : ""}
                     {event.place ? <span className="block">{event.place}</span> : null}
                   </p>
                 </li>
@@ -168,7 +166,8 @@ export function CartazNews({ news }: Pick<HomeContent, "news">) {
   );
 }
 
-export function CartazMembership({ membership }: Pick<HomeContent, "membership">) {
+export function CartazMembership() {
+  const membership = MEMBERSHIP;
   return (
     <section
       aria-labelledby="socio"
@@ -202,22 +201,37 @@ export function CartazContacts({ contacts }: Pick<HomeContent, "contacts">) {
         <h2 id="contactos" className={sectionTitle}>
           Contactos
         </h2>
-        <dl className="mt-10 grid gap-8 md:grid-cols-3">
-          {contacts.map((contact) => (
-            <div key={contact.label} className="border-t border-on-night-muted/40 pt-4">
-              <dt className="text-sm text-on-night-muted">{contact.label}</dt>
-              <dd className="mt-1 text-xl">
-                {contact.href ? (
-                  <a href={contact.href} className="underline-offset-4 hover:underline">
-                    {contact.value}
-                  </a>
-                ) : (
-                  contact.value
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        {contacts.length === 0 ? (
+          <p className="mt-8 text-lg text-on-night-muted">{PENDING_TEXT}</p>
+        ) : (
+          <dl className="mt-10 grid gap-8 md:grid-cols-3">
+            {contacts.map((contact) => (
+              <div
+                key={`${contact.kind}:${contact.label}:${contact.value}`}
+                className="border-t border-on-night-muted/40 pt-4"
+              >
+                <dt className="text-sm text-on-night-muted">{contact.label}</dt>
+                <dd className="mt-1 text-xl">
+                  {contact.href ? (
+                    <a href={contact.href} className="underline-offset-4 hover:underline">
+                      {contact.value}
+                    </a>
+                  ) : (
+                    contact.value
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <p className="mt-10">
+          <Link
+            href="/contactos"
+            className="font-semibold underline underline-offset-4 hover:text-accent"
+          >
+            Enviar uma mensagem
+          </Link>
+        </p>
       </div>
     </section>
   );

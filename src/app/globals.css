@@ -21,8 +21,6 @@
   --font-sans: var(--fonte-cartaz-texto), ui-sans-serif, system-ui, sans-serif;
   --font-cartaz: var(--fonte-cartaz), "Arial Narrow", sans-serif;
   --font-cartaz-texto: var(--fonte-cartaz-texto), ui-sans-serif, system-ui, sans-serif;
-  --font-jornal: var(--fonte-jornal), Georgia, serif;
-  --font-jornal-texto: var(--fonte-jornal-texto), ui-sans-serif, system-ui, sans-serif;
 }
 
 html {

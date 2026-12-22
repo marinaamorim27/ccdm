@@ -1,6 +1,4 @@
-import type { HomeContent } from "@/components/home/types";
-import { SiteFooter } from "@/components/site/site-footer";
-import { SiteHeader } from "@/components/site/site-header";
+import type { HomeContent } from "@/lib/data/types";
 import { CartazHero } from "./cartaz-hero";
 import {
   CartazActivities,
@@ -10,20 +8,16 @@ import {
   CartazNews,
 } from "./cartaz-sections";
 
-/** Proposta A: a página inicial como um cartaz de jogo, a vermelho e preto. */
-export function HomeCartaz({ content, homeHref }: { content: HomeContent; homeHref?: string }) {
+/** Página inicial em forma de cartaz, a vermelho e preto. */
+export function HomeCartaz({ content }: { content: HomeContent }) {
   return (
-    <div className="font-cartaz-texto">
-      <SiteHeader tone="night" homeHref={homeHref} />
-      <main id="conteudo">
-        <CartazHero featured={content.featured} />
-        <CartazActivities activities={content.activities} />
-        <CartazAgenda events={content.events} />
-        <CartazNews news={content.news} />
-        <CartazMembership membership={content.membership} />
-        <CartazContacts contacts={content.contacts} />
-      </main>
-      <SiteFooter tone="night" contacts={content.contacts} />
-    </div>
+    <main id="conteudo">
+      <CartazHero featured={content.featured} />
+      <CartazActivities activities={content.activities} />
+      <CartazAgenda events={content.events} />
+      <CartazNews news={content.news} />
+      <CartazMembership />
+      <CartazContacts contacts={content.contacts} />
+    </main>
   );
 }

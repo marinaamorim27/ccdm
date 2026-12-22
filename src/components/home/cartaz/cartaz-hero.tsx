@@ -1,14 +1,15 @@
 import Image from "next/image";
-import type { HomeFeatured } from "@/components/home/types";
+import Link from "next/link";
+import type { HomeFeatured } from "@/lib/data/types";
 import { EventDateText } from "@/components/site/event-date";
 import { formatNewsDate } from "@/lib/format/dates";
 
 /**
- * Destaque em forma de cartaz de jogo: a fotografia ocupa a largura e a
- * data do evento é o elemento gráfico principal, num bloco vermelho.
+ * Destaque em forma de cartaz de jogo: a fotografia sangra até à margem e a
+ * data do evento abre o título, a vermelho.
  */
 export function CartazHero({ featured }: { featured: HomeFeatured }) {
-  const photo = featured.kind === "news" ? featured.item.photo : featured.photo;
+  const photo = featured.kind === "intro" ? featured.photo : featured.item.photo;
   const title = featured.kind === "intro" ? featured.title : featured.item.title;
 
   return (
@@ -28,12 +29,13 @@ export function CartazHero({ featured }: { featured: HomeFeatured }) {
         </div>
       ) : null}
       <div className="mx-auto max-w-6xl md:flex md:min-h-[40rem] md:items-end md:px-8">
-        <div className="relative z-10 px-5 pb-12 md:w-[46%] md:px-0 md:pt-10 md:pr-8 md:pb-16">
+        <div className="relative z-10 px-5 pt-8 pb-12 md:w-[46%] md:px-0 md:pt-10 md:pr-8 md:pb-16">
           {featured.kind === "event" ? (
             // Texto grande e a negrito: o vermelho sobre preto cumpre o contraste para texto grande.
             <p className="text-xl font-bold text-accent">
               <EventDateText
                 iso={featured.item.startsAt}
+                allDay={featured.item.allDay}
                 className="first-letter:uppercase inline-block"
               />
             </p>
@@ -42,7 +44,16 @@ export function CartazHero({ featured }: { featured: HomeFeatured }) {
             id="destaque"
             className="mt-4 font-cartaz text-5xl leading-[0.92] font-black tracking-tight uppercase text-balance md:text-7xl"
           >
-            {title}
+            {featured.kind === "intro" ? (
+              title
+            ) : (
+              <Link
+                href={`/${featured.kind === "event" ? "agenda" : "noticias"}/${featured.item.slug}`}
+                className="hover:text-accent"
+              >
+                {title}
+              </Link>
+            )}
           </h1>
           {featured.kind === "event" ? (
             <div className="mt-5 max-w-md space-y-1 text-lg text-on-night-muted">
@@ -50,16 +61,16 @@ export function CartazHero({ featured }: { featured: HomeFeatured }) {
                 <p className="text-on-night">{featured.item.activityName}</p>
               ) : null}
               {featured.item.place ? <p>{featured.item.place}</p> : null}
-              {featured.text ? <p className="pt-3">{featured.text}</p> : null}
+              {featured.item.excerpt ? <p className="pt-3">{featured.item.excerpt}</p> : null}
             </div>
           ) : featured.kind === "news" ? (
             <p className="mt-5 max-w-md text-lg text-on-night-muted">
               {formatNewsDate(featured.item.publishedAt)}
               {featured.item.excerpt ? ` ${featured.item.excerpt}` : ""}
             </p>
-          ) : (
+          ) : featured.text ? (
             <p className="mt-5 max-w-md text-lg text-on-night-muted">{featured.text}</p>
-          )}
+          ) : null}
         </div>
       </div>
     </section>

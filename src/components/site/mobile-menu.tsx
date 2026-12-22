@@ -30,7 +30,7 @@ export function MobileMenu({ items, buttonClassName, panelClassName, linkClassNa
   }, [open]);
 
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <button
         ref={buttonRef}
         type="button"
