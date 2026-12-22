@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,10 +25,12 @@ export async function generateMetadata({
 }: PageProps<"/galeria/[slug]">): Promise<Metadata> {
   const gallery = await getGallery((await params).slug);
   if (!gallery) return {};
-  return {
+  return pageMetadata({
     title: gallery.seo.title ?? gallery.title,
-    description: gallery.seo.description ?? gallery.description ?? undefined,
-  };
+    description: gallery.seo.description ?? gallery.description,
+    path: `/galeria/${gallery.slug}`,
+    image: gallery.photo,
+  });
 }
 
 export default async function GalleryPage({ params }: PageProps<"/galeria/[slug]">) {

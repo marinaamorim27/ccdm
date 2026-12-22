@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { EventList } from "@/components/site/event-list";
 import { EmptyNote, PageHero, Section, container } from "@/components/site/page-parts";
 import { listPastEvents, listUpcomingEvents } from "@/lib/data/public";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Agenda",
   description: "Jogos, espetáculos e outros eventos do CCDM.",
-};
+  path: "/agenda",
+});
 
 export default async function AgendaPage() {
   const [upcoming, past] = await Promise.all([listUpcomingEvents(), listPastEvents()]);

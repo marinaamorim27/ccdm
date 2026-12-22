@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ContactForm } from "@/components/site/contact-form";
@@ -8,10 +9,11 @@ import { subjectFromParam } from "@/lib/contact/schema";
 import { listContacts } from "@/lib/data/public";
 import { PENDING_TEXT } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contactos",
   description: "Contactos do CCDM e formulário para enviar uma mensagem à direção.",
-};
+  path: "/contactos",
+});
 
 /** O formulário depende do pedido: assunto do endereço e código de tempo assinado agora. */
 async function ContactFormLoader({

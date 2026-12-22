@@ -5,6 +5,10 @@ import { PageHero, PhotoCredit, RichText, container } from "@/components/site/pa
 import { getNews, listNews } from "@/lib/data/public";
 import { slugParams } from "@/lib/data/static-params";
 import { formatNewsDate } from "@/lib/format/dates";
+import { JsonLd } from "@/components/site/json-ld";
+import { newsJsonLd } from "@/lib/seo/json-ld";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { siteUrl } from "@/lib/seo/site-url";
 
 /**
  * Página com endereço próprio: o conteúdo depende do endereço (params). Sem
@@ -23,10 +27,14 @@ export async function generateMetadata({
 }: PageProps<"/noticias/[slug]">): Promise<Metadata> {
   const news = await getNews((await params).slug);
   if (!news) return {};
-  return {
+  return pageMetadata({
     title: news.seo.title ?? news.title,
-    description: news.seo.description ?? news.excerpt ?? undefined,
-  };
+    description: news.seo.description ?? news.excerpt,
+    path: `/noticias/${news.slug}`,
+    image: news.photo,
+    type: "article",
+    publishedAt: news.publishedAt,
+  });
 }
 
 export default async function NewsPage({ params }: PageProps<"/noticias/[slug]">) {
@@ -35,6 +43,7 @@ export default async function NewsPage({ params }: PageProps<"/noticias/[slug]">
 
   return (
     <main id="conteudo" className="flex-1">
+      <JsonLd data={newsJsonLd(news, `${siteUrl()}/noticias/${news.slug}`)} />
       <PageHero
         title={news.title}
         size="medium"

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActivityStatus } from "@/components/site/activity-status";
@@ -35,10 +36,12 @@ export async function generateMetadata({
 }: PageProps<"/atividades/[slug]">): Promise<Metadata> {
   const activity = await getActivity((await params).slug);
   if (!activity) return {};
-  return {
+  return pageMetadata({
     title: activity.seo.title ?? activity.name,
-    description: activity.seo.description ?? activity.summary ?? undefined,
-  };
+    description: activity.seo.description ?? activity.summary,
+    path: `/atividades/${activity.slug}`,
+    image: activity.photo,
+  });
 }
 
 export default async function ActivityPage({ params }: PageProps<"/atividades/[slug]">) {

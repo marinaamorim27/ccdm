@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import Image from "next/image";
 import Link from "next/link";
 import { EmptyNote, PageHero, container } from "@/components/site/page-parts";
 import { listGalleries } from "@/lib/data/public";
 import { formatNewsDate } from "@/lib/format/dates";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Galeria",
   description: "Fotografias das atividades e eventos do CCDM.",
-};
+  path: "/galeria",
+});
 
 export default async function GalleriesPage() {
   const galleries = await listGalleries();

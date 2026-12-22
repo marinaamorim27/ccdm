@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { JsonLd } from "@/components/site/json-ld";
+import { eventJsonLd } from "@/lib/seo/json-ld";
+import { siteUrl } from "@/lib/seo/site-url";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EventDateText } from "@/components/site/event-date";
@@ -30,10 +34,12 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/agenda/[slug]">): Promise<Metadata> {
   const event = await getEvent((await params).slug);
   if (!event) return {};
-  return {
+  return pageMetadata({
     title: event.seo.title ?? event.title,
-    description: event.seo.description ?? event.excerpt ?? undefined,
-  };
+    description: event.seo.description ?? event.excerpt,
+    path: `/agenda/${event.slug}`,
+    image: event.photo,
+  });
 }
 
 export default async function EventPage({ params }: PageProps<"/agenda/[slug]">) {
@@ -42,6 +48,7 @@ export default async function EventPage({ params }: PageProps<"/agenda/[slug]">)
 
   return (
     <main id="conteudo" className="flex-1">
+      <JsonLd data={eventJsonLd(event, `${siteUrl()}/agenda/${event.slug}`)} />
       <PageHero
         title={event.title}
         size="medium"

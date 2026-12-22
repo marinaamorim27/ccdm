@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import {
   EmptyNote,
   PageHero,
@@ -12,10 +13,11 @@ import type { PageDetail } from "@/lib/data/types";
 import { hasRichText } from "@/lib/richtext/render";
 import { PENDING_TEXT, SITE_NAME } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Sobre",
   description: `História, missão, instalações e direção do ${SITE_NAME}.`,
-};
+  path: "/sobre",
+});
 
 /** Texto de uma página institucional, ou o aviso de que está em preparação. */
 function PageText({ page }: { page: PageDetail | null }) {

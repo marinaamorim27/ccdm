@@ -12,6 +12,13 @@ export const metadata: Metadata = {
   },
   description:
     "Centro Cultural e Desportivo de Macieira, associação de Macieira da Maia dedicada ao desporto, à cultura e à comunidade.",
+  openGraph: {
+    siteName: "Centro Cultural e Desportivo de Macieira",
+    locale: "pt_PT",
+    type: "website",
+    images: [{ url: "/icon.png" }],
+  },
+  twitter: { card: "summary", images: ["/icon.png"] },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -680,3 +680,42 @@ export async function getHomeContent(): Promise<HomeContent> {
 
   return { featured, activities, events, news: news.items, contacts };
 }
+
+// ---------------------------------------------------------------------------
+// Mapa do site
+// ---------------------------------------------------------------------------
+
+export type SitemapEntry = { path: string; lastModified: string };
+
+const SITEMAP_SOURCES = [
+  { table: "news", prefix: "/noticias" },
+  { table: "events", prefix: "/agenda" },
+  { table: "galleries", prefix: "/galeria" },
+  { table: "activities", prefix: "/atividades" },
+] as const;
+
+/** Endereços de tudo o que está publicado, com a data da última alteração. */
+export async function listSitemapEntries(): Promise<SitemapEntry[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("news", "events", "galleries", "activities");
+  const client = createPublicClient();
+  const now = nowIso();
+  const lists = await Promise.all(
+    SITEMAP_SOURCES.map(async ({ table, prefix }) => {
+      const { data, error } = await client
+        .from(table)
+        .select("slug, updated_at")
+        .eq("status", "published")
+        .lte("published_at", now)
+        .order("updated_at", { ascending: false })
+        .limit(1000);
+      if (error) fail("o mapa do site", error);
+      return (data as { slug: string; updated_at: string }[]).map((row) => ({
+        path: `${prefix}/${row.slug}`,
+        lastModified: row.updated_at,
+      }));
+    }),
+  );
+  return lists.flat();
+}

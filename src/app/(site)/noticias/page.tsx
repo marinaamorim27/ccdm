@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import Link from "next/link";
 import { Suspense } from "react";
 import { NewsList } from "@/components/site/news-list";
 import { EmptyNote, PageHero, container } from "@/components/site/page-parts";
 import { listNews, NEWS_PER_PAGE } from "@/lib/data/public";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Notícias",
   description: "Notícias do Centro Cultural e Desportivo de Macieira.",
-};
+  path: "/noticias",
+});
 
 /** Número da página a partir de ?pagina=N; qualquer valor inválido é a página 1. */
 function pageNumber(value: string | string[] | undefined): number {
