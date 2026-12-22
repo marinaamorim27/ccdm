@@ -2,7 +2,8 @@ import "server-only";
 import type { Db } from "@/lib/admin/media/types";
 import { orderValues, reorder, type Direction } from "@/lib/admin/order";
 
-export type OrderedTable = "activities" | "teams" | "activity_staff" | "board_members";
+export type OrderedTable =
+  "activities" | "teams" | "activity_staff" | "board_members" | "contact_information";
 
 /**
  * Sobe ou desce uma linha dentro do seu grupo (por exemplo, as equipas de uma
