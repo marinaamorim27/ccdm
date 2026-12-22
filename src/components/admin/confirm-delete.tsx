@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useRef, type ReactNode } from "react";
 
 export type DeleteState = { status: "idle" } | { status: "error"; message: string };
 
@@ -12,9 +12,12 @@ export function ConfirmDelete({
   title,
   id,
   action,
+  details,
 }: {
   title: string;
   id: string;
+  /** O que mais é apagado com este conteúdo, mostrado antes de confirmar. */
+  details?: ReactNode;
   action: (previous: DeleteState, formData: FormData) => Promise<DeleteState>;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -38,6 +41,7 @@ export function ConfirmDelete({
           Eliminar «{title}»?
         </h2>
         <p className="mt-2">Esta ação não se pode desfazer.</p>
+        {details ? <div className="mt-3">{details}</div> : null}
         {state.status === "error" ? (
           <p role="alert" data-form-error className="mt-3 font-medium text-accent-ink">
             {state.message}

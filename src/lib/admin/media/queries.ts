@@ -15,7 +15,7 @@ import { publicMediaUrl } from "@/lib/media";
 export const MEDIA_PER_PAGE = 20;
 const SIGNED_SECONDS = 600;
 
-type MediaRow = {
+export type MediaRow = {
   id: string;
   alt_text: string;
   bucket: string;
