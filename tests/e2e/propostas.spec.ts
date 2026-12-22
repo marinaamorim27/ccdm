@@ -38,3 +38,45 @@ test.describe("Menu no telemóvel", () => {
     await expect(button).toBeFocused();
   });
 });
+
+for (const path of ["/propostas/a", "/propostas/b"]) {
+  test.describe(`Proposta ${path}`, () => {
+    test("tem as secções pela ordem combinada", async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+      const sections = await page.getByRole("heading", { level: 2 }).allTextContents();
+      expect(sections.map((text) => text.trim())).toEqual([
+        "Atividades",
+        "Agenda",
+        "Notícias",
+        "Ser sócio",
+        "Contactos",
+      ]);
+    });
+
+    test("uma atividade planeada nunca aparece como em funcionamento", async ({ page }) => {
+      await page.goto(path);
+      const atletismo = page.getByRole("listitem").filter({
+        has: page.getByRole("heading", { name: "Atletismo" }),
+      });
+      await expect(atletismo).toContainText("Planeada");
+      await expect(atletismo).not.toContainText("Em funcionamento");
+    });
+
+    test("não transborda na horizontal e todas as imagens têm texto alternativo", async ({
+      page,
+    }) => {
+      await page.goto(path);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+      for (const img of await page.locator("img").all()) {
+        const alt = await img.getAttribute("alt");
+        const decorative = (await img.getAttribute("aria-hidden")) === "true" || alt === "";
+        if (!decorative) expect(alt?.trim().length).toBeGreaterThan(0);
+        else expect(alt).toBe("");
+      }
+    });
+  });
+}

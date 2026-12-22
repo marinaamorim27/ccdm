@@ -23,7 +23,7 @@ export function SiteHeader({ tone, homeHref = "/" }: Props) {
               width={44}
               height={44}
               className="size-11"
-              priority
+              loading="eager"
             />
           </span>
           <span className="max-w-[14rem] text-sm leading-tight font-semibold">{SITE_NAME}</span>
