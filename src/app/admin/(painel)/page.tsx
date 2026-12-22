@@ -3,8 +3,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { recentContent, type RecentItem } from "@/lib/admin/dashboard";
-import { ROLE_LABEL } from "@/lib/auth/roles";
+import { countNewMessages } from "@/lib/admin/messages/queries";
+import { hasMinRole, ROLE_LABEL } from "@/lib/auth/roles";
 import { requireStaff } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Painel",
@@ -24,7 +26,11 @@ export default function AdminHomePage(props: PageProps<"/admin">) {
 
 async function Content({ searchParams }: { searchParams: PageProps<"/admin">["searchParams"] }) {
   const session = await requireStaff("editor");
-  const [{ erro }, recent] = await Promise.all([searchParams, recentContent()]);
+  const [{ erro }, recent, newMessages] = await Promise.all([
+    searchParams,
+    recentContent(),
+    hasMinRole(session.role, "direcao") ? createClient().then(countNewMessages) : 0,
+  ]);
   return (
     <>
       {erro === "sem-permissao" ? (
@@ -39,6 +45,16 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin">["se
       <p className="mt-2 text-muted">
         Sessão iniciada como {session.email} ({ROLE_LABEL[session.role]}).
       </p>
+      {newMessages > 0 ? (
+        <p className="mt-4 border-l-4 border-ink bg-white px-4 py-3">
+          <Link
+            href="/admin/mensagens?estado=novo"
+            className="font-semibold underline underline-offset-4"
+          >
+            {newMessages === 1 ? "1 mensagem nova" : `${newMessages} mensagens novas`}
+          </Link>
+        </p>
+      ) : null}
       <div className="mt-6 flex flex-wrap gap-3">
         <Link
           href="/admin/noticias/nova"

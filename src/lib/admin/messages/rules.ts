@@ -16,6 +16,9 @@ export const MESSAGE_STATUS_LABEL: Record<MessageStatus, string> = {
 
 export const MESSAGES_PER_PAGE = 30;
 
+export const RETENTION_NOTE =
+  "As mensagens são eliminadas automaticamente 12 meses depois de chegarem.";
+
 export function isMessageStatus(value: unknown): value is MessageStatus {
   return MESSAGE_STATUSES.includes(value as MessageStatus);
 }
