@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isPageKey, PAGE_CATALOG, pagePublicPath, pageStatusLabel } from "@/lib/admin/pages/catalog";
+import {
+  isPageKey,
+  PAGE_CATALOG,
+  pagePublicPath,
+  pageStatusLabel,
+} from "@/lib/admin/pages/catalog";
 
 describe("catálogo das páginas", () => {
   it("tem as cinco páginas por esta ordem", () => {

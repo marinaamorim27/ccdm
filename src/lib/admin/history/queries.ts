@@ -95,7 +95,8 @@ async function existingRecords(
         .from(table)
         .select("id")
         .in("id", [...ids]);
-      for (const row of (data ?? []) as unknown as { id: string }[]) found.add(`${table}:${row.id}`);
+      for (const row of (data ?? []) as unknown as { id: string }[])
+        found.add(`${table}:${row.id}`);
     }),
   );
   return found;
