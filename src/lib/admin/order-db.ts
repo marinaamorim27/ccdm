@@ -26,13 +26,22 @@ export async function moveRow(
     direction,
   );
   if (!next) return "noop";
-  for (const row of orderValues(next)) {
-    const { data: updated, error: updateError } = await supabase
+  return writeOrder(supabase, table, next);
+}
+
+/** Grava `sort_order` em dezenas pela ordem dada. */
+export async function writeOrder(
+  supabase: Db,
+  table: OrderedTable,
+  ids: string[],
+): Promise<"ok" | "denied"> {
+  for (const row of orderValues(ids)) {
+    const { data: updated, error } = await supabase
       .from(table)
       .update({ sort_order: row.sort_order })
       .eq("id", row.id)
       .select("id");
-    if (updateError) throw new Error("Não foi possível gravar a ordem.");
+    if (error) throw new Error("Não foi possível gravar a ordem.");
     if (!updated || updated.length === 0) return "denied";
   }
   return "ok";
