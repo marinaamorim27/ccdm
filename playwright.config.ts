@@ -33,6 +33,8 @@ export default defineConfig({
           ? `npm run start -- -p ${PORT}`
           : `npm run build && npm run start -- -p ${PORT}`,
         url: baseURL,
+        // Só em desenvolvimento local: os testes não esperam o tempo mínimo do formulário.
+        env: { CONTACT_MIN_SECONDS: "0" },
         timeout: 240_000,
         reuseExistingServer: !process.env.CI,
       },
