@@ -95,3 +95,8 @@ html {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* No editor do painel o texto ocupa a largura do campo. */
+.texto-editor {
+  max-width: none;
+}

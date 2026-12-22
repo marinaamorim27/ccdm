@@ -1,4 +1,5 @@
 import "server-only";
+import { escapeLike } from "@/lib/admin/list";
 import type { PhotoOption } from "@/lib/admin/media/options";
 import type { Db } from "@/lib/admin/media/types";
 import {
@@ -49,8 +50,6 @@ export async function toOptions(supabase: Db, rows: MediaRow[]): Promise<PhotoOp
     return { id: row.id, alt: row.alt_text, thumbUrl };
   });
 }
-
-const escapeLike = (value: string) => value.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 export async function listMediaAdmin(
   supabase: Db,

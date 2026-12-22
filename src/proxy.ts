@@ -10,7 +10,11 @@ export async function proxy(request: NextRequest) {
   const { response, claims } = await updateSession(request);
   const { pathname, search } = request.nextUrl;
 
-  if (pathname.startsWith("/admin") && !isPublicAdminPath(pathname) && !claims) {
+  // Uma Server Action responde ela própria à falta de sessão (actionGuard), para o
+  // formulário manter o que foi escrito; um redirecionamento aqui perdia-o.
+  const isServerAction = request.method === "POST" && request.headers.has("next-action");
+
+  if (pathname.startsWith("/admin") && !isPublicAdminPath(pathname) && !claims && !isServerAction) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = LOGIN_PATH;
     loginUrl.search = "";
