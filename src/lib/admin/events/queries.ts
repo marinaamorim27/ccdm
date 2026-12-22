@@ -7,7 +7,12 @@ import type { Db } from "@/lib/admin/media/types";
 import { displayStatus, type ContentStatus, type DisplayStatus } from "@/lib/admin/status";
 import { hasMinRole } from "@/lib/auth/roles";
 import type { StaffSession } from "@/lib/auth/session";
-import { formatEventDate, isoToLisbonInput, lisbonDayStart } from "@/lib/format/dates";
+import {
+  formatEventDate,
+  formatNewsDate,
+  isoToLisbonInput,
+  lisbonDayStart,
+} from "@/lib/format/dates";
 import { parseRichText, type RichTextDoc } from "@/lib/richtext/schema";
 
 export type EventWhen = "proximos" | "passados";
@@ -126,4 +131,18 @@ export async function locationOptions(supabase: Db): Promise<{ value: string; la
   const { data, error } = await supabase.from("locations").select("id, name").order("name");
   if (error) throw new Error("Não foi possível ler os locais.");
   return (data ?? []).map((row) => ({ value: row.id, label: row.name }));
+}
+
+/** Eventos para o campo "Evento" (do mais recente para o mais antigo, no máximo 200). */
+export async function eventOptions(supabase: Db): Promise<{ value: string; label: string }[]> {
+  const { data, error } = await supabase
+    .from("events")
+    .select("id, title, starts_at")
+    .order("starts_at", { ascending: false })
+    .limit(200);
+  if (error) throw new Error("Não foi possível ler os eventos.");
+  return (data ?? []).map((row) => ({
+    value: row.id,
+    label: `${row.title} (${formatNewsDate(row.starts_at)})`,
+  }));
 }

@@ -46,3 +46,22 @@ export async function writeOrder(
   }
   return "ok";
 }
+
+/** Grava a posição (10, 20, 30…) das fotografias de uma galeria pela ordem dada. */
+export async function writeGalleryOrder(
+  supabase: Db,
+  galleryId: string,
+  mediaIds: string[],
+): Promise<"ok" | "denied"> {
+  for (const row of orderValues(mediaIds)) {
+    const { data: updated, error } = await supabase
+      .from("gallery_items")
+      .update({ position: row.sort_order })
+      .eq("gallery_id", galleryId)
+      .eq("media_id", row.id)
+      .select("media_id");
+    if (error) throw new Error("Não foi possível gravar a ordem.");
+    if (!updated || updated.length === 0) return "denied";
+  }
+  return "ok";
+}

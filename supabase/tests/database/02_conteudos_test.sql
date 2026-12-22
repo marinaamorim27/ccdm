@@ -31,6 +31,10 @@ insert into public.results (id, team_id, played_on, score_for, score_against, cr
   ('f0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000001', '2026-12-01', 2, 1,
    pg_temp.id('direcao'));
 
+-- Uma galeria criada pela Direção.
+insert into public.galleries (id, slug, title, created_by) values
+  ('a1000000-0000-0000-0000-000000000001', 'galeria-direcao', 'Galeria da direção', pg_temp.id('direcao'));
+
 insert into public.media (id, storage_path, mime_type, size_bytes, alt_text, is_public) values
   ('c0000000-0000-0000-0000-000000000001', 'publica.webp', 'image/webp', 1000, 'Equipa no relvado', true),
   ('c0000000-0000-0000-0000-000000000002', 'privada.webp', 'image/webp', 1000, '', false);
@@ -154,6 +158,9 @@ select is((select count(*)::int from public.news where slug = 'do-editor'), 0,
 delete from public.results where id = 'f0000000-0000-0000-0000-000000000001';
 select is((select count(*)::int from public.results where id = 'f0000000-0000-0000-0000-000000000001'), 1,
   'o editor não elimina um resultado registado por outra pessoa');
+delete from public.galleries where id = 'a1000000-0000-0000-0000-000000000001';
+select is((select count(*)::int from public.galleries where id = 'a1000000-0000-0000-0000-000000000001'), 1,
+  'o editor não elimina uma galeria de outro autor');
 select throws_ok(
   $$insert into public.teams (activity_id, name) values ('b0000000-0000-0000-0000-000000000001', 'Juniores')$$,
   '42501', null, 'o editor não cria equipas');
