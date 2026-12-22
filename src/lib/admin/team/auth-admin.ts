@@ -97,7 +97,9 @@ export async function deleteInvitedUser(session: StaffSession, id: string): Prom
   assertAdmin(session);
   const admin = createAdminClient();
   const { data, error } = await admin.auth.admin.getUserById(id);
-  if (error || !data.user || data.user.last_sign_in_at) return false;
+  // Só um convite por aceitar: com convite enviado e sem nunca ter entrado.
+  // Uma conta criada de outra forma (ex.: a primeira, por SQL) nunca é apagada aqui.
+  if (error || !data.user || !data.user.invited_at || data.user.last_sign_in_at) return false;
   const { error: deleteError } = await admin.auth.admin.deleteUser(id);
   return !deleteError;
 }

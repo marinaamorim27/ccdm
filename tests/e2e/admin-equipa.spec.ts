@@ -216,6 +216,10 @@ test.describe("equipa", () => {
     await back.page.goto("/admin");
     await expect(back.page).toHaveURL(/\/admin$/);
     await back.context.close();
+
+    await page.goto("/admin/historico");
+    await expect(page.getByText(`desativou a conta de «${person.name}»`).first()).toBeVisible();
+    await expect(page.getByText(`reativou a conta de «${person.name}»`).first()).toBeVisible();
     await context.close();
     await removeStaff(person);
   });
@@ -253,6 +257,32 @@ test.describe("equipa", () => {
     await expect(row(page, invite.email)).toHaveCount(0);
     expect(await authUser(invite.email)).toBeNull();
     await context.close();
+  });
+
+  test("cancelar convite não apaga uma conta que não foi convidada (envio forçado)", async ({
+    browser,
+    baseURL,
+  }) => {
+    const invite = await seedInvite("isco");
+    // Conta criada sem convite (como a primeira conta de administração) e que ainda não entrou.
+    const person = await namedStaff("Sem convite");
+    const before = await authUser(person.email);
+    expect(before?.invited_at ?? null).toBeNull();
+    expect(before?.last_sign_in_at ?? null).toBeNull();
+
+    const { context, page } = await adminPage(browser, baseURL!, admin!);
+    await page.goto("/admin/equipa");
+    await row(page, invite.email).getByRole("button", { name: "Cancelar convite" }).click();
+    const action = await captureAction(
+      page,
+      () => page.getByRole("dialog").getByRole("button", { name: "Cancelar convite" }).click(),
+      (body) => body.replaceAll(invite.id, person.id),
+    );
+    await replayAction(context, action);
+    expect(await authUser(person.email)).not.toBeNull();
+    await context.close();
+    await removeStaff(person);
+    await adminClient().auth.admin.deleteUser(invite.id);
   });
 
   test("desativar forjado pela Direção é recusado", async ({ browser, baseURL }) => {

@@ -34,14 +34,18 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<"/agenda/[slug]">): Promise<Metadata> {
-  const event = await getEvent((await params).slug);
+  const { slug } = await params;
+  // Na pré-visualização, o separador mostra o título do rascunho.
+  const preview = await isPreview();
+  const event = preview ? await getEventPreview(slug) : await getEvent(slug);
   if (!event) return {};
-  return pageMetadata({
+  const metadata = pageMetadata({
     title: event.seo.title ?? event.title,
     description: event.seo.description ?? event.excerpt,
     path: `/agenda/${event.slug}`,
     image: event.photo,
   });
+  return preview ? { ...metadata, robots: { index: false, follow: false } } : metadata;
 }
 
 export default async function EventPage({ params }: PageProps<"/agenda/[slug]">) {

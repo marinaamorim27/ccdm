@@ -51,6 +51,34 @@ describe("describeEntry", () => {
     expect(describeEntry({ action, table: "profiles", label })).toBe(phrase);
   });
 
+  it("desativar e reativar uma conta não se descreve como mudar a função", () => {
+    const entry = (changes: Record<string, unknown>) =>
+      describeEntry({ action: "role_change", table: "profiles", label: "Maria", changes });
+    expect(entry({ is_active: { antes: true, depois: false } })).toBe(
+      "desativou a conta de «Maria»",
+    );
+    expect(entry({ is_active: { antes: false, depois: true } })).toBe(
+      "reativou a conta de «Maria»",
+    );
+    expect(entry({ role: { antes: "editor", depois: "direcao" } })).toBe(
+      "mudou a função de «Maria»",
+    );
+    expect(
+      entry({
+        role: { antes: "editor", depois: "direcao" },
+        is_active: { antes: true, depois: false },
+      }),
+    ).toBe("mudou a função de «Maria»");
+    expect(
+      describeEntry({
+        action: "role_change",
+        table: "profiles",
+        label: "",
+        changes: { is_active: { antes: true, depois: false } },
+      }),
+    ).toBe("desativou a conta de um perfil sem nome");
+  });
+
   it("mudar a função de um perfil sem nome", () => {
     expect(describeEntry({ action: "role_change", table: "profiles", label: "" })).toBe(
       "mudou a função de um perfil sem nome",

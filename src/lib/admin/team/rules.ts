@@ -84,6 +84,8 @@ export const TEAM_MESSAGES = {
   invited: (email: string) => `Convite enviado para ${email}.`,
   roleChanged: "Função alterada.",
   deactivated: "Conta desativada.",
+  deactivatedNotBanned:
+    "A conta foi desativada, mas não foi possível bloquear já o acesso. Tente desativar outra vez.",
   reactivated: "Conta reativada.",
   resent: "Convite reenviado.",
   cancelled: "Convite cancelado.",
@@ -95,6 +97,15 @@ export const TEAM_MESSAGES = {
   passwordLink: (email: string) => `Enviámos uma ligação para ${email}.`,
   missingName: "Escreva o seu nome em «A minha conta» para aparecer no histórico.",
 } as const;
+
+/**
+ * Depois de desativar o perfil, o acesso é bloqueado no Auth. Se o bloqueio
+ * falhar, a conta já está desativada (o perfil é verificado em cada pedido),
+ * mas é preciso dizê-lo com verdade e pedir para repetir.
+ */
+export function deactivationMessage(banned: boolean): string | null {
+  return banned ? null : TEAM_MESSAGES.deactivatedNotBanned;
+}
 
 /** Traduz os erros da base de dados ao alterar um perfil (trigger guard_profile_update e RLS). */
 export function profileErrorMessage(error: { code?: string; message?: string } | null): string {

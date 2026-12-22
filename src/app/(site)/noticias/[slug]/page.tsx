@@ -27,9 +27,12 @@ export async function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: PageProps<"/noticias/[slug]">): Promise<Metadata> {
-  const news = await getNews((await params).slug);
+  const { slug } = await params;
+  // Na pré-visualização, o separador mostra o título do rascunho.
+  const preview = await isPreview();
+  const news = preview ? await getNewsPreview(slug) : await getNews(slug);
   if (!news) return {};
-  return pageMetadata({
+  const metadata = pageMetadata({
     title: news.seo.title ?? news.title,
     description: news.seo.description ?? news.excerpt,
     path: `/noticias/${news.slug}`,
@@ -37,6 +40,7 @@ export async function generateMetadata({
     type: "article",
     publishedAt: news.publishedAt,
   });
+  return preview ? { ...metadata, robots: { index: false, follow: false } } : metadata;
 }
 
 export default async function NewsPage({ params }: PageProps<"/noticias/[slug]">) {

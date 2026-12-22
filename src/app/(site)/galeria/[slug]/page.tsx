@@ -25,14 +25,18 @@ export async function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: PageProps<"/galeria/[slug]">): Promise<Metadata> {
-  const gallery = await getGallery((await params).slug);
+  const { slug } = await params;
+  // Na pré-visualização, o separador mostra o título do rascunho.
+  const preview = await isPreview();
+  const gallery = preview ? await getGalleryPreview(slug) : await getGallery(slug);
   if (!gallery) return {};
-  return pageMetadata({
+  const metadata = pageMetadata({
     title: gallery.seo.title ?? gallery.title,
     description: gallery.seo.description ?? gallery.description,
     path: `/galeria/${gallery.slug}`,
     image: gallery.photo,
   });
+  return preview ? { ...metadata, robots: { index: false, follow: false } } : metadata;
 }
 
 export default async function GalleryPage({ params }: PageProps<"/galeria/[slug]">) {

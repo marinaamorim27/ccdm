@@ -100,6 +100,8 @@ test("a equipa vê o rascunho na página pública, com a fotografia privada, e p
   await expect(page).toHaveURL(new RegExp(`/noticias/${slug}$`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   await expect(page.getByText(BANNER)).toBeVisible();
+  // O separador mostra o título do rascunho, não "Página não encontrada".
+  await expect(page).toHaveTitle(new RegExp(title));
 
   const image = page.getByRole("img", { name: `Capa privada ${TAG}` });
   await expect(image).toBeVisible();
@@ -141,6 +143,48 @@ test("depois de sair do painel, o cookie de pré-visualização já não mostra 
   await notFoundHeading(page);
   await expect(page.getByText(BANNER)).toHaveCount(0);
   await context.close();
+});
+
+test("o separador mostra o título do evento e da galeria em rascunho", async ({
+  browser,
+  baseURL,
+}) => {
+  const admin = adminClient();
+  const suffix = randomUUID().slice(0, 8);
+  const { data: event, error: eventError } = await admin
+    .from("events")
+    .insert({
+      slug: `evento-rascunho-${suffix}`,
+      title: `Evento em rascunho ${TAG}`,
+      starts_at: new Date(Date.now() + 86_400_000).toISOString(),
+      created_by: editor!.id,
+    })
+    .select("id")
+    .single();
+  if (eventError) throw eventError;
+  const { data: gallery, error: galleryError } = await admin
+    .from("galleries")
+    .insert({
+      slug: `galeria-rascunho-${suffix}`,
+      title: `Galeria em rascunho ${TAG}`,
+      created_by: editor!.id,
+    })
+    .select("id")
+    .single();
+  if (galleryError) throw galleryError;
+  try {
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    await page.goto(`/api/pre-visualizar?tipo=evento&id=${event!.id}`);
+    await expect(page.getByText(BANNER)).toBeVisible();
+    await expect(page).toHaveTitle(new RegExp(`Evento em rascunho ${TAG}`));
+    await page.goto(`/api/pre-visualizar?tipo=galeria&id=${gallery!.id}`);
+    await expect(page.getByText(BANNER)).toBeVisible();
+    await expect(page).toHaveTitle(new RegExp(`Galeria em rascunho ${TAG}`));
+    await context.close();
+  } finally {
+    await admin.from("events").delete().eq("id", event!.id);
+    await admin.from("galleries").delete().eq("id", gallery!.id);
+  }
 });
 
 test("um tipo inválido não abre nada", async ({ browser, baseURL }) => {

@@ -72,13 +72,32 @@ function displayLabel(table: AuditedTable, label: string | null): string | null 
   return label?.trim() || null;
 }
 
-type Entry = { action: AuditAction; table: AuditedTable; label: string | null };
+type Entry = {
+  action: AuditAction;
+  table: AuditedTable;
+  label: string | null;
+  changes?: Record<string, unknown>;
+};
+
+/** Numa mudança de perfil: só o estado mudou? Devolve o novo estado. */
+function activeChangeOnly(changes: Record<string, unknown> | undefined): boolean | null {
+  if (!changes || "role" in changes) return null;
+  const change = changes.is_active as { depois?: unknown } | undefined;
+  return typeof change?.depois === "boolean" ? change.depois : null;
+}
 
 /** A frase em duas partes: o verbo ("publicou") e o conteúdo ("a notícia «Festa»"). */
-export function describeParts({ action, table, label }: Entry): { verb: string; object: string } {
+export function describeParts({ action, table, label, changes }: Entry): {
+  verb: string;
+  object: string;
+} {
   const name = displayLabel(table, label);
-  if (action === "role_change")
-    return { verb: VERB.role_change, object: name ? `«${name}»` : "um perfil sem nome" };
+  if (action === "role_change") {
+    const active = activeChangeOnly(changes);
+    const verb =
+      active === null ? VERB.role_change : active ? "reativou a conta de" : "desativou a conta de";
+    return { verb, object: name ? `«${name}»` : "um perfil sem nome" };
+  }
   const { noun, article } = TABLE_LABEL[table];
   if (!name) return { verb: VERB[action], object: `${article === "a" ? "uma" : "um"} ${noun}` };
   return { verb: VERB[action], object: `${article} ${noun} «${name}»` };

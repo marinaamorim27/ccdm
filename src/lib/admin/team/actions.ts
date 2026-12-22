@@ -12,6 +12,7 @@ import {
   setBanned,
 } from "@/lib/admin/team/auth-admin";
 import {
+  deactivationMessage,
   INVITE_FIELDS,
   parseInviteForm,
   profileErrorMessage,
@@ -119,7 +120,8 @@ export async function deactivateMember(
   if (!check.ok) return check.state;
   const error = await updateProfile(check.id, { is_active: false });
   if (error) return fail(error);
-  if (!(await setBanned(check.session, check.id, true))) return fail(TEAM_MESSAGES.failed);
+  const warning = deactivationMessage(await setBanned(check.session, check.id, true));
+  if (warning) return fail(warning);
   done("desativada");
 }
 

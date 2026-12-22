@@ -5,6 +5,7 @@ import {
   profileErrorMessage,
   sortTeam,
   TEAM_MESSAGES,
+  deactivationMessage,
   type TeamMember,
 } from "@/lib/admin/team/rules";
 
@@ -100,5 +101,18 @@ describe("profileErrorMessage", () => {
     expect(TEAM_MESSAGES.passwordLink("ana@exemplo.pt")).toBe(
       "Enviámos uma ligação para ana@exemplo.pt.",
     );
+  });
+});
+
+describe("deactivationMessage", () => {
+  it("com o acesso bloqueado, não há aviso (a página mostra «Conta desativada.»)", () => {
+    expect(deactivationMessage(true)).toBeNull();
+  });
+
+  it("se o bloqueio falhou, diz que a conta ficou desativada e pede para repetir", () => {
+    expect(deactivationMessage(false)).toBe(
+      "A conta foi desativada, mas não foi possível bloquear já o acesso. Tente desativar outra vez.",
+    );
+    expect(TEAM_MESSAGES.deactivatedNotBanned).toBe(deactivationMessage(false));
   });
 });
