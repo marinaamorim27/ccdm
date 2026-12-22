@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { fontVariables } from "./fontes";
 import "./globals.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-PT" className="h-full antialiased">
+    <html lang="pt-PT" className={`h-full antialiased ${fontVariables}`}>
       <body className="flex min-h-full flex-col font-sans">{children}</body>
     </html>
   );

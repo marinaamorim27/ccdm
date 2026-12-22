@@ -1,16 +1,28 @@
 @import "tailwindcss";
 
 /*
- * Tokens provisórios. O sistema de design definitivo (tipografia, paleta
- * oficial do CCDM, espaçamentos) é definido na Fase 3, depois de recebermos
- * o emblema e as cores oficiais.
+ * Sistema de design do CCDM.
+ * Cores: as do emblema (vermelho e preto, também as do equipamento oficial)
+ * e a pedra clara das fotografias. O contraste de cada par de texto é
+ * verificado em tests/unit/contrast.test.ts.
  */
 @theme {
   --color-ink: #202020; /* preto do emblema */
-  --color-paper: #faf8f5;
-  --color-muted: #5c5c5c;
-  --color-accent: #d82024; /* vermelho do emblema (medido no símbolo oficial) */
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-paper: #ece6da; /* pedra clara */
+  --color-paper-deep: #ddd4c4;
+  --color-muted: #57514a;
+  --color-rule: #b9ad9a;
+  --color-accent: #d82024; /* vermelho do emblema */
+  --color-accent-ink: #b0151a; /* vermelho para texto sobre fundo claro */
+  --color-night: #202020; /* fundo da proposta "Cartaz": o mesmo preto do emblema */
+  --color-on-night: #f4efe6;
+  --color-on-night-muted: #b7afa4;
+
+  --font-sans: var(--fonte-cartaz-texto), ui-sans-serif, system-ui, sans-serif;
+  --font-cartaz: var(--fonte-cartaz), "Arial Narrow", sans-serif;
+  --font-cartaz-texto: var(--fonte-cartaz-texto), ui-sans-serif, system-ui, sans-serif;
+  --font-jornal: var(--fonte-jornal), Georgia, serif;
+  --font-jornal-texto: var(--fonte-jornal-texto), ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
