@@ -15,17 +15,15 @@ export function SiteHeader({ tone, homeHref = "/" }: Props) {
     <header className={night ? "bg-night text-on-night" : "bg-paper text-ink"}>
       <div className="relative mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 py-4 md:px-8">
         <Link href={homeHref} className="flex items-center gap-3">
-          {/* O emblema é preto e vermelho: no fundo escuro fica sobre uma placa clara. */}
-          <span className={night ? "bg-on-night p-1" : ""}>
-            <Image
-              src="/marca/ccdm-simbolo.webp"
-              alt=""
-              width={44}
-              height={44}
-              className="size-11"
-              loading="eager"
-            />
-          </span>
+          {/* No fundo escuro usa-se a versão negativa do emblema (figura clara). */}
+          <Image
+            src={night ? "/marca/ccdm-simbolo-negativo.webp" : "/marca/ccdm-simbolo.webp"}
+            alt=""
+            width={night ? 40 : 44}
+            height={night ? 46 : 44}
+            className={night ? "h-[46px] w-10" : "size-11"}
+            loading="eager"
+          />
           <span className="max-w-[14rem] text-sm leading-tight font-semibold">{SITE_NAME}</span>
         </Link>
         <nav aria-label="Principal" className="hidden md:block">

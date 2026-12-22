@@ -70,11 +70,11 @@ export function CartazAgenda({ events }: Pick<HomeContent, "events">) {
               return (
                 <li
                   key={event.slug}
-                  className="grid grid-cols-[4.5rem_1fr] gap-x-5 border-t-2 border-ink py-5 md:grid-cols-[7rem_1fr_16rem]"
+                  className="grid grid-cols-[5rem_1fr] gap-x-5 border-t-2 border-ink py-5 md:grid-cols-[7rem_1fr_16rem]"
                 >
-                  <time dateTime={date.dateTime} className="font-cartaz leading-none font-black">
-                    <span className="block text-6xl text-accent-ink">{date.day}</span>
-                    <span className="block text-xl uppercase">{date.monthShort}</span>
+                  <time dateTime={date.dateTime} className="leading-none">
+                    <span className="block font-cartaz text-4xl font-bold">{date.day}</span>
+                    <span className="mt-1 block text-lg">{date.month}</span>
                   </time>
                   <div>
                     <h3 className="text-xl font-semibold text-balance md:text-2xl">
