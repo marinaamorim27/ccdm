@@ -39,7 +39,7 @@ test.describe("Menu no telemóvel", () => {
   });
 });
 
-for (const path of ["/propostas/a", "/propostas/b"]) {
+for (const path of ["/propostas/a", "/propostas/a2", "/propostas/b"]) {
   test.describe(`Proposta ${path}`, () => {
     test("tem as secções pela ordem combinada", async ({ page }) => {
       await page.goto(path);

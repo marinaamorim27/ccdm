@@ -12,16 +12,20 @@ export function SiteHeader({ tone, homeHref = "/" }: Props) {
     ? "text-on-night hover:text-accent underline-offset-8 hover:underline"
     : "text-ink hover:text-accent-ink underline-offset-8 hover:underline";
   return (
-    <header className={night ? "bg-night text-on-night" : "bg-paper text-ink"}>
+    <header
+      className={night ? "bg-night text-on-night" : "border-b-4 border-accent bg-paper text-ink"}
+    >
       <div className="relative mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 py-4 md:px-8">
         <Link href={homeHref} className="flex items-center gap-3">
           {/* No fundo escuro usa-se a versão negativa do emblema (figura clara). */}
           <Image
-            src={night ? "/marca/ccdm-simbolo-negativo.webp" : "/marca/ccdm-simbolo.webp"}
+            src={
+              night ? "/marca/ccdm-simbolo-negativo.webp" : "/marca/ccdm-simbolo-transparente.webp"
+            }
             alt=""
-            width={night ? 40 : 44}
-            height={night ? 46 : 44}
-            className={night ? "h-[46px] w-10" : "size-11"}
+            width={40}
+            height={46}
+            className="h-[46px] w-10"
             loading="eager"
           />
           <span className="max-w-[14rem] text-sm leading-tight font-semibold">{SITE_NAME}</span>
