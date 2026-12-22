@@ -64,7 +64,13 @@ test.describe("locais", () => {
 
     await page.getByLabel("Morada (opcional)").fill(`Rua do Campo ${tag}`);
     await page.getByRole("button", { name: "Guardar alterações" }).click();
-    await expect(page.getByRole("status")).toHaveText("Guardado.");
+    // A mensagem "Guardado." da criação ainda está à vista: espera pela gravação.
+    await expect
+      .poll(async () => {
+        const { data } = await adminClient().from("locations").select("address").eq("name", name);
+        return data?.[0]?.address;
+      })
+      .toBe(`Rua do Campo ${tag}`);
     await page.goto("/admin/locais");
     await expect(page.getByText(`Rua do Campo ${tag}`)).toBeVisible();
     await context.close();
