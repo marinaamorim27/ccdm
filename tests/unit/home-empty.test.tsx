@@ -4,7 +4,9 @@ import { exampleHome } from "@/app/propostas/dados-exemplo";
 import { HomeCartaz } from "@/components/home/cartaz/home-cartaz";
 import { HomeJornal } from "@/components/home/jornal/home-jornal";
 
+// O componente Image do Next precisa do servidor de imagens; nestes testes basta o <img>.
 vi.mock("next/image", () => ({
+  // eslint-disable-next-line @next/next/no-img-element
   default: ({ alt }: { alt: string }) => <img alt={alt} />,
 }));
 
