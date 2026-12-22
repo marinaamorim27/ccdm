@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { createClient, type Session } from "@supabase/supabase-js";
+import { totp } from "../../support/totp";
 import {
   createTestUser,
+  supabaseUrl,
   deleteTestUser,
   sessionCookies,
   signIn,
@@ -20,6 +23,77 @@ export async function createStaff(role: Exclude<TestRole, "admin"> = "editor"): 
 
 export async function removeStaff(user: StaffUser | undefined) {
   if (user) await deleteTestUser(user.id);
+}
+
+/** Cria um administrador (a verificação em dois passos é ativada ao abrir a sessão). */
+export async function createAdmin(): Promise<StaffUser> {
+  const email = `painel-admin-${randomUUID()}@exemplo.test`;
+  const password = `Senha-${randomUUID()}`;
+  const user = await createTestUser(email, password, { role: "admin" });
+  return { id: user.id, email, password, name: email };
+}
+
+/**
+ * Entra como administrador, ativa o TOTP (só na primeira vez) e eleva a sessão
+ * para aal2, como pede o painel a quem é administrador.
+ */
+async function adminSession(user: StaffUser): Promise<Session> {
+  const client = createClient(supabaseUrl(), process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { error } = await client.auth.signInWithPassword({
+    email: user.email,
+    password: user.password,
+  });
+  if (error) throw error;
+  let secret = totpSecrets.get(user.id);
+  let factorId: string;
+  if (!secret) {
+    const { data, error: enrollError } = await client.auth.mfa.enroll({ factorType: "totp" });
+    if (enrollError) throw enrollError;
+    secret = data.totp.secret;
+    factorId = data.id;
+    totpSecrets.set(user.id, secret);
+    totpFactors.set(user.id, factorId);
+  } else {
+    factorId = totpFactors.get(user.id)!;
+  }
+  const { error: verifyError } = await client.auth.mfa.challengeAndVerify({
+    factorId,
+    code: totp(secret),
+  });
+  if (verifyError) throw verifyError;
+  const { data } = await client.auth.getSession();
+  if (!data.session) throw new Error("Sem sessão aal2");
+  return data.session;
+}
+
+const totpSecrets = new Map<string, string>();
+const totpFactors = new Map<string, string>();
+
+/** Abre um contexto do browser com a sessão aal2 de um administrador. */
+export async function adminPage(
+  browser: Browser,
+  baseURL: string,
+  user: StaffUser,
+  options: Parameters<Browser["newContext"]>[0] = {},
+): Promise<{ context: BrowserContext; page: Page }> {
+  const session = await adminSession(user);
+  return sessionContext(browser, baseURL, session, options);
+}
+
+async function sessionContext(
+  browser: Browser,
+  baseURL: string,
+  session: Session,
+  options: Parameters<Browser["newContext"]>[0],
+) {
+  const context = await browser.newContext(options);
+  const { hostname } = new URL(baseURL);
+  await context.addCookies(
+    sessionCookies(session).map((cookie) => ({ ...cookie, domain: hostname, path: "/" })),
+  );
+  return { context, page: await context.newPage() };
 }
 
 /** Abre um contexto do browser com a sessão desse membro da equipa. */
