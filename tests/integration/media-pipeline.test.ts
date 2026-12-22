@@ -88,8 +88,16 @@ afterAll(async () => {
   const admin = adminClient();
   if (createdNews.length) await admin.from("news").delete().in("id", createdNews);
   if (createdMedia.length) {
-    const { data } = await admin.from("media").select("storage_path").in("id", createdMedia);
-    const paths = (data ?? []).map((row) => row.storage_path);
+    const { data } = await admin
+      .from("media")
+      .select("storage_path, variants")
+      .in("id", createdMedia);
+    const paths = (data ?? []).flatMap((row) => [
+      row.storage_path,
+      ...((row.variants as { thumb?: string }).thumb
+        ? [(row.variants as { thumb: string }).thumb]
+        : []),
+    ]);
     if (paths.length) {
       await admin.storage.from("media-private").remove(paths);
       await admin.storage.from("media-public").remove(paths);
@@ -130,6 +138,19 @@ describe("envio e processamento", () => {
       .storage.from("media-private")
       .download(uploadPath);
     expect(original).toBeNull();
+
+    // Miniatura de 400 px para o painel, só no bucket privado.
+    const { data: withVariants } = await adminClient()
+      .from("media")
+      .select("variants")
+      .eq("id", id)
+      .single();
+    const thumb = (withVariants!.variants as { thumb?: string }).thumb!;
+    expect(thumb).toMatch(/^miniaturas\/[0-9a-f-]{36}\.webp$/);
+    const { data: thumbFile } = await adminClient().storage.from("media-private").download(thumb);
+    const thumbMeta = await sharp(Buffer.from(await thumbFile!.arrayBuffer())).metadata();
+    expect(Math.max(thumbMeta.width!, thumbMeta.height!)).toBe(400);
+    expect(thumbMeta.exif).toBeUndefined();
   });
 
   it("um ficheiro de texto enviado como .jpg é recusado e não fica nada gravado", async () => {

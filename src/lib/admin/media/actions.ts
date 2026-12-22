@@ -7,6 +7,8 @@ import { MEDIA_DEPENDENT_TAGS, refreshTags } from "@/lib/admin/cache";
 import type { DeleteState } from "@/components/admin/confirm-delete";
 import { actionGuard } from "@/lib/admin/guard";
 import { ingestUpload } from "@/lib/admin/media/ingest";
+import type { PhotoOption } from "@/lib/admin/media/options";
+import { listMediaAdmin, toOptions } from "@/lib/admin/media/queries";
 import { MediaError } from "@/lib/admin/media/process";
 import { findMediaUses, PRIVATE_BUCKET, PUBLIC_BUCKET } from "@/lib/admin/media/visibility";
 import { DELETE_DENIED, SAVE_FAILED } from "@/lib/admin/messages";
@@ -15,7 +17,7 @@ import { createClient } from "@/lib/supabase/server";
 type MediaField = "alt" | "caption" | "credit" | "file";
 export type MediaFormState =
   | { status: "idle" }
-  | { status: "ok"; id: string }
+  | { status: "ok"; id: string; photo?: PhotoOption }
   | { status: "error"; message: string; fieldErrors: Partial<Record<MediaField, string>> };
 
 const textsSchema = z.object({
@@ -78,8 +80,15 @@ export async function finishUpload(_: MediaFormState, fd: FormData): Promise<Med
     };
   }
   try {
-    const { id } = await ingestUpload(await createClient(), { uploadPath: path, ...texts.data });
-    return { status: "ok", id };
+    const supabase = await createClient();
+    const { id } = await ingestUpload(supabase, { uploadPath: path, ...texts.data });
+    const { data: row } = await supabase
+      .from("media")
+      .select("id, alt_text, bucket, storage_path, variants")
+      .eq("id", id)
+      .single();
+    const [photo] = row ? await toOptions(supabase, [row]) : [];
+    return { status: "ok", id, photo };
   } catch (error) {
     const message = error instanceof MediaError ? error.message : SAVE_FAILED;
     if (!(error instanceof MediaError)) console.error("Fotografias: falha no envio.", error);
@@ -135,12 +144,24 @@ export async function deleteMedia(_: DeleteState, fd: FormData): Promise<DeleteS
     .from("media")
     .delete()
     .eq("id", id.data)
-    .select("bucket, storage_path");
+    .select("bucket, storage_path, variants");
   if (error) return { status: "error", message: "Não foi possível eliminar. Tente de novo." };
   if (!data?.length) return { status: "error", message: DELETE_DENIED };
   const [row] = data;
-  await supabase.storage.from(PRIVATE_BUCKET).remove([row.storage_path]);
+  const thumb = (row.variants as { thumb?: unknown } | null)?.thumb;
+  await supabase.storage
+    .from(PRIVATE_BUCKET)
+    .remove([row.storage_path, ...(typeof thumb === "string" ? [thumb] : [])]);
   if (row.bucket === PUBLIC_BUCKET)
     await supabase.storage.from(PUBLIC_BUCKET).remove([row.storage_path]);
   redirect("/admin/fotografias?eliminada=1");
+}
+
+/** Fotografias para escolher como capa (pesquisa pelo texto alternativo). */
+export async function searchPhotos(q: string): Promise<PhotoOption[]> {
+  const guard = await actionGuard("editor");
+  if (!guard.ok) return [];
+  const term = typeof q === "string" ? q.trim().slice(0, 100) : "";
+  const { items } = await listMediaAdmin(await createClient(), { q: term, page: 1, perPage: 30 });
+  return items;
 }

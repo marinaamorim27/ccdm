@@ -1,0 +1,196 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
+import { adminClient } from "../support/supabase";
+import {
+  createStaff,
+  hasNoHorizontalScroll,
+  removeStaff,
+  staffPage,
+  type StaffUser,
+} from "./support/staff";
+
+let editor: StaffUser | undefined;
+const createdNews: string[] = [];
+
+test.beforeAll(async () => {
+  editor = await createStaff("editor");
+});
+test.afterAll(async () => {
+  const admin = adminClient();
+  if (createdNews.length) await admin.from("news").delete().in("id", createdNews);
+  if (editor) {
+    const { data } = await admin
+      .from("media")
+      .select("id, storage_path, variants")
+      .eq("created_by", editor.id);
+    for (const row of data ?? []) {
+      const thumb = (row.variants as { thumb?: string })?.thumb;
+      await admin.storage
+        .from("media-private")
+        .remove([row.storage_path, ...(thumb ? [thumb] : [])]);
+      await admin.storage.from("media-public").remove([row.storage_path]);
+    }
+    await admin.from("media").delete().eq("created_by", editor.id);
+  }
+  await removeStaff(editor);
+});
+
+async function jpeg() {
+  return sharp({ create: { width: 1600, height: 1000, channels: 3, background: "#1d6b3a" } })
+    .jpeg()
+    .withExif({
+      IFD0: { Make: "Camara de teste" },
+      IFD3: { GPSLatitudeRef: "N", GPSLatitude: "41/1 20/1 0/1" },
+    })
+    .toBuffer();
+}
+
+async function uploadPhoto(page: Page, alt: string) {
+  await page.goto("/admin/fotografias");
+  await page
+    .getByLabel("Escolher ou tirar fotografia")
+    .setInputFiles({ name: "jogo.jpg", mimeType: "image/jpeg", buffer: await jpeg() });
+  await page.getByLabel("Texto alternativo", { exact: true }).fill(alt);
+  await page.getByRole("button", { name: "Carregar" }).click();
+  await expect(page.getByRole("status")).toContainText("Fotografia carregada");
+  await expect(page.getByRole("link", { name: alt })).toBeVisible();
+}
+
+async function mediaIdByAlt(alt: string) {
+  const { data } = await adminClient().from("media").select("id").eq("alt_text", alt).single();
+  return data!.id as string;
+}
+
+test.describe("Fotografias", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "Grava dados: corre só num projeto.");
+  });
+
+  test("o editor carrega uma fotografia com texto alternativo e vê-a na biblioteca", async ({
+    browser,
+    baseURL,
+  }) => {
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    const alt = `Equipa a festejar ${randomUUID().slice(0, 8)}`;
+    await uploadPhoto(page, alt);
+    const { data } = await adminClient()
+      .from("media")
+      .select("bucket, mime_type, is_public")
+      .eq("alt_text", alt)
+      .single();
+    expect(data).toMatchObject({
+      bucket: "media-private",
+      mime_type: "image/webp",
+      is_public: false,
+    });
+    await context.close();
+  });
+
+  test("sem texto alternativo, o carregamento mostra o erro junto ao campo e não grava", async ({
+    browser,
+    baseURL,
+  }) => {
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    const { count: before } = await adminClient()
+      .from("media")
+      .select("id", { count: "exact", head: true });
+    await page.goto("/admin/fotografias");
+    await page
+      .getByLabel("Escolher ou tirar fotografia")
+      .setInputFiles({ name: "jogo.jpg", mimeType: "image/jpeg", buffer: await jpeg() });
+    await page.getByRole("button", { name: "Carregar" }).click();
+    await expect(page.getByText("Escreva o texto alternativo.")).toBeVisible();
+    await expect(page.getByLabel("Texto alternativo", { exact: true })).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    const { count: after } = await adminClient()
+      .from("media")
+      .select("id", { count: "exact", head: true });
+    expect(after).toBe(before);
+    await context.close();
+  });
+
+  test("editar o texto alternativo guarda e mostra 'Guardado'", async ({ browser, baseURL }) => {
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    const alt = `Treino ${randomUUID().slice(0, 8)}`;
+    await uploadPhoto(page, alt);
+    await page.getByRole("link", { name: alt }).click();
+    await page.getByLabel("Texto alternativo", { exact: true }).fill(`${alt} ao fim da tarde`);
+    await page.getByLabel("Crédito").fill("Direção do CCDM");
+    await page.getByRole("button", { name: "Guardar" }).click();
+    await expect(page.getByRole("status")).toContainText("Guardado");
+    const { data } = await adminClient()
+      .from("media")
+      .select("alt_text, credit")
+      .eq("alt_text", `${alt} ao fim da tarde`)
+      .single();
+    expect(data).toMatchObject({ credit: "Direção do CCDM" });
+    await context.close();
+  });
+
+  test("eliminar uma fotografia em uso é recusado com a lista de onde está usada", async ({
+    browser,
+    baseURL,
+  }) => {
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    const alt = `Capa ${randomUUID().slice(0, 8)}`;
+    await uploadPhoto(page, alt);
+    const mediaId = await mediaIdByAlt(alt);
+    const title = `Notícia com capa ${randomUUID().slice(0, 8)}`;
+    const { data: news } = await adminClient()
+      .from("news")
+      .insert({ slug: `capa-${randomUUID()}`, title, cover_media_id: mediaId })
+      .select("id")
+      .single();
+    createdNews.push(news!.id);
+    await page.goto(`/admin/fotografias/${mediaId}`);
+    await expect(page.getByRole("link", { name: `Notícia: ${title}` })).toBeVisible();
+    await page.getByRole("button", { name: "Eliminar" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Eliminar" }).click();
+    await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+      `Esta fotografia está a ser usada em: Notícia: ${title}`,
+    );
+    expect(await mediaIdByAlt(alt)).toBe(mediaId);
+    await context.close();
+  });
+
+  test("eliminar uma fotografia sem uso remove-a da biblioteca", async ({ browser, baseURL }) => {
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    const alt = `Para eliminar ${randomUUID().slice(0, 8)}`;
+    await uploadPhoto(page, alt);
+    await page.getByRole("link", { name: alt }).click();
+    await page.getByRole("button", { name: "Eliminar" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Eliminar" }).click();
+    await expect(page).toHaveURL(/\/admin\/fotografias\?eliminada=1$/);
+    await expect(page.getByRole("status")).toContainText("Fotografia eliminada");
+    await expect(page.getByRole("link", { name: alt })).toHaveCount(0);
+    const { count } = await adminClient()
+      .from("media")
+      .select("id", { count: "exact", head: true })
+      .eq("alt_text", alt);
+    expect(count).toBe(0);
+    await context.close();
+  });
+});
+
+test("no telemóvel (360 px) a biblioteca e o carregador não têm deslocação horizontal", async ({
+  browser,
+  baseURL,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "telemovel", "Só no telemóvel.");
+  const { context, page } = await staffPage(browser, baseURL!, editor!, {
+    viewport: { width: 360, height: 780 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  await page.goto("/admin/fotografias");
+  await expect(page.getByRole("heading", { level: 1, name: "Fotografias" })).toBeVisible();
+  await page
+    .getByLabel("Escolher ou tirar fotografia")
+    .setInputFiles({ name: "jogo.jpg", mimeType: "image/jpeg", buffer: await jpeg() });
+  await expect(page.getByLabel("Texto alternativo", { exact: true })).toBeVisible();
+  expect(await hasNoHorizontalScroll(page)).toBe(true);
+  await context.close();
+});

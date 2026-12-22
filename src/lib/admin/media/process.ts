@@ -43,3 +43,13 @@ export async function processImage(
     throw new MediaError("Não foi possível ler esta fotografia. Experimente outra.");
   }
 }
+
+export const THUMB_EDGE = 400;
+
+/** Miniatura para as listas do painel (a partir da imagem já limpa). */
+export async function makeThumbnail(image: Buffer): Promise<Buffer> {
+  return sharp(image)
+    .resize({ width: THUMB_EDGE, height: THUMB_EDGE, fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 70 })
+    .toBuffer();
+}
