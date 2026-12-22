@@ -24,6 +24,19 @@ describe("navFor", () => {
       expect.arrayContaining(["Pessoas", "Direção"]),
     );
   });
+  it("só a direção vê Páginas, Contactos, Mensagens e Histórico, depois de Direção", () => {
+    const editor = navFor("editor").map((item) => item.label);
+    for (const label of ["Páginas", "Contactos", "Mensagens", "Histórico"])
+      expect(editor).not.toContain(label);
+    const direcao = navFor("direcao").map((item) => item.href);
+    const start = direcao.indexOf("/admin/direcao");
+    expect(direcao.slice(start + 1, start + 5)).toEqual([
+      "/admin/paginas",
+      "/admin/contactos",
+      "/admin/mensagens",
+      "/admin/historico",
+    ]);
+  });
   it("a direção e o administrador veem pelo menos o mesmo que o editor", () => {
     const editor = navFor("editor").map((item) => item.href);
     for (const role of ["direcao", "admin"] as const) {

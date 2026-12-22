@@ -14,6 +14,10 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: "/admin/locais", label: "Locais", minRole: "editor" },
   { href: "/admin/pessoas", label: "Pessoas", minRole: "direcao" },
   { href: "/admin/direcao", label: "Direção", minRole: "direcao" },
+  { href: "/admin/paginas", label: "Páginas", minRole: "direcao" },
+  { href: "/admin/contactos", label: "Contactos", minRole: "direcao" },
+  { href: "/admin/mensagens", label: "Mensagens", minRole: "direcao" },
+  { href: "/admin/historico", label: "Histórico", minRole: "direcao" },
 ];
 
 export function navFor(role: Role): AdminNavItem[] {
