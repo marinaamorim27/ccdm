@@ -42,6 +42,15 @@ describe("describeEntry", () => {
     );
   });
 
+  it.each([
+    ["role_change", "Rui", "mudou a função de «Rui»"],
+    ["update", "Rui", "alterou o perfil «Rui»"],
+    ["delete", "Rui", "eliminou o perfil «Rui»"],
+    ["insert", "", "criou um perfil"],
+  ] as const)("perfis: %s", (action, label, phrase) => {
+    expect(describeEntry({ action, table: "profiles", label })).toBe(phrase);
+  });
+
   it("mudar a função de um perfil sem nome", () => {
     expect(describeEntry({ action: "role_change", table: "profiles", label: "" })).toBe(
       "mudou a função de um perfil sem nome",
