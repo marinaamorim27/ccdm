@@ -23,7 +23,8 @@
     "env:local": "node scripts/write-local-env.mjs",
     "test:integration": "vitest run --config vitest.integration.config.mts",
     "local:fotos": "node scripts/fotos-locais.mjs",
-    "capturas": "node scripts/capturas-site.mjs"
+    "capturas": "node scripts/capturas-site.mjs",
+    "lighthouse": "node scripts/lighthouse.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

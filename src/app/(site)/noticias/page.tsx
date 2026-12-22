@@ -62,8 +62,10 @@ async function NewsPageList({
 }
 
 export default function NewsIndexPage({ searchParams }: PageProps<"/noticias">) {
+  // min-h-svh: a lista chega em streaming; o rodapé começa abaixo do ecrã e não salta
+  // quando o conteúdo aparece (estabilidade do layout no telemóvel).
   return (
-    <main id="conteudo" className="flex-1">
+    <main id="conteudo" tabIndex={-1} className="min-h-svh flex-1">
       <PageHero title="Notícias" />
       <div className={`${container} py-12 md:py-16`}>
         <Suspense fallback={<p className="text-lg text-muted">A carregar notícias…</p>}>

@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { MEDIA_DEPENDENT_TAGS, refreshTags } from "@/lib/admin/cache";
 import type { DeleteState } from "@/components/admin/confirm-delete";
 import { actionGuard } from "@/lib/admin/guard";

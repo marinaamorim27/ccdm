@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function NewActivityPage() {
   return (
-    <main id="conteudo" className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
       <Link href="/admin/atividades" className="underline underline-offset-4">
         Voltar às atividades
       </Link>

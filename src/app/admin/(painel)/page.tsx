@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function AdminHomePage(props: PageProps<"/admin">) {
   return (
-    <main id="conteudo" className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8">
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8">
       <h1 className="text-3xl font-bold">Painel de gestão</h1>
       <Suspense fallback={<p className="mt-6 text-muted">A carregar…</p>}>
         <Content searchParams={props.searchParams} />

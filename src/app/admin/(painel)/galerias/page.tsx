@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Galerias", robots: { index: false, f
 
 export default function GalleriesPage(props: PageProps<"/admin/galerias">) {
   return (
-    <main id="conteudo" className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8">
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">Galerias</h1>
         <Link

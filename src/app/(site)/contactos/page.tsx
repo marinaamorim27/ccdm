@@ -40,8 +40,10 @@ async function ContactFormLoader({
 
 export default async function ContactsPage({ searchParams }: PageProps<"/contactos">) {
   const contacts = await listContacts();
+  // min-h-svh: o formulário chega em streaming; o rodapé começa abaixo do ecrã e não salta
+  // quando o conteúdo aparece (estabilidade do layout no telemóvel).
   return (
-    <main id="conteudo" className="flex-1">
+    <main id="conteudo" tabIndex={-1} className="min-h-svh flex-1">
       <PageHero title="Contactos" />
       <div className={`${container} grid gap-14 py-12 md:grid-cols-12 md:py-16`}>
         <Section id="contactos-clube" title="Contactos do clube" className="md:col-span-5">

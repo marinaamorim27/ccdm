@@ -46,7 +46,7 @@ export default async function GalleryPage({ params }: PageProps<"/galeria/[slug]
   if (!gallery) notFound();
 
   return (
-    <main id="conteudo" className="flex-1">
+    <main id="conteudo" tabIndex={-1} className="flex-1">
       {preview ? <PreviewBanner path={`/galeria/${gallery.slug}`} /> : null}
       <PageHero
         title={gallery.title}

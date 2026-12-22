@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { lisbonInputToIso } from "@/lib/format/dates";
 import { slugify, SLUG_MAX } from "@/lib/admin/slug";
 import type { ContentStatus } from "@/lib/admin/status";

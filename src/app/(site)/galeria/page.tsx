@@ -15,7 +15,7 @@ export const metadata: Metadata = pageMetadata({
 export default async function GalleriesPage() {
   const galleries = await listGalleries();
   return (
-    <main id="conteudo" className="flex-1">
+    <main id="conteudo" tabIndex={-1} className="flex-1">
       <PageHero title="Galeria" />
       <div className={`${container} py-12 md:py-16`}>
         {galleries.length === 0 ? (

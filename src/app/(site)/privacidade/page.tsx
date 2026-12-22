@@ -17,7 +17,7 @@ export default async function PrivacyPage() {
   const preview = await isPreview();
   const page = preview ? await getPagePreview("privacidade") : await getPage("privacidade");
   return (
-    <main id="conteudo" className="flex-1">
+    <main id="conteudo" tabIndex={-1} className="flex-1">
       {preview ? <PreviewBanner path="/privacidade" /> : null}
       <PageHero title="Política de privacidade" size="medium" intro={page?.summary} />
       <div className={`${container} py-12 md:py-16`}>

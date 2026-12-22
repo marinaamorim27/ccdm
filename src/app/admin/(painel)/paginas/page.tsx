@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Páginas", robots: { index: false, f
 
 export default function PagesPage() {
   return (
-    <main id="conteudo" className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
       <h1 className="text-3xl font-bold">Páginas</h1>
       <p className="mt-2 text-muted">
         Os textos fixos do site: história, missão, instalações, privacidade e apresentação.

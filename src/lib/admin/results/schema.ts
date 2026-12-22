@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { firstErrors, readFields } from "@/lib/admin/content-form";
 import { optionalText, requiredId } from "@/lib/admin/fields";
 import { parseSimpleIntent, type SimpleIntent } from "@/lib/admin/schedules/schema";

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { parseWith, requiredId, requiredText } from "@/lib/admin/fields";
 import { reorder, type Direction } from "@/lib/admin/order";
 

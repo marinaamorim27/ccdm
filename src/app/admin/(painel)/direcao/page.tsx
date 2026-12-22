@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Direção", robots: { index: false, 
 
 export default function BoardPage(props: PageProps<"/admin/direcao">) {
   return (
-    <main id="conteudo" className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
       <h1 className="text-3xl font-bold">Direção</h1>
       <p className="mt-2 text-muted">
         Quem faz parte da direção, por mandato. A página «Sobre» mostra esta lista pela mesma ordem.

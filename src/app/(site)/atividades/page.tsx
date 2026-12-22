@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMetadata({
 export default async function ActivitiesPage() {
   const activities = await listActivities();
   return (
-    <main id="conteudo" className="flex-1">
+    <main id="conteudo" tabIndex={-1} className="flex-1">
       <PageHero title="Atividades" />
       <div className={`${container} py-12 md:py-16`}>
         {activities.length === 0 ? (

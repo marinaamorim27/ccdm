@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Atividades", robots: { index: false,
 
 export default function ActivitiesPage(props: PageProps<"/admin/atividades">) {
   return (
-    <main id="conteudo" className="mx-auto w-full max-w-4xl px-4 py-8 lg:px-8">
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-4xl px-4 py-8 lg:px-8">
       <Suspense fallback={<p className="mt-8 text-muted">A carregar…</p>}>
         <List searchParams={props.searchParams} />
       </Suspense>

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { OPERATING_STATUS_LABEL } from "@/lib/activities/status";
 import {
   bodyField,

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { firstErrors, readFields } from "@/lib/admin/content-form";
 
 /** Texto obrigatório, sem espaços nas pontas. */

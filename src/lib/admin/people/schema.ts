@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { optionalId } from "@/lib/admin/content-form";
 import { checkbox, optionalText, parseWith, requiredText } from "@/lib/admin/fields";
 

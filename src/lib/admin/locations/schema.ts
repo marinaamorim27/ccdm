@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { optionalText, parseWith, requiredText } from "@/lib/admin/fields";
 
 export const LOCATION_FIELDS = ["name", "address", "maps_url", "notes"] as const;

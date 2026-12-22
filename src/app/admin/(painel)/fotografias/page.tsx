@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Fotografias", robots: { index: false
 
 export default function PhotosPage(props: PageProps<"/admin/fotografias">) {
   return (
-    <main id="conteudo" className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8">
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8">
       <h1 className="text-3xl font-bold">Fotografias</h1>
       <section aria-labelledby="carregar" className="mt-6 border border-ink/15 bg-white p-4 sm:p-6">
         <h2 id="carregar" className="mb-4 text-lg font-semibold">

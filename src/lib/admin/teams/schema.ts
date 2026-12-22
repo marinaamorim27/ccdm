@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { checkbox, optionalText, parseWith, requiredText } from "@/lib/admin/fields";
 
 export const TEAM_FIELDS = [

@@ -15,7 +15,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export default function PhotoPage(props: PageProps<"/admin/fotografias/[id]">) {
   return (
-    <main id="conteudo" className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8">
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8">
       <Link href="/admin/fotografias" className="underline underline-offset-4">
         Voltar às fotografias
       </Link>

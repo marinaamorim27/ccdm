@@ -50,7 +50,7 @@ export default async function NewsPage({ params }: PageProps<"/noticias/[slug]">
   if (!news) notFound();
 
   return (
-    <main id="conteudo" className="flex-1">
+    <main id="conteudo" tabIndex={-1} className="flex-1">
       {preview ? <PreviewBanner path={`/noticias/${news.slug}`} /> : null}
       <JsonLd data={newsJsonLd(news, `${siteUrl()}/noticias/${news.slug}`)} />
       <PageHero

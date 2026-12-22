@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { parseWith, requiredId, requiredText } from "@/lib/admin/fields";
 
 export const STAFF_FIELDS = ["person_id", "role_label"] as const;

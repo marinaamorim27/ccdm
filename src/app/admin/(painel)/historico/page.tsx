@@ -24,7 +24,7 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 
 export default function HistoryPage(props: PageProps<"/admin/historico">) {
   return (
-    <main id="conteudo" className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
       <h1 className="text-3xl font-bold">Histórico</h1>
       <p className="mt-2 text-muted">Quem alterou o quê no painel, e quando.</p>
       <Suspense fallback={<p className="mt-8 text-muted">A carregar…</p>}>

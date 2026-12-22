@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Pessoas", robots: { index: false, fo
 
 export default function PeoplePage(props: PageProps<"/admin/pessoas">) {
   return (
-    <main id="conteudo" className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">Pessoas</h1>
         <Link

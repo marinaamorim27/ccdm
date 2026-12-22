@@ -45,7 +45,7 @@ export default async function AboutPage() {
     listBoard(),
   ]);
   return (
-    <main id="conteudo" className="flex-1">
+    <main id="conteudo" tabIndex={-1} className="flex-1">
       {preview ? <PreviewBanner path="/sobre" /> : null}
       <PageHero title="Sobre o CCDM" intro={SITE_NAME} />
       <div className={`${container} space-y-16 py-12 md:py-16`}>

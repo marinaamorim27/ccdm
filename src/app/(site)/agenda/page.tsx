@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMetadata({
 export default async function AgendaPage() {
   const [upcoming, past] = await Promise.all([listUpcomingEvents(), listPastEvents()]);
   return (
-    <main id="conteudo" className="flex-1">
+    <main id="conteudo" tabIndex={-1} className="flex-1">
       <PageHero title="Agenda" />
       <div className={`${container} space-y-16 py-12 md:py-16`}>
         <Section id="proximos" title="Próximos eventos">

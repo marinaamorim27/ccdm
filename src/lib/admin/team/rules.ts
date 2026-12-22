@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { parseWith, requiredText } from "@/lib/admin/fields";
 import { isRole, type Role } from "@/lib/auth/roles";
 

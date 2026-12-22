@@ -4,6 +4,7 @@ export function NotFoundContent() {
   return (
     <main
       id="conteudo"
+      tabIndex={-1}
       className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 py-20 md:px-8"
     >
       <h1 className="font-cartaz text-6xl leading-none font-black uppercase md:text-8xl">

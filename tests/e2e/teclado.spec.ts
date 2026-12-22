@@ -13,14 +13,20 @@ async function focusedInside(page: Page, selector: string) {
 }
 
 test("«Saltar para o conteúdo» é o primeiro Tab e leva ao conteúdo", async ({ page }) => {
-  await page.goto("/noticias");
-  await page.keyboard.press("Tab");
-  const skip = page.getByRole("link", { name: "Saltar para o conteúdo" });
-  await expect(skip).toBeFocused();
-  await expect(skip).toBeVisible();
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("Tab");
-  expect(await focusedInside(page, "#conteudo")).toBe(true);
+  // Repete-se: a falha era intermitente (o foco ficava no body e o Tab voltava ao menu).
+  for (let attempt = 0; attempt < 10; attempt++) {
+    await page.goto("/noticias");
+    // A lista chega em streaming: espera-se que apareça, como faria quem a vê.
+    await expect(page.locator("#conteudo ul a").first()).toBeVisible();
+    await page.keyboard.press("Tab");
+    const skip = page.getByRole("link", { name: "Saltar para o conteúdo" });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#conteudo")).toBeFocused();
+    await page.keyboard.press("Tab");
+    expect(await focusedInside(page, "#conteudo"), `tentativa ${attempt + 1}`).toBe(true);
+  }
 });
 
 test("menu do telemóvel: abre com Enter, fecha com Esc e devolve o foco", async ({ page }) => {
@@ -41,6 +47,9 @@ test("o formulário de contacto envia-se só com o teclado", async ({ page }) =>
   const message = `Mensagem de teste teclado ${randomUUID()}`;
   await page.setExtraHTTPHeaders({ "x-real-ip": `192.0.2.${Math.floor(Math.random() * 250)}` });
   await page.goto("/contactos");
+  // O formulário chega em streaming e só responde depois da hidratação.
+  await expect(page.getByLabel("Nome", { exact: true })).toBeVisible();
+  await page.waitForLoadState("networkidle");
   await page.getByLabel("Nome", { exact: true }).focus();
   await page.keyboard.type("Pessoa do Teclado");
   await page.keyboard.press("Tab");

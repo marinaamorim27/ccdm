@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import type { DeleteState } from "@/components/admin/confirm-delete";
 import { refreshTags } from "@/lib/admin/cache";
 import {

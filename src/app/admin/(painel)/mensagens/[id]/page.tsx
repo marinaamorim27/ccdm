@@ -30,7 +30,7 @@ const dateTime = (iso: string) => `${formatNewsDate(iso)}, ${isoToLisbonInput(is
 
 export default function MessagePage(props: PageProps<"/admin/mensagens/[id]">) {
   return (
-    <main id="conteudo" className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
       <Link href="/admin/mensagens" className="underline underline-offset-4">
         Voltar às mensagens
       </Link>

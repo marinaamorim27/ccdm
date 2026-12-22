@@ -49,7 +49,7 @@ export default async function ActivityPage({ params }: PageProps<"/atividades/[s
   if (!activity) notFound();
 
   return (
-    <main id="conteudo" className="flex-1">
+    <main id="conteudo" tabIndex={-1} className="flex-1">
       <PageHero
         title={activity.name}
         intro={activity.summary}

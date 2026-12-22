@@ -44,7 +44,7 @@ import { writeGalleryOrder } from "@/lib/admin/order-db";
 import { slugFromTitle, slugInUse } from "@/lib/admin/slug-db";
 import { requireStaff } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 export type GalleryFormState = ContentFormState<GalleryValues>;
 

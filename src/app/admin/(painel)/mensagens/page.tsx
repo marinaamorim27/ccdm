@@ -33,7 +33,7 @@ function subjectParam(value: unknown): Subject | "" {
 
 export default function MessagesPage(props: PageProps<"/admin/mensagens">) {
   return (
-    <main id="conteudo" className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
       <h1 className="text-3xl font-bold">Mensagens</h1>
       <p className="mt-2 text-muted">
         As mensagens enviadas pelo formulário da página «Contactos». {RETENTION_NOTE}

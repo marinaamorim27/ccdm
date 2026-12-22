@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Contactos", robots: { index: false, 
 
 export default function ContactsAdminPage(props: PageProps<"/admin/contactos">) {
   return (
-    <main id="conteudo" className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
       <h1 className="text-3xl font-bold">Contactos</h1>
       <p className="mt-2 text-muted">
         Os contactos do clube, pela ordem em que aparecem na página «Contactos» e no rodapé.

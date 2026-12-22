@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function AccountPage() {
   return (
-    <main id="conteudo" className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
       <h1 className="text-3xl font-bold">A minha conta</h1>
       <Suspense fallback={<p className="mt-8 text-muted">A carregar…</p>}>
         <Account />

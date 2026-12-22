@@ -282,3 +282,26 @@ test("os mapas do código-fonte não são servidos", async ({ page, request }) =
     expect(map.status(), src).toBe(404);
   }
 });
+
+/** Problemas de CSP que o Chromium regista ao abrir a página (consola de programador). */
+async function cspIssues(page: Page, path: string) {
+  const cdp = await page.context().newCDPSession(page);
+  const issues: string[] = [];
+  cdp.on("Audits.issueAdded", ({ issue }) => {
+    if (issue.code === "ContentSecurityPolicyIssue")
+      issues.push(JSON.stringify(issue.details.contentSecurityPolicyIssueDetails));
+  });
+  await cdp.send("Audits.enable");
+  await page.goto(path);
+  await page.waitForLoadState("networkidle");
+  await cdp.detach();
+  return issues;
+}
+
+test("as páginas com formulários não violam a CSP", async ({ page, browser, baseURL }) => {
+  expect(await cspIssues(page, "/contactos")).toEqual([]);
+  expect(await cspIssues(page, "/admin/entrar")).toEqual([]);
+  const { context, page: staff } = await staffPage(browser, baseURL!, editor!);
+  expect(await cspIssues(staff, "/admin/noticias/nova")).toEqual([]);
+  await context.close();
+});

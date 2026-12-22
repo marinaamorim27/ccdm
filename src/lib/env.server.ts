@@ -1,5 +1,5 @@
 import "server-only";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 /**
  * Variáveis de ambiente exclusivas do servidor. Este módulo importa

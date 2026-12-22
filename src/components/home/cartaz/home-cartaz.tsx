@@ -11,7 +11,7 @@ import {
 /** Página inicial em forma de cartaz, a vermelho e preto. */
 export function HomeCartaz({ content }: { content: HomeContent }) {
   return (
-    <main id="conteudo">
+    <main id="conteudo" tabIndex={-1}>
       <CartazHero featured={content.featured} />
       <CartazActivities activities={content.activities} />
       <CartazAgenda events={content.events} />

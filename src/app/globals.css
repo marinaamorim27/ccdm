@@ -34,6 +34,12 @@ html {
   outline-offset: 3px;
 }
 
+/* O conteúdo principal recebe o foco só como ponto de partida de «Saltar para
+   o conteúdo» (tabindex="-1"): não leva contorno à volta da página inteira. */
+main[tabindex="-1"]:focus {
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

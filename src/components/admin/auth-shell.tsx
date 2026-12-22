@@ -12,7 +12,11 @@ export function AuthShell({
   children: ReactNode;
 }) {
   return (
-    <main id="conteudo" className="flex flex-1 items-center justify-center px-6 py-16">
+    <main
+      id="conteudo"
+      tabIndex={-1}
+      className="flex flex-1 items-center justify-center px-6 py-16"
+    >
       <div className="w-full max-w-sm">
         <div className="flex items-center gap-3 border-b border-ink/15 pb-5">
           <Image src="/marca/ccdm-simbolo.webp" alt="" width={44} height={44} priority />

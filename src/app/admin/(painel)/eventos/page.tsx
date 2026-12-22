@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Eventos", robots: { index: false, fo
 
 export default function EventsListPage(props: PageProps<"/admin/eventos">) {
   return (
-    <main id="conteudo" className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8">
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold">Eventos</h1>
         <Link

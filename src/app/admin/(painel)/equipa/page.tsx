@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Equipa", robots: { index: false, fol
 
 export default function TeamPage(props: PageProps<"/admin/equipa">) {
   return (
-    <main id="conteudo" className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
       <h1 className="text-3xl font-bold">Equipa</h1>
       <p className="mt-2 text-muted">
         Quem entra no painel e com que função. Só os administradores veem esta página.

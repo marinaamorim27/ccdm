@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { firstErrors, optionalId, readFields } from "@/lib/admin/content-form";
 import { optionalText } from "@/lib/admin/fields";
 

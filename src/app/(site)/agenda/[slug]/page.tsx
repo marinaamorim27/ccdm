@@ -55,7 +55,7 @@ export default async function EventPage({ params }: PageProps<"/agenda/[slug]">)
   if (!event) notFound();
 
   return (
-    <main id="conteudo" className="flex-1">
+    <main id="conteudo" tabIndex={-1} className="flex-1">
       {preview ? <PreviewBanner path={`/agenda/${event.slug}`} /> : null}
       <JsonLd data={eventJsonLd(event, `${siteUrl()}/agenda/${event.slug}`)} />
       <PageHero
