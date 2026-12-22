@@ -61,3 +61,29 @@ describe("weekdayLabel e formatTime", () => {
     expect(formatTime("09:05")).toBe("09:05");
   });
 });
+
+describe("conversão entre campos do formulário e UTC", () => {
+  it("converte hora de verão e de inverno de Lisboa", async () => {
+    const { lisbonInputToIso } = await import("@/lib/format/dates");
+    expect(lisbonInputToIso("2026-07-15", "21:30")).toBe("2026-07-15T20:30:00.000Z");
+    expect(lisbonInputToIso("2026-12-15", "21:30")).toBe("2026-12-15T21:30:00.000Z");
+    expect(lisbonInputToIso("2026-07-15", "00:00")).toBe("2026-07-14T23:00:00.000Z");
+  });
+  it("recusa datas e horas inválidas", async () => {
+    const { lisbonInputToIso } = await import("@/lib/format/dates");
+    expect(lisbonInputToIso("2026-02-30", "10:00")).toBeNull();
+    expect(lisbonInputToIso("2026-02-10", "25:00")).toBeNull();
+    expect(lisbonInputToIso("ontem", "10:00")).toBeNull();
+  });
+  it("converte UTC para os campos em hora de Lisboa", async () => {
+    const { isoToLisbonInput } = await import("@/lib/format/dates");
+    expect(isoToLisbonInput("2026-07-15T20:30:00.000Z")).toEqual({
+      date: "2026-07-15",
+      time: "21:30",
+    });
+    expect(isoToLisbonInput("2026-12-31T23:30:00.000Z")).toEqual({
+      date: "2026-12-31",
+      time: "23:30",
+    });
+  });
+});

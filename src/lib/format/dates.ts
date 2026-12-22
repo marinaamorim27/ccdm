@@ -78,3 +78,31 @@ export function weekdayLabel(isoWeekday: number): string {
 export function formatTime(value: string): string {
   return value.slice(0, 5);
 }
+
+/**
+ * Data e hora escritas no formulário (hora de Lisboa) convertidas para UTC.
+ * Devolve `null` quando a data ou a hora não existem.
+ */
+export function lisbonInputToIso(date: string, time: string): string | null {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const t = /^(\d{2}):(\d{2})$/.exec(time);
+  if (!d || !t) return null;
+  const [year, month, day, hour, minute] = [d[1], d[2], d[3], t[1], t[2]].map(Number);
+  if (hour > 23 || minute > 59) return null;
+  const asUtc = new Date(Date.UTC(year, month - 1, day, hour, minute));
+  if (asUtc.getUTCMonth() !== month - 1 || asUtc.getUTCDate() !== day) return null;
+  // O desvio depende do próprio instante (hora de verão); duas passagens
+  // acertam também os instantes perto da mudança de hora.
+  let guess = new Date(asUtc.getTime() - lisbonOffsetMinutes(asUtc) * 60_000);
+  guess = new Date(asUtc.getTime() - lisbonOffsetMinutes(guess) * 60_000);
+  return guess.toISOString();
+}
+
+/** Instante em UTC como data e hora de Lisboa, para preencher o formulário. */
+export function isoToLisbonInput(iso: string): { date: string; time: string } {
+  const date = new Date(iso);
+  return {
+    date: new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(date),
+    time: part(date, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
+  };
+}
