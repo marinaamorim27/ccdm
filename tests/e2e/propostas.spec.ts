@@ -21,3 +21,20 @@ test.describe("Propostas da página inicial", () => {
     );
   });
 });
+
+test.describe("Menu no telemóvel", () => {
+  test("abre com o teclado e fecha com Escape, devolvendo o foco", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "telemovel", "Só existe abaixo da largura de tablet.");
+    await page.goto("/propostas/a");
+    const button = page.getByRole("button", { name: "Menu" });
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await expect(button).toHaveAttribute("aria-expanded", "true");
+    const menu = page.locator(`#${await button.getAttribute("aria-controls")}`);
+    await expect(menu.getByRole("link", { name: "Agenda" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(menu.getByRole("link", { name: "Agenda" })).toBeHidden();
+    await expect(button).toBeFocused();
+  });
+});
