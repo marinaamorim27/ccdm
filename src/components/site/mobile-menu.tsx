@@ -37,7 +37,7 @@ export function MobileMenu({ items, buttonClassName, panelClassName, linkClassNa
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
-        className={buttonClassName}
+        className={`whitespace-nowrap ${buttonClassName}`}
       >
         <span aria-hidden="true" className="mr-2 inline-block w-3 text-center">
           {open ? "×" : "≡"}
