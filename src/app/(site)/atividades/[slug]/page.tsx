@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ActivityStatus } from "@/components/site/activity-status";
 import { EventList } from "@/components/site/event-list";
 import { NewsList } from "@/components/site/news-list";
+import { ResultList } from "@/components/site/result-list";
 import {
   EmptyNote,
   PageHero,
@@ -105,6 +106,11 @@ export default async function ActivityPage({ params }: PageProps<"/atividades/[s
                   </li>
                 ))}
               </ul>
+            </Section>
+          ) : null}
+          {activity.results.length > 0 ? (
+            <Section id="resultados" title="Últimos resultados">
+              <ResultList results={activity.results} />
             </Section>
           ) : null}
           {activity.staff.length > 0 ? (

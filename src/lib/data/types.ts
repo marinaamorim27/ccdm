@@ -65,12 +65,24 @@ export type TeamItem = {
   competition: string | null;
 };
 
+export type ResultItem = {
+  playedOn: string;
+  team: string;
+  opponent: string | null;
+  /** "Casa", "Fora" ou "Neutro". */
+  venue: string | null;
+  /** "3–1" ou o texto da classificação. */
+  score: string;
+  competition: string | null;
+};
+
 export type ActivityDetail = ActivitySummary & {
   body: unknown;
   location: Place | null;
   schedules: ScheduleItem[];
   teams: TeamItem[];
   staff: { name: string; role: string }[];
+  results: ResultItem[];
   upcomingEvents: EventSummary[];
   latestNews: NewsSummary[];
   seo: Seo;

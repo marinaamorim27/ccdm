@@ -3,11 +3,13 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { publicMediaUrl, PUBLIC_BUCKET } from "@/lib/media";
 import {
   formatDayMonth,
+  formatNewsDate,
   formatTime,
   lisbonDate,
   lisbonDayStart,
   weekdayLabel,
 } from "@/lib/format/dates";
+import { formatResult, VENUE_LABEL, type MatchVenue } from "@/lib/data/results";
 import { scheduleVisibility } from "@/lib/data/schedule";
 import type {
   ActivityDetail,
@@ -142,7 +144,7 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
     location: LocationRow;
   };
 
-  const [schedules, teams, staff, events, news] = await Promise.all([
+  const [schedules, teams, staff, results, events, news] = await Promise.all([
     db
       .from("schedules")
       .select(
@@ -167,6 +169,18 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
       .select("role_label, person:people!activity_staff_person_id_fkey(name, is_public)")
       .eq("activity_id", row.id)
       .order("sort_order"),
+    db
+      .from("results")
+      .select(
+        `played_on, opponent, venue, score_for, score_against, result_text, competition,
+         team:teams!results_team_id_fkey!inner(name, activity_id)`,
+      )
+      .eq("team.activity_id", row.id)
+      .eq("status", "published")
+      .lte("published_at", nowIso())
+      .order("played_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(5),
     queryEvents({ activityId: row.id, upcoming: true, limit: 3 }),
     db
       .from("news")
@@ -180,6 +194,7 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
   if (schedules.error) fail("os horários", schedules.error);
   if (teams.error) fail("as equipas", teams.error);
   if (staff.error) fail("os responsáveis", staff.error);
+  if (results.error) fail("os resultados", results.error);
   if (news.error) fail("as notícias", news.error);
 
   const today = lisbonDate(new Date());
@@ -190,6 +205,16 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
     notes: string | null;
     team: { name: string } | null;
     location: { name: string } | null;
+  };
+  type ResultRow = {
+    played_on: string;
+    opponent: string | null;
+    venue: MatchVenue | null;
+    score_for: number | null;
+    score_against: number | null;
+    result_text: string | null;
+    competition: string | null;
+    team: { name: string };
   };
   type StaffRow = { role_label: string; person: { name: string; is_public: boolean } | null };
 
@@ -226,6 +251,18 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
     staff: (staff.data as unknown as StaffRow[])
       .filter((s) => s.person?.is_public)
       .map((s) => ({ name: s.person!.name, role: s.role_label })),
+    results: (results.data as unknown as ResultRow[]).map((r) => ({
+      playedOn: formatNewsDate(`${r.played_on}T12:00:00Z`),
+      team: r.team.name,
+      opponent: r.opponent,
+      venue: r.venue ? VENUE_LABEL[r.venue] : null,
+      score: formatResult({
+        scoreFor: r.score_for,
+        scoreAgainst: r.score_against,
+        resultText: r.result_text,
+      }),
+      competition: r.competition,
+    })),
     upcomingEvents: events,
     latestNews: (news.data as unknown as NewsRow[]).map(toNews),
     seo: { title: row.seo_title, description: row.seo_description },
