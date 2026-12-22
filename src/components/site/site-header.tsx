@@ -11,11 +11,7 @@ export function SiteHeader() {
   return (
     <header className="bg-night text-on-night">
       <div className="relative mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 py-4 md:px-8">
-        <Link
-          href="/"
-          className="flex min-w-0 items-center gap-3"
-          aria-label={`${SITE_NAME}, início`}
-        >
+        <Link href="/" className="flex min-w-0 items-center gap-3">
           <Image
             src="/marca/ccdm-simbolo-negativo.webp"
             alt=""
@@ -24,7 +20,7 @@ export function SiteHeader() {
             className="h-[50px] w-11 shrink-0"
             loading="eager"
           />
-          <span aria-hidden="true" className="min-w-0 leading-tight">
+          <span className="min-w-0 leading-tight">
             <span className="block text-2xl font-bold tracking-tight">{SITE_SHORT_NAME}</span>
             <span className="block text-sm text-on-night-muted">{SITE_NAME}</span>
           </span>

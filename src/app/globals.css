@@ -14,6 +14,7 @@
   --color-rule: #b9ad9a;
   --color-accent: #d82024; /* vermelho do emblema */
   --color-accent-ink: #b0151a; /* vermelho para texto sobre fundo claro */
+  --color-accent-on-night: #f45a5c; /* vermelho do emblema aclarado para texto pequeno sobre o preto (contraste 5:1) */
   --color-night: #202020; /* fundo da proposta "Cartaz": o mesmo preto do emblema */
   --color-on-night: #f4efe6;
   --color-on-night-muted: #b7afa4;

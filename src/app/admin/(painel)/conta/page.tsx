@@ -27,8 +27,9 @@ async function Account() {
   const session = await requireStaff("editor");
   return (
     <>
-      <p className="mt-2 break-all text-muted">
-        {session.email} ({ROLE_LABEL[session.role]})
+      <p className="mt-2 text-muted">
+        <span className="break-all">{session.email}</span>{" "}
+        <span className="whitespace-nowrap">({ROLE_LABEL[session.role]})</span>
       </p>
       <section aria-labelledby="conta-nome-titulo" className={sectionClass}>
         <h2 id="conta-nome-titulo" className="text-xl font-semibold">

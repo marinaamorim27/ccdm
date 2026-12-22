@@ -48,7 +48,7 @@ export function PageHero({
         <div
           className={`relative z-10 pt-10 pb-10 md:pt-14 md:pb-12 ${photo ? "md:w-[54%] md:pr-8" : ""}`}
         >
-          {kicker ? <div className="text-lg font-bold text-accent">{kicker}</div> : null}
+          {kicker ? <div className="text-lg font-bold text-accent-on-night">{kicker}</div> : null}
           <h1
             className={`mt-3 ${size === "large" ? "text-5xl md:text-7xl" : "text-4xl md:text-6xl"} ${displayTitle}`}
           >

@@ -34,7 +34,12 @@ export function Field({
 
 export function FormError({ message }: { message: string | null }) {
   return (
-    <p role="alert" aria-live="assertive" data-form-error className="min-h-5 text-sm text-accent">
+    <p
+      role="alert"
+      aria-live="assertive"
+      data-form-error
+      className="min-h-5 text-sm text-accent-ink"
+    >
       {message}
     </p>
   );
@@ -46,7 +51,7 @@ export function SubmitButton({ pending, children }: { pending: boolean; children
       type="submit"
       disabled={pending}
       aria-busy={pending}
-      className="h-11 bg-ink px-5 text-sm font-medium text-paper transition-opacity disabled:opacity-60"
+      className="min-h-11 bg-ink px-5 py-2 text-sm font-medium text-paper transition-opacity disabled:opacity-60"
     >
       {children}
     </button>
