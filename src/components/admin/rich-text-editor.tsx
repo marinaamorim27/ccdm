@@ -79,11 +79,14 @@ export function RichTextEditor({
   label = "Texto",
   initial,
   error,
+  readOnly = false,
 }: {
   name: string;
   label?: string;
   initial: RichTextDoc;
   error?: string;
+  /** Só leitura (por exemplo, para quem não pode alterar o conteúdo). */
+  readOnly?: boolean;
 }) {
   const id = useId();
   const [json, setJson] = useState(() => JSON.stringify(initial));
@@ -94,6 +97,7 @@ export function RichTextEditor({
   const editor = useEditor({
     extensions: EXTENSIONS,
     content: initial,
+    editable: !readOnly,
     immediatelyRender: false,
     editorProps: {
       attributes: {
@@ -137,7 +141,12 @@ export function RichTextEditor({
       <span id={`${id}-etiqueta`} className="font-medium">
         {label}
       </span>
-      <div role="toolbar" aria-label="Formatação do texto" className="flex flex-wrap gap-1">
+      <div
+        role="toolbar"
+        aria-label="Formatação do texto"
+        hidden={readOnly}
+        className="flex flex-wrap gap-1"
+      >
         {TOOLS.map((tool, index) => (
           <button
             key={tool.label}
