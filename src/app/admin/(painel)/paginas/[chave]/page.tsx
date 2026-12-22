@@ -1,3 +1,4 @@
+import { PreviewLink } from "@/components/admin/preview-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -56,6 +57,17 @@ async function Editor({ params }: Pick<PageProps<"/admin/paginas/[chave]">, "par
             >
               Ver no site<span className="sr-only"> (abre num novo separador)</span>
             </a>
+          </>
+        ) : chave === "apresentacao" ? (
+          <>
+            {" "}
+            Só aparece na página inicial quando não há eventos nem notícias, por isso não tem
+            pré-visualização.
+          </>
+        ) : page.display ? (
+          <>
+            {" "}
+            <PreviewLink kind="pagina" id={chave} />
           </>
         ) : null}
       </p>

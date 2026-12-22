@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { EmptyNote, PageHero, RichText, container } from "@/components/site/page-parts";
+import { PreviewBanner } from "@/components/site/preview-banner";
+import { getPagePreview, isPreview } from "@/lib/data/preview";
 import { getPage } from "@/lib/data/public";
 import { hasRichText } from "@/lib/richtext/render";
 import { PENDING_TEXT } from "@/lib/site";
@@ -12,9 +14,11 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function PrivacyPage() {
-  const page = await getPage("privacidade");
+  const preview = await isPreview();
+  const page = preview ? await getPagePreview("privacidade") : await getPage("privacidade");
   return (
     <main id="conteudo" className="flex-1">
+      {preview ? <PreviewBanner path="/privacidade" /> : null}
       <PageHero title="Política de privacidade" size="medium" intro={page?.summary} />
       <div className={`${container} py-12 md:py-16`}>
         {page && hasRichText(page.body) ? (

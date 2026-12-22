@@ -8,6 +8,8 @@ import {
   Section,
   container,
 } from "@/components/site/page-parts";
+import { PreviewBanner } from "@/components/site/preview-banner";
+import { getPagePreview, isPreview } from "@/lib/data/preview";
 import { getPage, listBoard } from "@/lib/data/public";
 import type { PageDetail } from "@/lib/data/types";
 import { hasRichText } from "@/lib/richtext/render";
@@ -34,14 +36,17 @@ function PageText({ page }: { page: PageDetail | null }) {
 }
 
 export default async function AboutPage() {
+  const preview = await isPreview();
+  const read = preview ? getPagePreview : getPage;
   const [historia, missao, instalacoes, board] = await Promise.all([
-    getPage("historia"),
-    getPage("missao"),
-    getPage("instalacoes"),
+    read("historia"),
+    read("missao"),
+    read("instalacoes"),
     listBoard(),
   ]);
   return (
     <main id="conteudo" className="flex-1">
+      {preview ? <PreviewBanner path="/sobre" /> : null}
       <PageHero title="Sobre o CCDM" intro={SITE_NAME} />
       <div className={`${container} space-y-16 py-12 md:py-16`}>
         <Section id="historia" title="História">

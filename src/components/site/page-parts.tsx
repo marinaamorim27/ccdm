@@ -36,6 +36,7 @@ export function PageHero({
             src={photo.src}
             alt={photo.alt}
             fill
+            unoptimized={photo.unoptimized}
             sizes="(min-width: 768px) 42vw, 100vw"
             loading="eager"
             fetchPriority="high"

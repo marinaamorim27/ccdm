@@ -1,3 +1,4 @@
+import { PreviewLink } from "@/components/admin/preview-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -61,8 +62,8 @@ async function Editor({
         <h1 className="text-3xl font-bold break-words">Editar evento</h1>
         <StatusBadge status={event.display} />
       </div>
-      {event.display === "publicado" ? (
-        <p className="mt-2">
+      <p className="mt-2">
+        {event.display === "publicado" ? (
           <a
             href={`/agenda/${event.slug}`}
             target="_blank"
@@ -71,8 +72,10 @@ async function Editor({
           >
             Ver no site<span className="sr-only"> (abre num novo separador)</span>
           </a>
-        </p>
-      ) : null}
+        ) : (
+          <PreviewLink kind="evento" id={event.id} />
+        )}
+      </p>
       <div className="mt-6">
         <EventForm
           activities={activities}

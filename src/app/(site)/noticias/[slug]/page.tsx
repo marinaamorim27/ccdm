@@ -6,6 +6,8 @@ import { getNews, listNews } from "@/lib/data/public";
 import { slugParams } from "@/lib/data/static-params";
 import { formatNewsDate } from "@/lib/format/dates";
 import { JsonLd } from "@/components/site/json-ld";
+import { PreviewBanner } from "@/components/site/preview-banner";
+import { getNewsPreview, isPreview } from "@/lib/data/preview";
 import { newsJsonLd } from "@/lib/seo/json-ld";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { siteUrl } from "@/lib/seo/site-url";
@@ -38,11 +40,14 @@ export async function generateMetadata({
 }
 
 export default async function NewsPage({ params }: PageProps<"/noticias/[slug]">) {
-  const news = await getNews((await params).slug);
+  const { slug } = await params;
+  const preview = await isPreview();
+  const news = preview ? await getNewsPreview(slug) : await getNews(slug);
   if (!news) notFound();
 
   return (
     <main id="conteudo" className="flex-1">
+      {preview ? <PreviewBanner path={`/noticias/${news.slug}`} /> : null}
       <JsonLd data={newsJsonLd(news, `${siteUrl()}/noticias/${news.slug}`)} />
       <PageHero
         title={news.title}

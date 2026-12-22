@@ -10,6 +10,8 @@ export type Photo = {
   width: number;
   height: number;
   credit?: string;
+  /** Fotografia privada vista na pré-visualização (URL assinado): não passa pelo otimizador de imagens. */
+  unoptimized?: boolean;
 };
 
 export type ActivityCategory = "desporto" | "cultura" | "outro";

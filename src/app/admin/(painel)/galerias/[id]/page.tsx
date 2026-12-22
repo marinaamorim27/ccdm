@@ -1,3 +1,4 @@
+import { PreviewLink } from "@/components/admin/preview-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -64,8 +65,8 @@ async function Editor({
         <h1 className="text-3xl font-bold break-words">{gallery.values.title}</h1>
         <StatusBadge status={gallery.display} />
       </div>
-      {gallery.display === "publicado" ? (
-        <p className="mt-2">
+      <p className="mt-2">
+        {gallery.display === "publicado" ? (
           <a
             href={`/galeria/${gallery.slug}`}
             target="_blank"
@@ -74,8 +75,10 @@ async function Editor({
           >
             Ver no site<span className="sr-only"> (abre num novo separador)</span>
           </a>
-        </p>
-      ) : null}
+        ) : (
+          <PreviewLink kind="galeria" id={gallery.id} />
+        )}
+      </p>
       {query.criada === "1" ? (
         <p role="status" className="mt-4 border-l-4 border-ink bg-white px-4 py-3">
           Galeria criada. Acrescente agora as fotografias.

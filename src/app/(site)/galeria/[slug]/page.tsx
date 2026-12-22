@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EmptyNote, PageHero, container } from "@/components/site/page-parts";
+import { PreviewBanner } from "@/components/site/preview-banner";
+import { getGalleryPreview, isPreview } from "@/lib/data/preview";
 import { getGallery, listGalleries } from "@/lib/data/public";
 import { slugParams } from "@/lib/data/static-params";
 import { formatNewsDate } from "@/lib/format/dates";
@@ -34,11 +36,14 @@ export async function generateMetadata({
 }
 
 export default async function GalleryPage({ params }: PageProps<"/galeria/[slug]">) {
-  const gallery = await getGallery((await params).slug);
+  const { slug } = await params;
+  const preview = await isPreview();
+  const gallery = preview ? await getGalleryPreview(slug) : await getGallery(slug);
   if (!gallery) notFound();
 
   return (
     <main id="conteudo" className="flex-1">
+      {preview ? <PreviewBanner path={`/galeria/${gallery.slug}`} /> : null}
       <PageHero
         title={gallery.title}
         size="medium"
@@ -67,6 +72,7 @@ export default async function GalleryPage({ params }: PageProps<"/galeria/[slug]
                       alt={photo.alt}
                       width={photo.width}
                       height={photo.height}
+                      unoptimized={photo.unoptimized}
                       sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                       className="h-auto w-full"
                     />

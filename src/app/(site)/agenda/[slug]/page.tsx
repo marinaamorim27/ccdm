@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { JsonLd } from "@/components/site/json-ld";
+import { PreviewBanner } from "@/components/site/preview-banner";
+import { getEventPreview, isPreview } from "@/lib/data/preview";
 import { eventJsonLd } from "@/lib/seo/json-ld";
 import { siteUrl } from "@/lib/seo/site-url";
 import Link from "next/link";
@@ -43,11 +45,14 @@ export async function generateMetadata({ params }: PageProps<"/agenda/[slug]">):
 }
 
 export default async function EventPage({ params }: PageProps<"/agenda/[slug]">) {
-  const event = await getEvent((await params).slug);
+  const { slug } = await params;
+  const preview = await isPreview();
+  const event = preview ? await getEventPreview(slug) : await getEvent(slug);
   if (!event) notFound();
 
   return (
     <main id="conteudo" className="flex-1">
+      {preview ? <PreviewBanner path={`/agenda/${event.slug}`} /> : null}
       <JsonLd data={eventJsonLd(event, `${siteUrl()}/agenda/${event.slug}`)} />
       <PageHero
         title={event.title}

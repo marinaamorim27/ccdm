@@ -1,4 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
 import { createPublicClient } from "@/lib/supabase/public";
 import { publicMediaUrl, PUBLIC_BUCKET } from "@/lib/media";
 import {
@@ -38,7 +40,7 @@ import { SITE_NAME } from "@/lib/site";
 
 export const NEWS_PER_PAGE = 12;
 
-type MediaRow = {
+export type MediaRow = {
   storage_path: string;
   bucket: string;
   alt_text: string;
@@ -50,15 +52,24 @@ type MediaRow = {
 
 const MEDIA = "storage_path, bucket, alt_text, width, height, credit, is_public";
 
-function toPhoto(row: MediaRow): Photo | undefined {
-  if (!row || !row.is_public || row.bucket !== PUBLIC_BUCKET) return undefined;
-  if (!row.width || !row.height || !row.alt_text.trim()) return undefined;
+/** Endereço de uma fotografia, ou null quando não pode ser mostrada. */
+export type PhotoUrl = (row: NonNullable<MediaRow>) => string | null;
+
+/** No site público só se mostram fotografias públicas, do bucket público. */
+const publicPhotoUrl: PhotoUrl = (row) =>
+  row.is_public && row.bucket === PUBLIC_BUCKET ? publicMediaUrl(row.storage_path) : null;
+
+function toPhoto(row: MediaRow, url: PhotoUrl = publicPhotoUrl): Photo | undefined {
+  if (!row || !row.width || !row.height || !row.alt_text.trim()) return undefined;
+  const src = url(row);
+  if (!src) return undefined;
   return {
-    src: publicMediaUrl(row.storage_path),
+    src,
     alt: row.alt_text,
     width: row.width,
     height: row.height,
     ...(row.credit ? { credit: row.credit } : {}),
+    ...(row.is_public && row.bucket === PUBLIC_BUCKET ? {} : { unoptimized: true }),
   };
 }
 
@@ -74,6 +85,27 @@ function fail(what: string, error: { message: string }): never {
 
 function nowIso() {
   return new Date().toISOString();
+}
+
+/**
+ * De onde vêm os dados de uma página de detalhe. O site público usa o cliente
+ * sem sessão, só o que está publicado e só fotografias públicas; a
+ * pré-visualização (src/lib/data/preview.ts) usa a sessão da equipa, inclui
+ * rascunhos e assina as fotografias privadas.
+ */
+export type Reader = {
+  db: SupabaseClient<Database>;
+  publishedOnly: boolean;
+  /** Prepara os endereços das fotografias que a página vai mostrar. */
+  photoUrls: (rows: MediaRow[]) => Promise<PhotoUrl>;
+};
+
+function publicReader(): Reader {
+  return {
+    db: createPublicClient(),
+    publishedOnly: true,
+    photoUrls: async () => publicPhotoUrl,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -264,7 +296,7 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
       competition: r.competition,
     })),
     upcomingEvents: events,
-    latestNews: (news.data as unknown as NewsRow[]).map(toNews),
+    latestNews: (news.data as unknown as NewsRow[]).map((row) => toNews(row)),
     seo: { title: row.seo_title, description: row.seo_description },
   };
 }
@@ -290,8 +322,8 @@ type EventRow = {
   cover: MediaRow;
 };
 
-function toEvent(row: EventRow): EventSummary {
-  const photo = toPhoto(row.cover);
+function toEvent(row: EventRow, url?: PhotoUrl): EventSummary {
+  const photo = toPhoto(row.cover, url);
   return {
     slug: row.slug,
     title: row.title,
@@ -328,7 +360,7 @@ async function queryEvents(options: {
   if (options.limit) query = query.limit(options.limit);
   const { data, error } = await query;
   if (error) fail("a agenda", error);
-  return (data as unknown as EventRow[]).map(toEvent);
+  return (data as unknown as EventRow[]).map((row) => toEvent(row));
 }
 
 export async function listUpcomingEvents(limit?: number): Promise<EventSummary[]> {
@@ -349,13 +381,16 @@ export async function getEvent(slug: string): Promise<EventDetail | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("events", `event:${slug}`);
-  const { data, error } = await createPublicClient()
+  return readEvent(publicReader(), slug);
+}
+
+export async function readEvent(reader: Reader, slug: string): Promise<EventDetail | null> {
+  let query = reader.db
     .from("events")
     .select(`${EVENT_SUMMARY}, body, ends_at, seo_title, seo_description`)
-    .eq("slug", slug)
-    .eq("status", "published")
-    .lte("published_at", nowIso())
-    .maybeSingle();
+    .eq("slug", slug);
+  if (reader.publishedOnly) query = query.eq("status", "published").lte("published_at", nowIso());
+  const { data, error } = await query.maybeSingle();
   if (error) fail("o evento", error);
   if (!data) return null;
   const row = data as unknown as EventRow & {
@@ -364,8 +399,9 @@ export async function getEvent(slug: string): Promise<EventDetail | null> {
     seo_title: string | null;
     seo_description: string | null;
   };
+  const url = await reader.photoUrls([row.cover]);
   return {
-    ...toEvent(row),
+    ...toEvent(row, url),
     body: row.body,
     endsAt: row.ends_at,
     location: toPlace(row.location),
@@ -391,8 +427,8 @@ type NewsRow = {
   cover: MediaRow;
 };
 
-function toNews(row: NewsRow): NewsSummary {
-  const photo = toPhoto(row.cover);
+function toNews(row: NewsRow, url?: PhotoUrl): NewsSummary {
+  const photo = toPhoto(row.cover, url);
   return {
     slug: row.slug,
     title: row.title,
@@ -422,7 +458,7 @@ export async function listNews(
   // Uma página para lá do fim responde com erro de intervalo: é uma lista vazia.
   if (error && error.code !== "PGRST103") fail("as notícias", error);
   return {
-    items: error ? [] : (data as unknown as NewsRow[]).map(toNews),
+    items: error ? [] : (data as unknown as NewsRow[]).map((row) => toNews(row)),
     total: count ?? (error ? await countNews() : 0),
   };
 }
@@ -441,22 +477,28 @@ export async function getNews(slug: string): Promise<NewsDetail | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("news", `news:${slug}`);
-  const { data, error } = await createPublicClient()
+  return readNews(publicReader(), slug);
+}
+
+export async function readNews(reader: Reader, slug: string): Promise<NewsDetail | null> {
+  let query = reader.db
     .from("news")
-    .select(`${NEWS_SUMMARY}, body, seo_title, seo_description`)
-    .eq("slug", slug)
-    .eq("status", "published")
-    .lte("published_at", nowIso())
-    .maybeSingle();
+    .select(`${NEWS_SUMMARY}, body, seo_title, seo_description, created_at`)
+    .eq("slug", slug);
+  if (reader.publishedOnly) query = query.eq("status", "published").lte("published_at", nowIso());
+  const { data, error } = await query.maybeSingle();
   if (error) fail("a notícia", error);
   if (!data) return null;
   const row = data as unknown as NewsRow & {
     body: unknown;
     seo_title: string | null;
     seo_description: string | null;
+    created_at: string;
   };
+  const url = await reader.photoUrls([row.cover]);
   return {
-    ...toNews(row),
+    // Um rascunho ainda não tem data de publicação: mostra-se a de criação.
+    ...toNews({ ...row, published_at: row.published_at ?? row.created_at }, url),
     body: row.body,
     activitySlug: row.activity?.slug ?? null,
     seo: { title: row.seo_title, description: row.seo_description },
@@ -484,7 +526,7 @@ type GalleryRow = {
  * Só consulta as fotografias das galerias que não têm capa.
  */
 async function withFallbackCovers(
-  db: ReturnType<typeof createPublicClient>,
+  db: SupabaseClient<Database>,
   rows: GalleryRow[],
 ): Promise<GalleryRow[]> {
   const missing = rows.filter((row) => !row.cover).map((row) => row.id);
@@ -503,8 +545,8 @@ async function withFallbackCovers(
   return rows.map((row) => (row.cover ? row : { ...row, cover: first.get(row.id) ?? null }));
 }
 
-function toGallery(row: GalleryRow): GallerySummary {
-  const photo = row.cover ? toPhoto(row.cover) : undefined;
+function toGallery(row: GalleryRow, url?: PhotoUrl): GallerySummary {
+  const photo = row.cover ? toPhoto(row.cover, url) : undefined;
   return {
     slug: row.slug,
     title: row.title,
@@ -527,21 +569,26 @@ export async function listGalleries(): Promise<GallerySummary[]> {
     .order("taken_on", { ascending: false, nullsFirst: false })
     .order("published_at", { ascending: false });
   if (error) fail("as galerias", error);
-  return (await withFallbackCovers(db, data as unknown as GalleryRow[])).map(toGallery);
+  return (await withFallbackCovers(db, data as unknown as GalleryRow[])).map((row) =>
+    toGallery(row),
+  );
 }
 
 export async function getGallery(slug: string): Promise<GalleryDetail | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("galleries", `gallery:${slug}`);
-  const db = createPublicClient();
-  const { data, error } = await db
+  return readGallery(publicReader(), slug);
+}
+
+export async function readGallery(reader: Reader, slug: string): Promise<GalleryDetail | null> {
+  const db = reader.db;
+  let query = db
     .from("galleries")
     .select(`${GALLERY_SUMMARY}, seo_title, seo_description`)
-    .eq("slug", slug)
-    .eq("status", "published")
-    .lte("published_at", nowIso())
-    .maybeSingle();
+    .eq("slug", slug);
+  if (reader.publishedOnly) query = query.eq("status", "published").lte("published_at", nowIso());
+  const { data, error } = await query.maybeSingle();
   if (error) fail("a galeria", error);
   if (!data) return null;
   const row = data as unknown as GalleryRow & {
@@ -560,10 +607,11 @@ export async function getGallery(slug: string): Promise<GalleryDetail | null> {
   const list = items.data as unknown as ItemRow[];
   // Sem capa escolhida, a capa é a primeira fotografia.
   const cover = row.cover ?? list[0]?.media ?? null;
+  const url = await reader.photoUrls([cover, ...list.map((item) => item.media)]);
   return {
-    ...toGallery({ ...row, cover }),
+    ...toGallery({ ...row, cover }, url),
     items: list.flatMap((item) => {
-      const photo = toPhoto(item.media);
+      const photo = toPhoto(item.media, url);
       return photo ? [{ ...photo, caption: item.caption }] : [];
     }),
     seo: { title: row.seo_title, description: row.seo_description },
@@ -578,16 +626,19 @@ export async function getPage(key: string): Promise<PageDetail | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("pages", `page:${key}`);
-  const { data, error } = await createPublicClient()
+  return readPage(publicReader(), key);
+}
+
+export async function readPage(reader: Reader, key: string): Promise<PageDetail | null> {
+  let query = reader.db
     .from("pages")
     .select(
       `key, title, summary, body, seo_title, seo_description,
        cover:media!pages_cover_media_id_fkey(${MEDIA})`,
     )
-    .eq("key", key)
-    .eq("status", "published")
-    .lte("published_at", nowIso())
-    .maybeSingle();
+    .eq("key", key);
+  if (reader.publishedOnly) query = query.eq("status", "published").lte("published_at", nowIso());
+  const { data, error } = await query.maybeSingle();
   if (error) fail("a página", error);
   if (!data) return null;
   const row = data as unknown as {
@@ -599,7 +650,7 @@ export async function getPage(key: string): Promise<PageDetail | null> {
     seo_description: string | null;
     cover: MediaRow;
   };
-  const photo = toPhoto(row.cover);
+  const photo = toPhoto(row.cover, await reader.photoUrls([row.cover]));
   return {
     key: row.key,
     title: row.title,
