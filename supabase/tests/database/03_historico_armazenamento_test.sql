@@ -66,7 +66,8 @@ select is(
 );
 select is(
   (select count(*)::int from public.audit_logs
-   where table_name = 'contact_messages' and action = 'update' and changes ? 'status'),
+   where table_name = 'contact_messages' and action = 'update' and changes ? 'status'
+     and record_id = 'f0000000-0000-0000-0000-000000000001'),
   1, 'a mudança de estado da mensagem fica registada'
 );
 
