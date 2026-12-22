@@ -132,7 +132,7 @@ select is((select name from public.activities where slug = 'futebol'), 'Futebol'
 select throws_ok(
   $$insert into public.pages (key, title) values ('historia', 'História')$$,
   '42501', null, 'o editor não cria páginas institucionais');
-select is((select count(*)::int from public.contact_messages), 0,
+select is((select count(*)::int from public.contact_messages where email = 'visitante@exemplo.pt'), 0,
   'o editor não vê mensagens do formulário');
 
 -- Eliminação: só o que criou.
@@ -163,7 +163,8 @@ select lives_ok(
 delete from public.news where slug = 'rascunho';
 select is((select count(*)::int from public.news where slug = 'rascunho'), 0,
   'a direção elimina conteúdos de outras pessoas');
-select is((select count(*)::int from public.contact_messages), 1,
+-- Só a mensagem deste teste: a base local pode ter outras (testes e2e).
+select is((select count(*)::int from public.contact_messages where email = 'visitante@exemplo.pt'), 1,
   'a direção lê as mensagens do formulário');
 select lives_ok(
   $$update public.contact_messages set status = 'lido'$$,

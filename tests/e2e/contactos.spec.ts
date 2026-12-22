@@ -35,6 +35,11 @@ async function savedCount(message: string) {
   return count ?? 0;
 }
 
+// As mensagens enviadas nos testes não ficam na base de dados.
+test.afterAll(async () => {
+  await adminClient().from("contact_messages").delete().like("message", "Mensagem de teste %");
+});
+
 test.describe("Contactos", () => {
   test("mostra os contactos publicados e pré-seleciona Ser sócio", async ({ page }) => {
     await page.goto("/contactos?assunto=socio");
