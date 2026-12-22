@@ -22,7 +22,10 @@ import {
   type GalleryValues,
 } from "@/lib/admin/galleries/schema";
 import { actionGuard } from "@/lib/admin/guard";
-import { syncMediaVisibility } from "@/lib/admin/media/visibility";
+import { ingestUpload } from "@/lib/admin/media/ingest";
+import { MediaError } from "@/lib/admin/media/process";
+import type { Db } from "@/lib/admin/media/types";
+import { PRIVATE_BUCKET, syncMediaVisibility } from "@/lib/admin/media/visibility";
 import { SAVE_FAILED } from "@/lib/admin/messages";
 import { slugFromTitle, slugInUse } from "@/lib/admin/slug-db";
 import { createClient } from "@/lib/supabase/server";
@@ -155,4 +158,84 @@ export async function deleteGallery(_: DeleteState, fd: FormData): Promise<Delet
   await syncMediaVisibility(supabase, [...mediaIds, before?.cover_media_id]);
   refreshTags("galleries", ...(before ? [`gallery:${before.slug}`] : []));
   redirect("/admin/galerias?eliminada=1");
+}
+
+const uploadInput = z.object({
+  galleryId: z.uuid(),
+  uploadPath: z.string().min(1).max(200),
+  alt: z.string().trim().min(1, { error: "Escreva o texto alternativo." }).max(300, {
+    error: "O texto alternativo tem no máximo 300 caracteres.",
+  }),
+});
+
+/** Posição seguinte à maior que já existe na galeria (10 para a primeira fotografia). */
+async function nextPosition(supabase: Db, galleryId: string): Promise<number> {
+  const { data } = await supabase
+    .from("gallery_items")
+    .select("position")
+    .eq("gallery_id", galleryId)
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return (data?.position ?? 0) + 10;
+}
+
+/** Depois de cada fotografia ficar no bucket: processa-a e junta-a ao fim da galeria. */
+export async function addUploadToGallery(
+  galleryId: string,
+  uploadPath: string,
+  alt: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const guard = await actionGuard("editor");
+  if (!guard.ok) return { ok: false, error: guard.message };
+  const input = uploadInput.safeParse({ galleryId, uploadPath, alt });
+  if (!input.success) return { ok: false, error: input.error.issues[0]?.message ?? SAVE_FAILED };
+
+  const supabase = await createClient();
+  const { data: gallery } = await supabase
+    .from("galleries")
+    .select("slug, status")
+    .eq("id", input.data.galleryId)
+    .maybeSingle();
+  if (!gallery) return { ok: false, error: "Esta galeria já não existe." };
+
+  let mediaId: string;
+  try {
+    ({ id: mediaId } = await ingestUpload(supabase, {
+      uploadPath: input.data.uploadPath,
+      alt: input.data.alt,
+    }));
+  } catch (error) {
+    if (error instanceof MediaError) return { ok: false, error: error.message };
+    console.error("Galerias: falha no envio.", error);
+    return { ok: false, error: SAVE_FAILED };
+  }
+
+  const { error } = await supabase.from("gallery_items").insert({
+    gallery_id: input.data.galleryId,
+    media_id: mediaId,
+    position: await nextPosition(supabase, input.data.galleryId),
+  });
+  if (error) {
+    // Não deixa na biblioteca uma fotografia que ninguém pediu.
+    const { data: removed } = await supabase
+      .from("media")
+      .delete()
+      .eq("id", mediaId)
+      .select("storage_path, variants");
+    const row = removed?.[0];
+    if (row) {
+      const thumb = (row.variants as { thumb?: unknown } | null)?.thumb;
+      await supabase.storage
+        .from(PRIVATE_BUCKET)
+        .remove([row.storage_path, ...(typeof thumb === "string" ? [thumb] : [])]);
+    }
+    return { ok: false, error: SAVE_FAILED };
+  }
+
+  if (gallery.status === "published") {
+    await syncMediaVisibility(supabase, [mediaId]);
+    refreshTags("galleries", `gallery:${gallery.slug}`);
+  }
+  return { ok: true };
 }
