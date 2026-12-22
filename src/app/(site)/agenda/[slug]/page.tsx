@@ -14,6 +14,14 @@ import { getEvent, listPastEvents, listUpcomingEvents } from "@/lib/data/public"
 import { slugParams } from "@/lib/data/static-params";
 import { hasRichText } from "@/lib/richtext/render";
 
+/**
+ * Página com endereço próprio: o conteúdo depende do endereço (params). Sem
+ * isto, quando uma etiqueta usada por todas as páginas muda (por exemplo,
+ * "contacts" no rodapé), o Next tenta gerar de novo a casca genérica da rota
+ * e falha. Ver docs/08-fase-5-parte-4-paginas-contactos-mensagens-historico.md.
+ */
+export const instant = false;
+
 export async function generateStaticParams() {
   const [upcoming, past] = await Promise.all([listUpcomingEvents(), listPastEvents()]);
   return slugParams([...upcoming, ...past].map((event) => event.slug));

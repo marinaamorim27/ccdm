@@ -176,6 +176,37 @@ test.describe("contactos", () => {
   });
 });
 
+test("gravar um contacto não parte as páginas públicas com endereço próprio", async ({
+  browser,
+  baseURL,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Escreve dados: só no projeto desktop.");
+  // O rodapé de todas as páginas mostra os contactos: gravar um contacto obriga
+  // o site a gerar de novo cada página, incluindo as de atividades, eventos,
+  // notícias e álbuns.
+  const { context, page } = await staffPage(browser, baseURL!, direcao!);
+  await page.goto("/admin/contactos");
+  const form = newContactForm(page);
+  await form.getByLabel("Tipo").selectOption("address");
+  await form.getByLabel("Nome", { exact: true }).fill(unique("Rodapé"));
+  await form.getByLabel("Valor", { exact: true }).fill("Rua do rodapé");
+  await form.getByRole("button", { name: "Acrescentar" }).click();
+  await expect(page.getByRole("status")).toHaveText("Contacto acrescentado.");
+
+  const site = await context.newPage();
+  for (const path of [
+    "/atividades/futebol-senior",
+    "/agenda/jogo-exemplo",
+    "/noticias/noticia-longa-exemplo",
+    "/galeria/treinos-exemplo",
+  ]) {
+    const response = await site.goto(path);
+    expect(response?.status(), path).toBe(200);
+    await expect(site.getByRole("heading", { level: 1 })).toBeVisible();
+  }
+  await context.close();
+});
+
 test("os contactos cabem num ecrã de 360 px", async ({ browser, baseURL }) => {
   const { context, page } = await staffPage(browser, baseURL!, direcao!, {
     viewport: { width: 360, height: 780 },

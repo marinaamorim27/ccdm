@@ -18,6 +18,14 @@ import { slugParams } from "@/lib/data/static-params";
 import { hasRichText } from "@/lib/richtext/render";
 import { CATEGORY_LABEL, PENDING_TEXT } from "@/lib/site";
 
+/**
+ * Página com endereço próprio: o conteúdo depende do endereço (params). Sem
+ * isto, quando uma etiqueta usada por todas as páginas muda (por exemplo,
+ * "contacts" no rodapé), o Next tenta gerar de novo a casca genérica da rota
+ * e falha. Ver docs/08-fase-5-parte-4-paginas-contactos-mensagens-historico.md.
+ */
+export const instant = false;
+
 export async function generateStaticParams() {
   return slugParams((await listActivities()).map((activity) => activity.slug));
 }

@@ -6,6 +6,14 @@ import { getNews, listNews } from "@/lib/data/public";
 import { slugParams } from "@/lib/data/static-params";
 import { formatNewsDate } from "@/lib/format/dates";
 
+/**
+ * Página com endereço próprio: o conteúdo depende do endereço (params). Sem
+ * isto, quando uma etiqueta usada por todas as páginas muda (por exemplo,
+ * "contacts" no rodapé), o Next tenta gerar de novo a casca genérica da rota
+ * e falha. Ver docs/08-fase-5-parte-4-paginas-contactos-mensagens-historico.md.
+ */
+export const instant = false;
+
 export async function generateStaticParams() {
   return slugParams((await listNews(1, 50)).items.map((news) => news.slug));
 }
