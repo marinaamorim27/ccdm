@@ -30,6 +30,8 @@ const ADMIN_PATH: Partial<Record<Table, string>> = {
   events: "/admin/eventos",
   activities: "/admin/atividades",
   people: "/admin/pessoas",
+  galleries: "/admin/galerias",
+  gallery_items: "/admin/galerias",
 };
 
 export type MediaUse = {

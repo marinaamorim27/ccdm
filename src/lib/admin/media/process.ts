@@ -1,6 +1,8 @@
 import sharp from "sharp";
 
-export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+import { MAX_UPLOAD_BYTES } from "@/lib/admin/media/file-check";
+
+export { MAX_UPLOAD_BYTES };
 export const MAX_EDGE = 2000;
 
 /** Erro com uma mensagem pronta a mostrar a quem está a carregar a fotografia. */

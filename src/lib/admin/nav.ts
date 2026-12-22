@@ -8,6 +8,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: "/admin/noticias", label: "Notícias", minRole: "editor" },
   { href: "/admin/eventos", label: "Eventos", minRole: "editor" },
   { href: "/admin/fotografias", label: "Fotografias", minRole: "editor" },
+  { href: "/admin/galerias", label: "Galerias", minRole: "editor" },
   { href: "/admin/atividades", label: "Atividades", minRole: "editor" },
   { href: "/admin/resultados", label: "Resultados", minRole: "editor" },
   { href: "/admin/locais", label: "Locais", minRole: "editor" },

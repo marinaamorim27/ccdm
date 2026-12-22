@@ -8,6 +8,7 @@ describe("navFor", () => {
       "/admin/noticias",
       "/admin/eventos",
       "/admin/fotografias",
+      "/admin/galerias",
       "/admin/atividades",
       "/admin/resultados",
       "/admin/locais",
