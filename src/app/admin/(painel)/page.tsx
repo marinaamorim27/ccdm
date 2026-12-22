@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { recentContent, type RecentItem } from "@/lib/admin/dashboard";
 import { countNewMessages } from "@/lib/admin/messages/queries";
+import { TEAM_MESSAGES } from "@/lib/admin/team/rules";
 import { hasMinRole, ROLE_LABEL } from "@/lib/auth/roles";
 import { requireStaff } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -45,6 +46,13 @@ async function Content({ searchParams }: { searchParams: PageProps<"/admin">["se
       <p className="mt-2 text-muted">
         Sessão iniciada como {session.email} ({ROLE_LABEL[session.role]}).
       </p>
+      {session.fullName ? null : (
+        <p className="mt-4 border-l-4 border-ink bg-white px-4 py-3">
+          <Link href="/admin/conta" className="font-semibold underline underline-offset-4">
+            {TEAM_MESSAGES.missingName}
+          </Link>
+        </p>
+      )}
       {newMessages > 0 ? (
         <p className="mt-4 border-l-4 border-ink bg-white px-4 py-3">
           <Link

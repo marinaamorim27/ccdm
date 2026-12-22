@@ -13,6 +13,8 @@ export type StaffSession = {
   fullName: string;
   role: Role;
   aal: "aal1" | "aal2";
+  /** Tem a verificação em dois passos ativa (um fator TOTP confirmado). */
+  hasVerifiedFactor: boolean;
 };
 
 type SessionState = {
@@ -71,6 +73,7 @@ const loadSession = cache(
               fullName: profile.full_name,
               role,
               aal,
+              hasVerifiedFactor,
             }
           : null,
       input: {
