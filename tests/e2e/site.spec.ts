@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectNotFound } from "./support/not-found";
 
 /**
  * Site público. Depende dos dados de exemplo de supabase/seed.sql (só no
@@ -52,8 +53,7 @@ test.describe("Página inicial", () => {
   });
 
   test("as propostas visuais já não existem", async ({ page }) => {
-    const response = await page.goto("/propostas");
-    expect(response?.status()).toBe(404);
+    await expectNotFound(page, "/propostas");
   });
 });
 

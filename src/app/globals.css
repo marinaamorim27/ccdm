@@ -43,3 +43,55 @@ html {
     scroll-behavior: auto !important;
   }
 }
+
+/* Texto formatado escrito no painel (src/lib/richtext/render.tsx). */
+.texto {
+  max-width: 68ch;
+  font-size: 1.125rem;
+  line-height: 1.7;
+}
+.texto > * + * {
+  margin-top: 1em;
+}
+.texto h2,
+.texto h3,
+.texto h4 {
+  margin-top: 1.6em;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.texto h2 {
+  font-size: 1.6rem;
+}
+.texto h3 {
+  font-size: 1.3rem;
+}
+.texto h4 {
+  font-size: 1.125rem;
+}
+.texto ul,
+.texto ol {
+  padding-left: 1.4em;
+}
+.texto ul {
+  list-style: square;
+}
+.texto ol {
+  list-style: decimal;
+}
+.texto li + li {
+  margin-top: 0.35em;
+}
+.texto li::marker {
+  color: var(--color-accent-ink);
+}
+.texto blockquote {
+  border-left: 4px solid var(--color-accent);
+  padding-left: 1em;
+  font-style: italic;
+}
+.texto a {
+  color: var(--color-accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

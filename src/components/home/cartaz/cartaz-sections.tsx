@@ -1,9 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ActivityStatus } from "@/components/site/activity-status";
+import { ActivityList } from "@/components/site/activity-list";
+import { EventList } from "@/components/site/event-list";
 import type { HomeContent } from "@/lib/data/types";
-import { CATEGORY_LABEL, MEMBERSHIP, PENDING_TEXT } from "@/lib/site";
-import { formatEventDate, formatNewsDate } from "@/lib/format/dates";
+import { MEMBERSHIP, PENDING_TEXT } from "@/lib/site";
+import { formatNewsDate } from "@/lib/format/dates";
 
 const container = "mx-auto max-w-6xl px-5 md:px-8";
 const sectionTitle =
@@ -19,42 +20,7 @@ export function CartazActivities({ activities }: Pick<HomeContent, "activities">
         {activities.length === 0 ? (
           <p className="mt-8 text-lg text-on-night-muted">Sem atividades publicadas.</p>
         ) : (
-          <ul className="mt-10 border-b border-on-night-muted/40">
-            {activities.map((activity) => (
-              <li
-                key={activity.slug}
-                className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 border-t border-on-night-muted/40 py-5 md:grid-cols-[minmax(0,1fr)_14rem_6rem]"
-              >
-                <div>
-                  <h3 className="font-cartaz text-3xl leading-tight font-bold uppercase md:text-4xl">
-                    <Link href={`/atividades/${activity.slug}`} className="hover:text-accent">
-                      {activity.name}
-                    </Link>
-                  </h3>
-                  {activity.summary ? (
-                    <p className="mt-1 max-w-prose text-on-night-muted">{activity.summary}</p>
-                  ) : null}
-                </div>
-                <div className="col-start-1 flex flex-wrap items-center gap-x-4 gap-y-1 md:col-start-2 md:row-start-1 md:flex-col md:items-start">
-                  <span className="text-sm text-on-night-muted">
-                    {CATEGORY_LABEL[activity.category]}
-                  </span>
-                  <ActivityStatus status={activity.operatingStatus} tone="night" />
-                </div>
-                {activity.photo ? (
-                  <div className="relative col-start-2 row-span-2 row-start-1 size-20 md:col-start-3 md:size-24">
-                    <Image
-                      src={activity.photo.src}
-                      alt={activity.photo.alt}
-                      fill
-                      sizes="96px"
-                      className="object-cover grayscale"
-                    />
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <ActivityList activities={activities} tone="night" className="mt-10" />
         )}
       </div>
     </section>
@@ -71,38 +37,7 @@ export function CartazAgenda({ events }: Pick<HomeContent, "events">) {
         {events.length === 0 ? (
           <p className="mt-8 text-lg text-muted">Sem eventos agendados.</p>
         ) : (
-          <ol className="mt-10">
-            {events.map((event) => {
-              const date = formatEventDate(event.startsAt);
-              const time = event.allDay ? null : date.time;
-              return (
-                <li
-                  key={event.slug}
-                  className="grid grid-cols-[5rem_1fr] gap-x-5 border-t-2 border-ink py-5 md:grid-cols-[7rem_1fr_16rem]"
-                >
-                  <time dateTime={date.dateTime} className="leading-none">
-                    <span className="block font-cartaz text-4xl font-bold">{date.day}</span>
-                    <span className="mt-1 block text-lg">{date.month}</span>
-                  </time>
-                  <div>
-                    <h3 className="text-xl font-semibold text-balance md:text-2xl">
-                      <Link href={`/agenda/${event.slug}`} className="hover:text-accent-ink">
-                        {event.title}
-                      </Link>
-                    </h3>
-                    {event.activityName ? (
-                      <p className="mt-1 text-muted">{event.activityName}</p>
-                    ) : null}
-                  </div>
-                  <p className="col-start-2 mt-2 text-muted md:col-start-3 md:mt-0">
-                    <span className="capitalize">{date.weekday}</span>
-                    {time ? `, ${time}` : ""}
-                    {event.place ? <span className="block">{event.place}</span> : null}
-                  </p>
-                </li>
-              );
-            })}
-          </ol>
+          <EventList events={events} className="mt-10" />
         )}
       </div>
     </section>
