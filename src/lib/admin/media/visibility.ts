@@ -28,6 +28,8 @@ export const MEDIA_REFERENCES: { table: Table; column: string; label: string }[]
 const ADMIN_PATH: Partial<Record<Table, string>> = {
   news: "/admin/noticias",
   events: "/admin/eventos",
+  activities: "/admin/atividades",
+  people: "/admin/pessoas",
 };
 
 export type MediaUse = {

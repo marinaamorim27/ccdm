@@ -2,7 +2,7 @@ import "server-only";
 import type { Db } from "@/lib/admin/media/types";
 import { slugify, uniqueSlug } from "@/lib/admin/slug";
 
-type SluggedTable = "news" | "events";
+type SluggedTable = "news" | "events" | "activities";
 
 async function takenSlugs(
   supabase: Db,
