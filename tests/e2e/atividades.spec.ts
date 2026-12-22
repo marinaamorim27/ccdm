@@ -7,7 +7,9 @@ test.describe("Atividades", () => {
     await page.goto("/atividades");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Atividades");
     const items = page.getByRole("main").getByRole("listitem");
-    await expect(items).toHaveCount(4);
+    // Outros testes podem publicar atividades ao mesmo tempo: confirma as do seed, não o total.
+    for (const name of ["Futebol sénior", "Ténis de mesa", "Teatro", "Atletismo"])
+      await expect(items.filter({ has: page.getByRole("heading", { name }) })).toHaveCount(1);
     await expect(page.getByText("Futsal")).toHaveCount(0);
     const atletismo = items.filter({ has: page.getByRole("heading", { name: "Atletismo" }) });
     await expect(atletismo).toContainText("Planeada");
