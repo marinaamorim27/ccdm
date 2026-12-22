@@ -325,6 +325,9 @@ const itemSchema = z.object({
   ),
 });
 
+/** Código do Postgres quando a fotografia já não está na galeria. */
+const NOT_FOUND = "P0002";
+
 /** Legenda nesta galeria e texto alternativo da fotografia (em todo o site). */
 export async function saveGalleryItem(
   _: GalleryItemState,
@@ -348,20 +351,15 @@ export async function saveGalleryItem(
   const supabase = await createClient();
   const gallery = await readGallery(supabase, galleryId);
   if (!gallery) return fail("Esta galeria já não existe.");
-  const item = await supabase
-    .from("gallery_items")
-    .update({ caption: parsed.data.caption })
-    .eq("gallery_id", galleryId)
-    .eq("media_id", mediaId)
-    .select("media_id");
-  if (item.error) return fail(SAVE_FAILED);
-  if (!item.data?.length) return fail("Esta fotografia já não está na galeria.");
-  const media = await supabase
-    .from("media")
-    .update({ alt_text: parsed.data.alt })
-    .eq("id", mediaId)
-    .select("id");
-  if (media.error || !media.data?.length) return fail(SAVE_FAILED);
+  // Legenda e texto alternativo numa só transação: ou ficam os dois, ou nenhum.
+  const { error } = await supabase.rpc("save_gallery_item", {
+    p_gallery_id: galleryId,
+    p_media_id: mediaId,
+    p_caption: parsed.data.caption ?? "",
+    p_alt_text: parsed.data.alt,
+  });
+  if (error?.code === NOT_FOUND) return fail("Esta fotografia já não está na galeria.");
+  if (error) return fail(SAVE_FAILED);
 
   // O texto alternativo aparece em todo o site, não só nesta galeria.
   refreshTags(...MEDIA_DEPENDENT_TAGS, `gallery:${gallery.slug}`);
@@ -391,20 +389,16 @@ export async function removeGalleryItem(_: DeleteState, fd: FormData): Promise<D
   if (gallery.status === "published" && ids.length <= 1)
     return { status: "error", message: LAST_PHOTO_PUBLISHED };
 
-  if (gallery.cover_media_id === mediaId) {
-    const { error } = await supabase
-      .from("galleries")
-      .update({ cover_media_id: null })
-      .eq("id", galleryId);
-    if (error) return { status: "error", message: SAVE_FAILED };
+  // Capa e linha da galeria numa só transação: nunca fica uma capa sem fotografia.
+  const { error } = await supabase.rpc("remove_gallery_item", {
+    p_gallery_id: galleryId,
+    p_media_id: mediaId,
+  });
+  if (error?.code === NOT_FOUND) {
+    refresh();
+    return { status: "idle" };
   }
-  const { data, error } = await supabase
-    .from("gallery_items")
-    .delete()
-    .eq("gallery_id", galleryId)
-    .eq("media_id", mediaId)
-    .select("media_id");
-  if (error || !data?.length) return { status: "error", message: SAVE_FAILED };
+  if (error) return { status: "error", message: SAVE_FAILED };
 
   await afterItemsChange(supabase, gallery, [mediaId]);
   return { status: "idle" };

@@ -364,6 +364,20 @@ test.describe("galerias", () => {
     await context.close();
   });
 
+  test("eliminar uma galeria sem fotografias diz que não tem fotografias", async ({
+    browser,
+    baseURL,
+  }) => {
+    const { id } = await seedGallery(unique("Vazia"), editor!.id);
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    await page.goto(`/admin/galerias/${id}`);
+    await page.getByRole("button", { name: "Eliminar" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Esta galeria não tem fotografias.")).toBeVisible();
+    await expect(dialog.getByText(/continuam na biblioteca/)).toHaveCount(0);
+    await context.close();
+  });
+
   test("o editor não elimina a galeria de outra pessoa (envio forçado)", async ({
     browser,
     baseURL,

@@ -693,7 +693,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "remove_gallery_item":
+{ Args: { "p_gallery_id": string,"p_media_id": string }; Returns: undefined
+                           },
+"save_gallery_item":
+{ Args: { "p_alt_text": string,"p_caption": string,"p_gallery_id": string,"p_media_id": string }; Returns: undefined
+                           }
           }
           Enums: {
             "activity_category": "desporto"|"cultura"|"outro","audit_action": "insert"|"update"|"delete"|"publish"|"unpublish"|"role_change","contact_kind": "email"|"phone"|"address"|"social"|"hours"|"other","content_status": "draft"|"published"|"archived","match_venue": "casa"|"fora"|"neutro","message_status": "novo"|"lido"|"respondido"|"arquivado","message_subject": "geral"|"socio"|"parceria"|"atividade","operating_status": "ativa"|"planeada"|"suspensa"|"inativa"

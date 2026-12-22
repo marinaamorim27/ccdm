@@ -133,9 +133,11 @@ async function Editor({
               action={deleteGallery}
               details={
                 <p>
-                  {count === 1
-                    ? "A fotografia continua na biblioteca."
-                    : `As ${count} fotografias continuam na biblioteca.`}
+                  {count === 0
+                    ? "Esta galeria não tem fotografias."
+                    : count === 1
+                      ? "A fotografia continua na biblioteca."
+                      : `As ${count} fotografias continuam na biblioteca.`}
                 </p>
               }
             />
