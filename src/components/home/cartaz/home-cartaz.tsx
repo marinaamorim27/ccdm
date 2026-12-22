@@ -11,19 +11,10 @@ import {
 } from "./cartaz-sections";
 
 /** Proposta A: a página inicial como um cartaz de jogo, a vermelho e preto. */
-export function HomeCartaz({
-  content,
-  homeHref,
-  headerTone = "night",
-}: {
-  content: HomeContent;
-  homeHref?: string;
-  /** "paper": cabeçalho claro, para o emblema aparecer nas cores originais. */
-  headerTone?: "night" | "paper";
-}) {
+export function HomeCartaz({ content, homeHref }: { content: HomeContent; homeHref?: string }) {
   return (
     <div className="font-cartaz-texto">
-      <SiteHeader tone={headerTone} homeHref={homeHref} />
+      <SiteHeader tone="night" homeHref={homeHref} />
       <main id="conteudo">
         <CartazHero featured={content.featured} />
         <CartazActivities activities={content.activities} />

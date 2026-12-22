@@ -58,9 +58,19 @@ export function CartazAgenda({ events }: Pick<HomeContent, "events">) {
   return (
     <section aria-labelledby="agenda" className="bg-on-night py-16 text-ink md:py-24">
       <div className={container}>
-        <h2 id="agenda" className={sectionTitle}>
-          Agenda
-        </h2>
+        <div className="flex items-end justify-between gap-6">
+          <h2 id="agenda" className={sectionTitle}>
+            Agenda
+          </h2>
+          {/* O emblema nas cores originais, numa secção clara. */}
+          <Image
+            src="/marca/ccdm-simbolo-transparente.webp"
+            alt="Emblema do Centro Cultural e Desportivo de Macieira"
+            width={351}
+            height={400}
+            className="h-24 w-auto md:h-36"
+          />
+        </div>
         {events.length === 0 ? (
           <p className="mt-8 text-lg text-muted">Sem eventos agendados.</p>
         ) : (
