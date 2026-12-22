@@ -9,7 +9,7 @@ export function buildRobots(siteEnv: string | undefined, siteUrl: string): Metad
     return { rules: { userAgent: "*", disallow: "/" } };
   }
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/auth", "/api"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/auth", "/api", "/propostas"] },
     sitemap: new URL("/sitemap.xml", siteUrl).toString(),
   };
 }

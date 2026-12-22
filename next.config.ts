@@ -32,6 +32,15 @@ const nextConfig: NextConfig = {
         source: "/admin",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
+      // Propostas visuais com conteúdos de exemplo (Fase 3): nunca indexar.
+      {
+        source: "/propostas/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        source: "/propostas",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
     ];
   },
   async redirects() {

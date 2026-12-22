@@ -14,7 +14,10 @@ describe("buildRobots", () => {
 
   it("em produção permite o site e esconde a administração", () => {
     const robots = buildRobots("production", "https://ccdm.pt");
-    expect(robots.rules).toMatchObject({ allow: "/", disallow: ["/admin", "/auth", "/api"] });
+    expect(robots.rules).toMatchObject({
+      allow: "/",
+      disallow: ["/admin", "/auth", "/api", "/propostas"],
+    });
     expect(robots.sitemap).toBe("https://ccdm.pt/sitemap.xml");
   });
 });
