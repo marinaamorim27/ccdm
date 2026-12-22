@@ -12,6 +12,7 @@ describe("navFor", () => {
       "/admin/atividades",
       "/admin/resultados",
       "/admin/locais",
+      "/admin/conta",
     ]);
   });
   it("o editor não vê Pessoas nem Direção", () => {
@@ -41,6 +42,15 @@ describe("navFor", () => {
     const editor = navFor("editor").map((item) => item.href);
     for (const role of ["direcao", "admin"] as const) {
       expect(navFor(role).map((item) => item.href)).toEqual(expect.arrayContaining(editor));
+    }
+  });
+  it("só o administrador vê Equipa; todos veem A minha conta no fim", () => {
+    const admin = navFor("admin").map((item) => item.label);
+    expect(admin.slice(-2)).toEqual(["Equipa", "A minha conta"]);
+    for (const role of ["editor", "direcao"] as const) {
+      const labels = navFor(role).map((item) => item.label);
+      expect(labels).not.toContain("Equipa");
+      expect(labels.at(-1)).toBe("A minha conta");
     }
   });
 });

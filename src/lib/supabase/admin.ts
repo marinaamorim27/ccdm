@@ -9,7 +9,9 @@ import { serverEnv } from "@/lib/env.server";
  *
  * Uso restrito a operações que não podem ser feitas com a sessão do
  * utilizador e que já foram autorizadas no servidor:
- *   - convidar utilizadores (só administradores);
+ *   - convites e gestão de contas por administradores (listar a equipa,
+ *     convidar, reenviar e cancelar convites, bloquear o acesso de contas
+ *     desativadas), só através de src/lib/admin/team/auth-admin.ts;
  *   - gravar mensagens do formulário público depois da verificação anti-spam.
  *
  * Nunca usar para ler conteúdos do site público.

@@ -23,7 +23,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
   componentes: vêm da base de dados. Informação não confirmada fica como pendente.
 - Autorização em três camadas: proxy (otimista) → verificação no servidor em cada página e Server
   Action → RLS no Postgres. Nunca confiar apenas em esconder elementos da interface.
-- `src/lib/supabase/admin.ts` ignora o RLS: só para convites e para o formulário público.
+- `src/lib/supabase/admin.ts` ignora o RLS: só para convites e gestão de contas por administradores
+  (através de `src/lib/admin/team/auth-admin.ts`) e para o formulário público.
 - Chaves secretas apenas em variáveis de ambiente do servidor; nada de segredos no repositório.
 - O Supabase local usa as portas 643xx (a 54322 está ocupada neste ambiente de desenvolvimento).
 - Antes de concluir: `npm run check`, `npm run build` e `npm run test:e2e`.
