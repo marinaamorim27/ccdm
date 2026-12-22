@@ -2,6 +2,12 @@ begin;
 select no_plan();
 \ir _setup.sql.inc
 
+-- Começa sem os dados de exemplo de supabase/seed.sql: estes testes contam
+-- linhas. A transação é desfeita no fim, por isso o seed volta a aparecer.
+truncate public.media, public.locations, public.people, public.activities, public.programs,
+  public.news, public.events, public.galleries, public.pages, public.contact_information
+  cascade;
+
 -- Dados de teste (criados com privilégios, como uma migração)
 insert into public.news (id, slug, title, status, published_at) values
   ('a0000000-0000-0000-0000-000000000001', 'publicada', 'Notícia publicada', 'published', now() - interval '1 day'),

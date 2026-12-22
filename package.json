@@ -22,7 +22,8 @@
     "check": "npm run lint && npm run typecheck && npm run test",
     "env:local": "node scripts/write-local-env.mjs",
     "test:integration": "vitest run --config vitest.integration.config.mts",
-    "propostas:fotos": "node scripts/preparar-fotos-propostas.mjs"
+    "propostas:fotos": "node scripts/preparar-fotos-propostas.mjs",
+    "local:fotos": "node scripts/fotos-locais.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

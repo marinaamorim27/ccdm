@@ -1,0 +1,603 @@
+import { cacheLife, cacheTag } from "next/cache";
+import { createPublicClient } from "@/lib/supabase/public";
+import { publicMediaUrl, PUBLIC_BUCKET } from "@/lib/media";
+import { formatTime, lisbonDayStart, weekdayLabel } from "@/lib/format/dates";
+import type {
+  ActivityDetail,
+  ActivitySummary,
+  BoardMember,
+  ContactItem,
+  EventDetail,
+  EventSummary,
+  GalleryDetail,
+  GallerySummary,
+  HomeContent,
+  NewsDetail,
+  NewsSummary,
+  PageDetail,
+  Photo,
+  Place,
+} from "@/lib/data/types";
+import { SITE_NAME } from "@/lib/site";
+
+/**
+ * Leituras públicas do site. Usam o cliente sem sessão (o RLS só deixa ver o
+ * que está publicado) e filtram de novo aqui, para que uma política mal
+ * configurada não exponha rascunhos. Ficam em cache alguns minutos; as tags
+ * permitem à Fase 6 atualizar o site no momento em que a direção publica.
+ */
+
+export const NEWS_PER_PAGE = 12;
+
+type MediaRow = {
+  storage_path: string;
+  bucket: string;
+  alt_text: string;
+  width: number | null;
+  height: number | null;
+  credit: string | null;
+  is_public: boolean;
+} | null;
+
+const MEDIA = "storage_path, bucket, alt_text, width, height, credit, is_public";
+
+function toPhoto(row: MediaRow): Photo | undefined {
+  if (!row || !row.is_public || row.bucket !== PUBLIC_BUCKET) return undefined;
+  if (!row.width || !row.height || !row.alt_text.trim()) return undefined;
+  return {
+    src: publicMediaUrl(row.storage_path),
+    alt: row.alt_text,
+    width: row.width,
+    height: row.height,
+    ...(row.credit ? { credit: row.credit } : {}),
+  };
+}
+
+type LocationRow = { name: string; address: string | null; maps_url: string | null } | null;
+
+function toPlace(row: LocationRow): Place | null {
+  return row ? { name: row.name, address: row.address, mapsUrl: row.maps_url } : null;
+}
+
+function fail(what: string, error: { message: string }): never {
+  throw new Error(`Não foi possível carregar ${what}: ${error.message}`);
+}
+
+function nowIso() {
+  return new Date().toISOString();
+}
+
+// ---------------------------------------------------------------------------
+// Atividades
+// ---------------------------------------------------------------------------
+
+const ACTIVITY_SUMMARY = `slug, name, category, operating_status, summary,
+  cover:media!activities_cover_media_id_fkey(${MEDIA})`;
+
+type ActivityRow = {
+  slug: string;
+  name: string;
+  category: ActivitySummary["category"];
+  operating_status: ActivitySummary["operatingStatus"];
+  summary: string | null;
+  cover: MediaRow;
+};
+
+function toActivity(row: ActivityRow): ActivitySummary {
+  const photo = toPhoto(row.cover);
+  return {
+    slug: row.slug,
+    name: row.name,
+    category: row.category,
+    operatingStatus: row.operating_status,
+    summary: row.summary,
+    ...(photo ? { photo } : {}),
+  };
+}
+
+export async function listActivities(): Promise<ActivitySummary[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("activities");
+  const { data, error } = await createPublicClient()
+    .from("activities")
+    .select(ACTIVITY_SUMMARY)
+    .eq("status", "published")
+    .lte("published_at", nowIso())
+    .order("sort_order")
+    .order("name");
+  if (error) fail("as atividades", error);
+  return (data as unknown as ActivityRow[]).map(toActivity);
+}
+
+export async function getActivity(slug: string): Promise<ActivityDetail | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("activities", `activity:${slug}`, "events", "news");
+  const db = createPublicClient();
+  const { data, error } = await db
+    .from("activities")
+    .select(
+      `id, ${ACTIVITY_SUMMARY}, body, seo_title, seo_description,
+       location:locations!activities_location_id_fkey(name, address, maps_url)`,
+    )
+    .eq("slug", slug)
+    .eq("status", "published")
+    .lte("published_at", nowIso())
+    .maybeSingle();
+  if (error) fail("a atividade", error);
+  if (!data) return null;
+  const row = data as unknown as ActivityRow & {
+    id: string;
+    body: unknown;
+    seo_title: string | null;
+    seo_description: string | null;
+    location: LocationRow;
+  };
+
+  const [schedules, teams, staff, events, news] = await Promise.all([
+    db
+      .from("schedules")
+      .select(
+        `weekday, start_time, end_time, notes, valid_until,
+         team:teams!schedules_team_id_fkey(name),
+         location:locations!schedules_location_id_fkey(name)`,
+      )
+      .eq("activity_id", row.id)
+      .eq("status", "published")
+      .lte("published_at", nowIso())
+      .order("weekday")
+      .order("start_time"),
+    db
+      .from("teams")
+      .select("name, age_group, season, competition")
+      .eq("activity_id", row.id)
+      .eq("is_active", true)
+      .order("sort_order")
+      .order("name"),
+    db
+      .from("activity_staff")
+      .select("role_label, person:people!activity_staff_person_id_fkey(name, is_public)")
+      .eq("activity_id", row.id)
+      .order("sort_order"),
+    queryEvents({ activityId: row.id, upcoming: true, limit: 3 }),
+    db
+      .from("news")
+      .select(NEWS_SUMMARY)
+      .eq("activity_id", row.id)
+      .eq("status", "published")
+      .lte("published_at", nowIso())
+      .order("published_at", { ascending: false })
+      .limit(3),
+  ]);
+  if (schedules.error) fail("os horários", schedules.error);
+  if (teams.error) fail("as equipas", teams.error);
+  if (staff.error) fail("os responsáveis", staff.error);
+  if (news.error) fail("as notícias", news.error);
+
+  const today = new Date().toISOString().slice(0, 10);
+  type ScheduleRow = {
+    weekday: number;
+    start_time: string;
+    end_time: string;
+    notes: string | null;
+    team: { name: string } | null;
+    location: { name: string } | null;
+  };
+  type StaffRow = { role_label: string; person: { name: string; is_public: boolean } | null };
+
+  return {
+    ...toActivity(row),
+    body: row.body,
+    location: toPlace(row.location),
+    schedules: (
+      schedules.data as unknown as (ScheduleRow & {
+        valid_from?: string | null;
+        valid_until?: string | null;
+      })[]
+    )
+      .filter((s) => !s.valid_until || s.valid_until >= today)
+      .map((s) => ({
+        weekday: weekdayLabel(s.weekday),
+        start: formatTime(s.start_time),
+        end: formatTime(s.end_time),
+        team: s.team?.name ?? null,
+        place: s.location?.name ?? null,
+        notes: s.notes,
+      })),
+    teams: teams.data.map((t) => ({
+      name: t.name,
+      ageGroup: t.age_group,
+      season: t.season,
+      competition: t.competition,
+    })),
+    staff: (staff.data as unknown as StaffRow[])
+      .filter((s) => s.person?.is_public)
+      .map((s) => ({ name: s.person!.name, role: s.role_label })),
+    upcomingEvents: events,
+    latestNews: (news.data as unknown as NewsRow[]).map(toNews),
+    seo: { title: row.seo_title, description: row.seo_description },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Eventos
+// ---------------------------------------------------------------------------
+
+const EVENT_SUMMARY = `slug, title, excerpt, starts_at, all_day, location_note,
+  location:locations!events_location_id_fkey(name, address, maps_url),
+  activity:activities!events_activity_id_fkey(slug, name),
+  cover:media!events_cover_media_id_fkey(${MEDIA})`;
+
+type EventRow = {
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  starts_at: string;
+  all_day: boolean;
+  location_note: string | null;
+  location: LocationRow;
+  activity: { slug: string; name: string } | null;
+  cover: MediaRow;
+};
+
+function toEvent(row: EventRow): EventSummary {
+  const photo = toPhoto(row.cover);
+  return {
+    slug: row.slug,
+    title: row.title,
+    excerpt: row.excerpt,
+    startsAt: row.starts_at,
+    allDay: row.all_day,
+    place: row.location?.name ?? row.location_note ?? null,
+    activityName: row.activity?.name ?? null,
+    ...(photo ? { photo } : {}),
+  };
+}
+
+/**
+ * Um evento é "próximo" desde o início do seu dia (hora de Lisboa) até
+ * terminar: os eventos de hoje continuam na agenda durante todo o dia.
+ */
+async function queryEvents(options: {
+  upcoming: boolean;
+  limit?: number;
+  activityId?: string;
+}): Promise<EventSummary[]> {
+  const now = new Date();
+  const dayStart = lisbonDayStart(now).toISOString();
+  let query = createPublicClient()
+    .from("events")
+    .select(EVENT_SUMMARY)
+    .eq("status", "published")
+    .lte("published_at", now.toISOString());
+  if (options.activityId) query = query.eq("activity_id", options.activityId);
+  query = options.upcoming
+    ? query.or(`starts_at.gte.${dayStart},ends_at.gte.${now.toISOString()}`)
+    : query.lt("starts_at", dayStart).or(`ends_at.is.null,ends_at.lt.${now.toISOString()}`);
+  query = query.order("starts_at", { ascending: options.upcoming });
+  if (options.limit) query = query.limit(options.limit);
+  const { data, error } = await query;
+  if (error) fail("a agenda", error);
+  return (data as unknown as EventRow[]).map(toEvent);
+}
+
+export async function listUpcomingEvents(limit?: number): Promise<EventSummary[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("events");
+  return queryEvents({ upcoming: true, limit });
+}
+
+export async function listPastEvents(limit = 24): Promise<EventSummary[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("events");
+  return queryEvents({ upcoming: false, limit });
+}
+
+export async function getEvent(slug: string): Promise<EventDetail | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("events", `event:${slug}`);
+  const { data, error } = await createPublicClient()
+    .from("events")
+    .select(`${EVENT_SUMMARY}, body, ends_at, seo_title, seo_description`)
+    .eq("slug", slug)
+    .eq("status", "published")
+    .lte("published_at", nowIso())
+    .maybeSingle();
+  if (error) fail("o evento", error);
+  if (!data) return null;
+  const row = data as unknown as EventRow & {
+    body: unknown;
+    ends_at: string | null;
+    seo_title: string | null;
+    seo_description: string | null;
+  };
+  return {
+    ...toEvent(row),
+    body: row.body,
+    endsAt: row.ends_at,
+    location: toPlace(row.location),
+    activitySlug: row.activity?.slug ?? null,
+    seo: { title: row.seo_title, description: row.seo_description },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Notícias
+// ---------------------------------------------------------------------------
+
+const NEWS_SUMMARY = `slug, title, excerpt, published_at,
+  activity:activities!news_activity_id_fkey(slug, name),
+  cover:media!news_cover_media_id_fkey(${MEDIA})`;
+
+type NewsRow = {
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  published_at: string;
+  activity: { slug: string; name: string } | null;
+  cover: MediaRow;
+};
+
+function toNews(row: NewsRow): NewsSummary {
+  const photo = toPhoto(row.cover);
+  return {
+    slug: row.slug,
+    title: row.title,
+    excerpt: row.excerpt,
+    publishedAt: row.published_at,
+    activityName: row.activity?.name ?? null,
+    ...(photo ? { photo } : {}),
+  };
+}
+
+export async function listNews(
+  page: number,
+  perPage = NEWS_PER_PAGE,
+): Promise<{ items: NewsSummary[]; total: number }> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("news");
+  const safePage = Number.isInteger(page) && page >= 1 ? page : 1;
+  const from = (safePage - 1) * perPage;
+  const { data, error, count } = await createPublicClient()
+    .from("news")
+    .select(NEWS_SUMMARY, { count: "exact" })
+    .eq("status", "published")
+    .lte("published_at", nowIso())
+    .order("published_at", { ascending: false })
+    .range(from, from + perPage - 1);
+  // Uma página para lá do fim responde com erro de intervalo: é uma lista vazia.
+  if (error && error.code !== "PGRST103") fail("as notícias", error);
+  return {
+    items: error ? [] : (data as unknown as NewsRow[]).map(toNews),
+    total: count ?? (error ? await countNews() : 0),
+  };
+}
+
+async function countNews(): Promise<number> {
+  const { count, error } = await createPublicClient()
+    .from("news")
+    .select("slug", { count: "exact", head: true })
+    .eq("status", "published")
+    .lte("published_at", nowIso());
+  if (error) fail("as notícias", error);
+  return count ?? 0;
+}
+
+export async function getNews(slug: string): Promise<NewsDetail | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("news", `news:${slug}`);
+  const { data, error } = await createPublicClient()
+    .from("news")
+    .select(`${NEWS_SUMMARY}, body, seo_title, seo_description`)
+    .eq("slug", slug)
+    .eq("status", "published")
+    .lte("published_at", nowIso())
+    .maybeSingle();
+  if (error) fail("a notícia", error);
+  if (!data) return null;
+  const row = data as unknown as NewsRow & {
+    body: unknown;
+    seo_title: string | null;
+    seo_description: string | null;
+  };
+  return {
+    ...toNews(row),
+    body: row.body,
+    activitySlug: row.activity?.slug ?? null,
+    seo: { title: row.seo_title, description: row.seo_description },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Galerias
+// ---------------------------------------------------------------------------
+
+const GALLERY_SUMMARY = `slug, title, description, taken_on,
+  cover:media!galleries_cover_media_id_fkey(${MEDIA})`;
+
+type GalleryRow = {
+  slug: string;
+  title: string;
+  description: string | null;
+  taken_on: string | null;
+  cover: MediaRow;
+};
+
+function toGallery(row: GalleryRow): GallerySummary {
+  const photo = toPhoto(row.cover);
+  return {
+    slug: row.slug,
+    title: row.title,
+    description: row.description,
+    takenOn: row.taken_on,
+    ...(photo ? { photo } : {}),
+  };
+}
+
+export async function listGalleries(): Promise<GallerySummary[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("galleries");
+  const { data, error } = await createPublicClient()
+    .from("galleries")
+    .select(GALLERY_SUMMARY)
+    .eq("status", "published")
+    .lte("published_at", nowIso())
+    .order("taken_on", { ascending: false, nullsFirst: false })
+    .order("published_at", { ascending: false });
+  if (error) fail("as galerias", error);
+  return (data as unknown as GalleryRow[]).map(toGallery);
+}
+
+export async function getGallery(slug: string): Promise<GalleryDetail | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("galleries", `gallery:${slug}`);
+  const db = createPublicClient();
+  const { data, error } = await db
+    .from("galleries")
+    .select(`id, ${GALLERY_SUMMARY}, seo_title, seo_description`)
+    .eq("slug", slug)
+    .eq("status", "published")
+    .lte("published_at", nowIso())
+    .maybeSingle();
+  if (error) fail("a galeria", error);
+  if (!data) return null;
+  const row = data as unknown as GalleryRow & {
+    id: string;
+    seo_title: string | null;
+    seo_description: string | null;
+  };
+  const items = await db
+    .from("gallery_items")
+    .select(`position, caption, media:media!gallery_items_media_id_fkey(${MEDIA})`)
+    .eq("gallery_id", row.id)
+    .order("position");
+  if (items.error) fail("as fotografias", items.error);
+  type ItemRow = { caption: string | null; media: MediaRow };
+  return {
+    ...toGallery(row),
+    items: (items.data as unknown as ItemRow[]).flatMap((item) => {
+      const photo = toPhoto(item.media);
+      return photo ? [{ ...photo, caption: item.caption }] : [];
+    }),
+    seo: { title: row.seo_title, description: row.seo_description },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Páginas institucionais, contactos e direção
+// ---------------------------------------------------------------------------
+
+export async function getPage(key: string): Promise<PageDetail | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("pages", `page:${key}`);
+  const { data, error } = await createPublicClient()
+    .from("pages")
+    .select(
+      `key, title, summary, body, seo_title, seo_description,
+       cover:media!pages_cover_media_id_fkey(${MEDIA})`,
+    )
+    .eq("key", key)
+    .eq("status", "published")
+    .lte("published_at", nowIso())
+    .maybeSingle();
+  if (error) fail("a página", error);
+  if (!data) return null;
+  const row = data as unknown as {
+    key: string;
+    title: string;
+    summary: string | null;
+    body: unknown;
+    seo_title: string | null;
+    seo_description: string | null;
+    cover: MediaRow;
+  };
+  const photo = toPhoto(row.cover);
+  return {
+    key: row.key,
+    title: row.title,
+    summary: row.summary,
+    body: row.body,
+    ...(photo ? { photo } : {}),
+    seo: { title: row.seo_title, description: row.seo_description },
+  };
+}
+
+export async function listContacts(): Promise<ContactItem[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("contacts");
+  const { data, error } = await createPublicClient()
+    .from("contact_information")
+    .select("kind, label, value, url")
+    .eq("is_public", true)
+    .order("sort_order")
+    .order("label");
+  if (error) fail("os contactos", error);
+  return data.map((c) => ({
+    kind: c.kind,
+    label: c.label,
+    value: c.value,
+    ...(c.url ? { href: c.url } : {}),
+  }));
+}
+
+export async function listBoard(): Promise<BoardMember[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("board");
+  const { data, error } = await createPublicClient()
+    .from("board_members")
+    .select("position, term_label, person:people!board_members_person_id_fkey(name, is_public)")
+    .order("sort_order");
+  if (error) fail("a direção", error);
+  type Row = {
+    position: string;
+    term_label: string;
+    person: { name: string; is_public: boolean } | null;
+  };
+  return (data as unknown as Row[])
+    .filter((m) => m.person?.is_public)
+    .map((m) => ({ name: m.person!.name, position: m.position, termLabel: m.term_label }));
+}
+
+// ---------------------------------------------------------------------------
+// Página inicial
+// ---------------------------------------------------------------------------
+
+export async function getHomeContent(): Promise<HomeContent> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("activities", "events", "news", "pages", "contacts");
+  const [activities, events, news, contacts] = await Promise.all([
+    listActivities(),
+    listUpcomingEvents(4),
+    listNews(1, 3),
+    listContacts(),
+  ]);
+
+  let featured: HomeContent["featured"];
+  if (events[0]) featured = { kind: "event", item: events[0] };
+  else if (news.items[0]) featured = { kind: "news", item: news.items[0] };
+  else {
+    const intro = await getPage("apresentacao");
+    featured = intro
+      ? {
+          kind: "intro",
+          title: intro.title,
+          text: intro.summary,
+          ...(intro.photo ? { photo: intro.photo } : {}),
+        }
+      : { kind: "intro", title: SITE_NAME, text: null };
+  }
+
+  return { featured, activities, events, news: news.items, contacts };
+}
