@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { adminClient } from "../support/supabase";
 
@@ -15,8 +16,12 @@ async function useFreshIp(page: Page) {
   return ip;
 }
 
+// Cada processo de testes marca as suas mensagens, para que a limpeza de um não
+// apague as mensagens de outro que ainda está a contar o limite por hora.
+const RUN = randomUUID().slice(0, 8);
+
 function uniqueMessage(label: string) {
-  return `Mensagem de teste ${label} ${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return `Mensagem de teste ${RUN} ${label} ${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
 async function fillForm(page: Page, message: string, { consent = true } = {}) {
@@ -37,7 +42,10 @@ async function savedCount(message: string) {
 
 // As mensagens enviadas nos testes não ficam na base de dados.
 test.afterAll(async () => {
-  await adminClient().from("contact_messages").delete().like("message", "Mensagem de teste %");
+  await adminClient()
+    .from("contact_messages")
+    .delete()
+    .like("message", `Mensagem de teste ${RUN} %`);
 });
 
 test.describe("Contactos", () => {

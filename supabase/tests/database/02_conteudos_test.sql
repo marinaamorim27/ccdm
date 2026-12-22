@@ -23,6 +23,14 @@ insert into public.schedules (activity_id, weekday, start_time, end_time, status
   ('b0000000-0000-0000-0000-000000000001', 2, '19:00', '20:30', 'published', now() - interval '1 day'),
   ('b0000000-0000-0000-0000-000000000002', 3, '19:00', '20:30', 'published', now() - interval '1 day');
 
+insert into public.teams (id, activity_id, name) values
+  ('e0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 'Seniores');
+
+-- Um resultado registado pela Direção.
+insert into public.results (id, team_id, played_on, score_for, score_against, created_by) values
+  ('f0000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000001', '2026-12-01', 2, 1,
+   pg_temp.id('direcao'));
+
 insert into public.media (id, storage_path, mime_type, size_bytes, alt_text, is_public) values
   ('c0000000-0000-0000-0000-000000000001', 'publica.webp', 'image/webp', 1000, 'Equipa no relvado', true),
   ('c0000000-0000-0000-0000-000000000002', 'privada.webp', 'image/webp', 1000, '', false);
@@ -142,6 +150,13 @@ select is((select count(*)::int from public.news where slug = 'rascunho'), 1,
 delete from public.news where slug = 'do-editor';
 select is((select count(*)::int from public.news where slug = 'do-editor'), 0,
   'o editor elimina os conteúdos que criou');
+
+delete from public.results where id = 'f0000000-0000-0000-0000-000000000001';
+select is((select count(*)::int from public.results where id = 'f0000000-0000-0000-0000-000000000001'), 1,
+  'o editor não elimina um resultado registado por outra pessoa');
+select throws_ok(
+  $$insert into public.teams (activity_id, name) values ('b0000000-0000-0000-0000-000000000001', 'Juniores')$$,
+  '42501', null, 'o editor não cria equipas');
 
 select lives_ok(
   $$insert into public.schedules (activity_id, weekday, start_time, end_time)

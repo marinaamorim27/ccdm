@@ -94,7 +94,9 @@ test.describe("Fotografias", () => {
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     const { count: before } = await adminClient()
       .from("media")
-      .select("id", { count: "exact", head: true });
+      .select("id", { count: "exact", head: true })
+      // Só as deste utilizador: outros testes carregam fotografias ao mesmo tempo.
+      .eq("created_by", editor!.id);
     await page.goto("/admin/fotografias");
     await page
       .getByLabel("Escolher ou tirar fotografia")
@@ -107,7 +109,9 @@ test.describe("Fotografias", () => {
     );
     const { count: after } = await adminClient()
       .from("media")
-      .select("id", { count: "exact", head: true });
+      .select("id", { count: "exact", head: true })
+      // Só as deste utilizador: outros testes carregam fotografias ao mesmo tempo.
+      .eq("created_by", editor!.id);
     expect(after).toBe(before);
     await context.close();
   });

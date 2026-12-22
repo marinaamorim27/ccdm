@@ -60,7 +60,7 @@ test.describe("atividades", () => {
     const name = unique("Ginástica");
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto("/admin/atividades/nova");
-    await page.getByLabel("Nome").fill(name);
+    await page.getByLabel("Nome", { exact: true }).fill(name);
     await page.getByLabel("Categoria").selectOption("desporto");
     await expect(page.getByRole("radio", { name: /Planeada/ })).toBeChecked();
     await page.getByRole("button", { name: "Publicar" }).click();
@@ -83,7 +83,7 @@ test.describe("atividades", () => {
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     await page.goto(`/admin/atividades/${id}`);
     await expect(page.getByText("Só a Direção altera os dados da atividade.")).toBeVisible();
-    await expect(page.getByLabel("Nome")).toBeDisabled();
+    await expect(page.getByLabel("Nome", { exact: true })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Publicar" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Eliminar" })).toHaveCount(0);
     await page.goto("/admin/atividades");
@@ -102,7 +102,7 @@ test.describe("atividades", () => {
 
     const direcaoSession = await staffPage(browser, baseURL!, direcao!);
     await direcaoSession.page.goto(`/admin/atividades/${decoy.id}`);
-    await direcaoSession.page.getByLabel("Nome").fill(`Alterada ${tag}`);
+    await direcaoSession.page.getByLabel("Nome", { exact: true }).fill(`Alterada ${tag}`);
     const captured = await captureAction(
       direcaoSession.page,
       () => direcaoSession.page.getByRole("button", { name: "Guardar rascunho" }).click(),
