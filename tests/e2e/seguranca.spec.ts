@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { E2E_CRON_SECRET } from "../../playwright.config";
 import { adminClient } from "../support/supabase";
 import {
   adminPage,
@@ -260,7 +261,7 @@ test("texto rico com código não chega ao HTML público", async ({ page }) => {
   }
 });
 
-test("a pré-visualização é a única rota de API, e sem sessão leva à entrada", async ({
+test("as rotas de API: pré-visualização leva à entrada, o pedido diário exige o segredo", async ({
   request,
 }) => {
   const response = await request.get("/api/pre-visualizar?tipo=noticia&id=x", {
@@ -268,7 +269,24 @@ test("a pré-visualização é a única rota de API, e sem sessão leva à entra
   });
   expect([302, 303, 307, 308]).toContain(response.status());
   expect(response.headers()["location"]).toContain("/admin/entrar");
+
+  expect((await request.get("/api/manter-ativo")).status()).toBe(401);
+  const wrong = await request.get("/api/manter-ativo", {
+    headers: { authorization: "Bearer segredo-errado-com-mais-de-trinta-e-dois-caracteres" },
+  });
+  expect(wrong.status()).toBe(401);
+  const ok = await request.get("/api/manter-ativo", {
+    headers: { authorization: `Bearer ${E2E_CRON_SECRET}` },
+  });
+  expect(ok.status()).toBe(200);
+  expect(await ok.json()).toEqual({ ok: true });
+
   expect((await request.get("/api/qualquer-coisa")).status()).toBe(404);
+});
+
+test("fora de produção, todas as respostas pedem para não serem indexadas", async ({ request }) => {
+  for (const path of ["/", "/noticias", "/sitemap.xml"])
+    expect((await request.get(path)).headers()["x-robots-tag"], path).toContain("noindex");
 });
 
 test("os mapas do código-fonte não são servidos", async ({ page, request }) => {

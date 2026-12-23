@@ -13,3 +13,13 @@ export function buildRobots(siteEnv: string | undefined, siteUrl: string): Metad
     sitemap: new URL("/sitemap.xml", siteUrl).toString(),
   };
 }
+
+/**
+ * Fora de produção (pré-visualização da Vercel, desenvolvimento), todas as
+ * respostas pedem para não serem indexadas. O robots.txt sozinho não chega:
+ * um endereço bloqueado pode aparecer nos resultados se alguém o partilhar.
+ */
+export function robotsHeaders(siteEnv: string | undefined) {
+  if (siteEnv === "production") return [];
+  return [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }];
+}

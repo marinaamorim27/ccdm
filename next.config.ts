@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { robotsHeaders } from "./src/lib/seo/robots";
 import { buildSecurityHeaders } from "./src/lib/security/headers";
 
 const isDev = process.env.NODE_ENV !== "production";
@@ -33,6 +34,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: buildSecurityHeaders({ supabaseUrl, isDev }) },
+      ...robotsHeaders(process.env.NEXT_PUBLIC_SITE_ENV),
       {
         source: "/admin/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],

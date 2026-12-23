@@ -5,6 +5,9 @@ import { defineConfig, devices } from "@playwright/test";
 loadEnvConfig(process.cwd());
 
 const PORT = Number(process.env.E2E_PORT ?? 3100);
+/** Segredo do pedido diário só para os testes locais (não é usado em nenhum alojamento). */
+export const E2E_CRON_SECRET = "segredo-de-teste-local-do-pedido-diario-ccdm";
+
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
 
 /**
@@ -34,7 +37,7 @@ export default defineConfig({
           : `npm run build && npm run start -- -p ${PORT}`,
         url: baseURL,
         // Só em desenvolvimento local: os testes não esperam o tempo mínimo do formulário.
-        env: { CONTACT_MIN_SECONDS: "0" },
+        env: { CONTACT_MIN_SECONDS: "0", CRON_SECRET: E2E_CRON_SECRET },
         timeout: 240_000,
         reuseExistingServer: !process.env.CI,
       },
