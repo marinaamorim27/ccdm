@@ -48,8 +48,9 @@ test.describe("Notícias", () => {
       .filter({ hasText: "(exemplo)" });
     await expect(titulos).toHaveCount(3);
     await expect(titulos.first()).toContainText("propositadamente longo");
-    await expect(page.getByText("rascunho", { exact: false })).toHaveCount(0);
-    await expect(page.getByText("agendada", { exact: false })).toHaveCount(0);
+    // Pelos títulos de exemplo: outros testes publicam notícias com "agendada" no título.
+    await expect(page.getByText("Notícia em rascunho (exemplo)")).toHaveCount(0);
+    await expect(page.getByText("Notícia agendada para o futuro (exemplo)")).toHaveCount(0);
   });
 
   test("uma página para lá do fim diz que não há notícias, sem erro", async ({ page }) => {

@@ -26,8 +26,10 @@ export default defineConfig({
     locale: "pt-PT",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "telemovel", use: { ...devices["Pixel 7"] } },
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /fumo\.spec\.ts/ },
+    { name: "telemovel", use: { ...devices["Pixel 7"] }, testIgnore: /fumo\.spec\.ts/ },
+    // Só leitura, para o endereço real: npm run test:fumo (ver docs/12).
+    { name: "fumo", use: { ...devices["Desktop Chrome"] }, testMatch: /fumo\.spec\.ts/ },
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined
