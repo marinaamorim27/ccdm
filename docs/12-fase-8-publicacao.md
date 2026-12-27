@@ -148,6 +148,11 @@ O email incluído no Supabase só envia poucas mensagens por hora e não serve p
   - **Nunca reutilizar** o mesmo texto em dois sítios.
   - As variáveis `NEXT_PUBLIC_…` ficam fixas no momento da publicação: depois de mudar uma, é preciso
     publicar outra vez (*Redeploy*).
+- [ ] **Primeira publicação:** a Vercel lê o `master` ao importar, que ainda tem o site antigo. Por
+      isso a primeira publicação falha com "No Next.js version detected". É esperado:
+  - escolher **Next.js** em *Framework Preset*;
+  - mudar o ramo de produção;
+  - publicar outra vez (um commit novo no ramo também a desencadeia).
 - [ ] Publicar e abrir `https://<projeto>.vercel.app`. Deve aparecer o site novo, ainda sem conteúdos.
 - [ ] Voltar à A1 e preencher o *Site URL* e as *Redirect URLs*.
 - [ ] Em *Settings → Cron Jobs*, confirmar que aparece `/api/manter-ativo`, uma vez por dia.
