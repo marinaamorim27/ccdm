@@ -153,6 +153,8 @@ O email incluído no Supabase só envia poucas mensagens por hora e não serve p
   - escolher **Next.js** em *Framework Preset*;
   - mudar o ramo de produção;
   - publicar outra vez (um commit novo no ramo também a desencadeia).
+  - se a publicação nova aparecer como *Preview* e não *Production*, o ramo de produção não ficou guardado:
+    corrigi-lo e usar **Promote to Production** no menu "…" da publicação.
 - [ ] Publicar e abrir `https://<projeto>.vercel.app`. Deve aparecer o site novo, ainda sem conteúdos.
 - [ ] Voltar à A1 e preencher o *Site URL* e as *Redirect URLs*.
 - [ ] Em *Settings → Cron Jobs*, confirmar que aparece `/api/manter-ativo`, uma vez por dia.
