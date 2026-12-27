@@ -318,3 +318,37 @@ conteúdos.
     depois da invalidação e volta a guardar a versão antiga, até ao fim da validade da cache (minutos).
   - Com o tráfego do site do clube é improvável, e corrige-se sozinho. Se acontecer: guardar outra vez,
     ou esperar uns minutos.
+
+## Etapa A: verificação no endereço real (27/12/2026)
+
+Endereço: `https://ccdm-chi.vercel.app` (Vercel, ramo `claude/beautiful-pasteur-o5u7r6`,
+`NEXT_PUBLIC_SITE_ENV=preview`). Primeiro administrador: `geral@ccdm.pt`, já com acesso ao painel.
+
+**Testes de fumo** (`E2E_BASE_URL=https://ccdm-chi.vercel.app npm run test:fumo`): 4 de 4 a passar.
+Verificam as páginas, os cabeçalhos de segurança (com HSTS da Vercel), o painel a pedir sessão, o pedido
+diário a recusar sem segredo, o `robots.txt` a bloquear e o `noindex`.
+
+**Lighthouse** (telemóvel, mediana de 3 medições, sem conteúdos ainda):
+
+| Página        | Desempenho | Acessibilidade | Boas práticas | SEO |
+| ------------- | ---------- | -------------- | ------------- | --- |
+| `/`           | 99         | 100            | 100           | 69  |
+| `/noticias`   | 100        | 100            | 100           | 69  |
+| `/agenda`     | 99         | 100            | 100           | 69  |
+| `/atividades` | 99         | 100            | 100           | 69  |
+| `/galeria`    | 100        | 100            | 100           | 69  |
+| `/sobre`      | 99         | 100            | 100           | 69  |
+| `/contactos`  | 99         | 100            | 100           | 69  |
+
+- **SEO 69:** é o esperado nesta etapa, porque o site pede para não ser indexado.
+- **Repetir com conteúdos:** quando houver notícias e fotografias, voltar a medir, acrescentando páginas
+  de detalhe com `LIGHTHOUSE_PATHS`.
+
+```bash
+LIGHTHOUSE_BASE_URL=https://ccdm-chi.vercel.app LIGHTHOUSE_PATHS="/,/noticias,/contactos" npm run lighthouse
+```
+
+**Ajustes feitos para esta verificação:**
+- o projeto `fumo` usa o proxy do ambiente, quando existe (`HTTPS_PROXY`);
+- `npm run lighthouse` aceita `LIGHTHOUSE_PATHS`, porque as páginas de detalhe de exemplo não existem no
+  site publicado.

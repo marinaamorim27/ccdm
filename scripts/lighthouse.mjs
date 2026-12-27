@@ -16,7 +16,9 @@ import { chromium } from "playwright";
 const BASE = process.env.LIGHTHOUSE_BASE_URL ?? "http://localhost:3100";
 const MIN = 90;
 const RUNS = Number(process.env.LIGHTHOUSE_RUNS ?? 3);
-const PATHS = [
+// LIGHTHOUSE_PATHS="/,/noticias" escolhe as páginas. Sem ela, mede as do build local, que incluem
+// detalhes dos dados de exemplo (não existem no site publicado).
+const DEFAULT_PATHS = [
   "/",
   "/noticias",
   "/noticias/teatro-exemplo",
@@ -26,6 +28,9 @@ const PATHS = [
   "/galeria/treinos-exemplo",
   "/contactos",
 ];
+const PATHS = process.env.LIGHTHOUSE_PATHS
+  ? process.env.LIGHTHOUSE_PATHS.split(",").map((path) => path.trim())
+  : DEFAULT_PATHS;
 const CATEGORIES = {
   performance: "Desempenho",
   accessibility: "Acessibilidade",
