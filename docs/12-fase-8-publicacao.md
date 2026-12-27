@@ -352,3 +352,12 @@ LIGHTHOUSE_BASE_URL=https://ccdm-chi.vercel.app LIGHTHOUSE_PATHS="/,/noticias,/c
 - o projeto `fumo` usa o proxy do ambiente, quando existe (`HTTPS_PROXY`);
 - `npm run lighthouse` aceita `LIGHTHOUSE_PATHS`, porque as páginas de detalhe de exemplo não existem no
   site publicado.
+
+**Testes à mão (27/12/2026), feitos pela utilizadora, todos a funcionar:**
+- formulário de contacto, com aviso por email;
+- convite de um novo membro;
+- recuperação da palavra-passe;
+- publicar e retirar uma notícia com fotografia.
+
+**Estado da etapa A:** concluída do lado técnico. Segue-se a introdução dos conteúdos reais pela
+Direção. A etapa B só começa com autorização explícita.
