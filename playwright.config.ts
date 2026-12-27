@@ -29,7 +29,17 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /fumo\.spec\.ts/ },
     { name: "telemovel", use: { ...devices["Pixel 7"] }, testIgnore: /fumo\.spec\.ts/ },
     // Só leitura, para o endereço real: npm run test:fumo (ver docs/12).
-    { name: "fumo", use: { ...devices["Desktop Chrome"] }, testMatch: /fumo\.spec\.ts/ },
+    // Se o ambiente sair para a internet por um proxy, os pedidos HTTP do Playwright também o usam.
+    {
+      name: "fumo",
+      use: {
+        ...devices["Desktop Chrome"],
+        proxy: process.env.HTTPS_PROXY
+          ? { server: process.env.HTTPS_PROXY, bypass: process.env.NO_PROXY }
+          : undefined,
+      },
+      testMatch: /fumo\.spec\.ts/,
+    },
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined
