@@ -231,6 +231,18 @@ Antes de começar: a etapa A está toda marcada e aprovaste o site em `<projeto>
 
 ### Voltar atrás
 
+Registos do site antigo (GitHub Pages), anotados a 27/12/2026 no editor de zona do cPanel (servidores
+`ns1/ns2/ns3.dnscpanel.com`, TTL 14400):
+
+| Nome      | Tipo  | Valor                                                              |
+| --------- | ----- | ------------------------------------------------------------------ |
+| `ccdm.pt` | A     | `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` |
+| `www`     | CNAME | `marinaamorim27.github.io`                                         |
+
+O email (`MX` → `mail.ccdm.pt`, SPF, `default._domainkey`) e os registos do Resend (`resend._domainkey`,
+`rsend`, `send`, `_dmarc`) não se mexem em nenhuma etapa.
+
+
 - **Até ao passo 8 da etapa B:** repor os registos A e CNAME anotados no passo 1 devolve o site antigo em
   minutos, porque continua no GitHub Pages.
 - **Depois do passo 8:** reativar o GitHub Pages a partir da etiqueta `legacy-v1`.
