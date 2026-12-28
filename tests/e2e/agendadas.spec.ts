@@ -28,13 +28,10 @@ test("uma notícia agendada aparece sozinha depois da hora", async ({ page }, te
   await page.goto(`/noticias/${slug}`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/não encontrada/i);
 
-  await expect
-    .poll(
-      async () => {
-        await page.goto("/noticias");
-        return page.getByRole("link", { name: title }).count();
-      },
-      { timeout: 240_000, intervals: [10_000] },
-    )
-    .toBeGreaterThan(0);
+  // A lista chega em streaming e pode só aparecer umas décimas depois de a página
+  // abrir: em cada tentativa, espera por ela em vez de contar logo.
+  await expect(async () => {
+    await page.goto("/noticias");
+    await expect(page.getByRole("link", { name: title })).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 240_000, intervals: [10_000] });
 });
