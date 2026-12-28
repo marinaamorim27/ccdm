@@ -10,10 +10,7 @@ import { NAV_ITEMS, SITE_NAME, SITE_SHORT_NAME } from "@/lib/site";
  */
 export function SiteHeader() {
   return (
-    <header
-      data-cabecalho-fixo
-      className="sticky top-0 z-40 border-b border-on-night-muted/30 bg-night text-on-night"
-    >
+    <header data-cabecalho-fixo className="sticky top-0 z-40 bg-night text-on-night">
       <div className="relative mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 py-4 md:px-8">
         <Link href="/" className="flex min-w-0 items-center gap-3">
           <Image
