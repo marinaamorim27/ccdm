@@ -47,7 +47,7 @@ export async function listEventsAdmin(
   let query = supabase
     .from("events")
     .select(
-      "id, title, status, published_at, starts_at, all_day, is_featured, author:profiles!events_created_by_fkey(full_name)",
+      "id, title, status, published_at, starts_at, all_day, is_featured, author:profiles!events_created_by_fkey(full_name), activity:activities!events_activity_id_fkey(name)",
       { count: "exact" },
     )
     .order("starts_at", { ascending: when === "proximos" })
@@ -73,6 +73,7 @@ export async function listEventsAdmin(
       status: displayStatus(row.status, row.published_at, now),
       date: eventListDate(row.starts_at, row.all_day),
       author: row.author?.full_name || null,
+      activity: row.activity?.name ?? null,
       ...(row.is_featured ? { note: "Em destaque" } : {}),
     })),
     totalPages: Math.max(1, Math.ceil((count ?? 0) / ADMIN_PER_PAGE)),

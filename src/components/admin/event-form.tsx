@@ -65,6 +65,14 @@ function EventFormFields({
         defaultValue={values.title}
         error={errors.title}
       />
+      <SelectField
+        label="Atividade"
+        name="activity_id"
+        defaultValue={values.activity_id}
+        options={[{ value: "", label: "Nenhuma (evento geral do CCDM)" }, ...activities]}
+        hint="O evento aparece na agenda geral e também na agenda desta atividade."
+        error={errors.activity_id}
+      />
 
       <fieldset className="flex flex-col gap-4 border border-ink/15 bg-white p-4">
         <legend className="px-1 font-semibold">Quando</legend>
@@ -146,14 +154,6 @@ function EventFormFields({
       {errors.cover_media_id ? (
         <p className="text-sm font-medium text-accent-ink">{errors.cover_media_id}</p>
       ) : null}
-      <SelectField
-        label="Atividade"
-        name="activity_id"
-        defaultValue={values.activity_id}
-        options={[{ value: "", label: "Nenhuma" }, ...activities]}
-        hint="O evento aparece também na página da atividade."
-        error={errors.activity_id}
-      />
       <CheckboxField
         label="Mostrar em destaque na página inicial"
         name="is_featured"

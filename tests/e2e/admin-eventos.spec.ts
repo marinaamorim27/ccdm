@@ -101,6 +101,41 @@ test.describe("Eventos", () => {
     await context.close();
   });
 
+  test("evento associado a uma atividade aparece na lista e na agenda dessa atividade", async ({
+    browser,
+    baseURL,
+  }) => {
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    const title = uniqueTitle("Estreia");
+    // Atividade própria: as do seed têm identificadores que o formulário não aceita.
+    const name = uniqueTitle("Grupo de dança");
+    const { data: activity, error } = await adminClient()
+      .from("activities")
+      .insert({
+        name,
+        slug: `teste-${randomUUID()}`,
+        category: "cultura",
+        status: "published",
+        published_at: new Date(Date.now() - 60_000).toISOString(),
+      })
+      .select("id, slug")
+      .single();
+    if (error) throw error;
+    await fillBasics(page, title, inDays(31));
+    await page.getByLabel("Atividade").selectOption({ label: name });
+    await page.getByLabel("Hora de início").fill("21:00");
+    await page.getByRole("button", { name: "Publicar" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Publicado." })).toBeVisible();
+    await page.goto(`/admin/eventos?q=${encodeURIComponent(title)}`);
+    await expect(page.getByRole("row").filter({ hasText: title })).toContainText(name);
+
+    await page.goto(`/atividades/${activity.slug}`);
+    await page.getByRole("tab", { name: "Agenda" }).click();
+    await expect(page.getByRole("tabpanel", { name: "Agenda" })).toContainText(title);
+    await context.close();
+    await adminClient().from("activities").delete().eq("id", activity.id);
+  });
+
   test("fim antes do início mostra o erro junto ao campo e mantém o título e o texto", async ({
     browser,
     baseURL,

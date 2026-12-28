@@ -11,6 +11,8 @@ export type ContentRow = {
   author: string | null;
   /** Etiqueta extra junto ao estado, por exemplo "Em destaque". */
   note?: string;
+  /** Atividade associada; `null` quando não tem. Sem este campo, não se mostra nada. */
+  activity?: string | null;
 };
 
 function NoteBadge({ children }: { children: string }) {
@@ -19,6 +21,11 @@ function NoteBadge({ children }: { children: string }) {
       {children}
     </span>
   );
+}
+
+function ActivityLine({ activity }: { activity: ContentRow["activity"] }) {
+  if (activity === undefined) return null;
+  return <span className="block text-sm text-muted">{activity ?? "Sem atividade"}</span>;
 }
 
 /** Lista de conteúdos: tabela no computador, cartões no telemóvel. */
@@ -67,6 +74,7 @@ export function ContentList({
                 >
                   {item.title}
                 </Link>
+                <ActivityLine activity={item.activity} />
               </td>
               <td className="px-4 py-3">
                 <span className="flex flex-wrap gap-2">
@@ -85,6 +93,7 @@ export function ContentList({
           <li key={item.id} className="border border-ink/15 bg-white">
             <Link href={`${basePath}/${item.id}`} className="block px-4 py-3">
               <span className="block font-medium break-words">{item.title}</span>
+              <ActivityLine activity={item.activity} />
               <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
                 <StatusBadge status={item.status} />
                 {item.note ? <NoteBadge>{item.note}</NoteBadge> : null}
