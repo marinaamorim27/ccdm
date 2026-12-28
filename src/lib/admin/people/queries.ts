@@ -46,18 +46,40 @@ export async function findPersonRoles(supabase: Db, id: string): Promise<string[
   return rolesByPerson(await readRoles(supabase, id)).get(id) ?? [];
 }
 
-export type PersonListItem = { id: string; name: string; isPublic: boolean; roles: string[] };
+export type PersonListItem = {
+  id: string;
+  name: string;
+  isPublic: boolean;
+  photo: PhotoOption | null;
+  roles: string[];
+};
 
 export async function listPeopleAdmin(supabase: Db, q: string): Promise<PersonListItem[]> {
-  let query = supabase.from("people").select("id, name, is_public").order("name");
+  let query = supabase
+    .from("people")
+    .select(
+      "id, name, is_public, photo:media!people_photo_media_id_fkey(id, alt_text, caption, bucket, storage_path, variants)",
+    )
+    .order("name");
   if (q) query = query.ilike("name", `%${escapeLike(q)}%`);
   const [{ data, error }, roles] = await Promise.all([query, readRoles(supabase, null)]);
   if (error) throw new Error("Não foi possível ler as pessoas.");
   const byPerson = rolesByPerson(roles);
-  return (data ?? []).map((row) => ({
+  const rows = (data ?? []) as unknown as {
+    id: string;
+    name: string;
+    is_public: boolean;
+    photo: MediaRow | null;
+  }[];
+  const photos = await toOptions(
+    supabase,
+    rows.flatMap((row) => (row.photo ? [row.photo] : [])),
+  );
+  return rows.map((row) => ({
     id: row.id,
     name: row.name,
     isPublic: row.is_public,
+    photo: photos.find((photo) => photo.id === row.photo?.id) ?? null,
     roles: byPerson.get(row.id) ?? [],
   }));
 }

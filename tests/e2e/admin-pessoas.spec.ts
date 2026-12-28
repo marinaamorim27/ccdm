@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import sharp from "sharp";
 import { adminClient } from "../support/supabase";
 import { captureAction, replayAction } from "./support/actions";
 import {
@@ -110,6 +111,48 @@ test.describe("pessoas", () => {
     await replayAction(direcaoSession.context, captured);
     expect((await personRow(target))?.name).toBe(`Alterado ${tag}`);
     await Promise.all([editorSession.context.close(), direcaoSession.context.close()]);
+  });
+
+  test("a lista mostra quem já tem fotografia", async ({ browser, baseURL }) => {
+    const withPhoto = unique("Pessoa com retrato");
+    const withoutPhoto = unique("Pessoa sem retrato");
+    const id = await seedPerson(withPhoto);
+    await seedPerson(withoutPhoto);
+    const db = adminClient();
+    const file = `teste/${tag}.webp`;
+    const image = await sharp({
+      create: { width: 300, height: 400, channels: 3, background: "#7a1f1f" },
+    })
+      .webp()
+      .toBuffer();
+    await db.storage.from("media-private").upload(file, image, { contentType: "image/webp" });
+    const { data: media, error } = await db
+      .from("media")
+      .insert({
+        bucket: "media-private",
+        storage_path: file,
+        mime_type: "image/webp",
+        size_bytes: image.length,
+        variants: { thumb: file },
+      })
+      .select("id")
+      .single();
+    if (error) throw error;
+    await db.from("people").update({ photo_media_id: media.id }).eq("id", id);
+
+    const { context, page } = await staffPage(browser, baseURL!, direcao!);
+    await page.goto(`/admin/pessoas?q=${tag}`);
+    const row = (name: string) => page.getByRole("listitem").filter({ hasText: name });
+    const photo = row(withPhoto).getByTitle("Com fotografia").locator("img");
+    await expect(photo).toBeVisible();
+    await expect
+      .poll(() => photo.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0);
+    await expect(row(withoutPhoto).getByTitle("Sem fotografia")).toBeVisible();
+    await context.close();
+    await db.from("people").update({ photo_media_id: null }).eq("id", id);
+    await db.from("media").delete().eq("id", media.id);
+    await db.storage.from("media-private").remove([file]);
   });
 
   test("eliminar lista os lugares de onde a pessoa sai", async ({ browser, baseURL }) => {

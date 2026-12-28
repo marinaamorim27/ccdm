@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Portrait } from "@/components/admin/portrait";
 import { SavedNotice } from "@/components/admin/saved-notice";
 import { textParam } from "@/lib/admin/list";
 import { listPeopleAdmin } from "@/lib/admin/people/queries";
@@ -75,21 +76,26 @@ async function List({
             <li key={person.id} className="border-b border-ink/15">
               <Link
                 href={`/admin/pessoas/${person.id}`}
-                className="flex min-h-11 flex-col gap-1 py-3 hover:bg-white"
+                className="flex min-h-11 items-center gap-3 py-3 hover:bg-white"
               >
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold break-words">{person.name}</span>
-                  <span
-                    className={`border px-2 text-xs font-medium ${
-                      person.isPublic ? "border-ink" : "border-accent-ink text-accent-ink"
-                    }`}
-                  >
-                    {person.isPublic ? "Aparece no site" : "Não aparece no site"}
+                <Portrait photo={person.photo} />
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold break-words">{person.name}</span>
+                    <span
+                      className={`border px-2 text-xs font-medium ${
+                        person.isPublic ? "border-ink" : "border-accent-ink text-accent-ink"
+                      }`}
+                    >
+                      {person.isPublic ? "Aparece no site" : "Não aparece no site"}
+                    </span>
                   </span>
+                  {person.roles.length ? (
+                    <span className="text-sm text-muted break-words">
+                      {person.roles.join(" · ")}
+                    </span>
+                  ) : null}
                 </span>
-                {person.roles.length ? (
-                  <span className="text-sm text-muted break-words">{person.roles.join(" · ")}</span>
-                ) : null}
               </Link>
             </li>
           ))}
