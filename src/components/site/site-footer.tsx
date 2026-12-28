@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ContactItem } from "@/lib/data/types";
@@ -56,21 +55,12 @@ export function SiteFooter({ contacts }: { contacts: ContactItem[] }) {
     <footer className="border-t border-on-night-muted/30 bg-night text-on-night-muted">
       <div className="mx-auto max-w-6xl px-5 md:px-8">
         <div className="grid gap-10 py-12 md:grid-cols-2 lg:grid-cols-[1.5fr_1.2fr_1.3fr_0.7fr]">
-          <div className="flex items-start gap-3">
-            <Image
-              src="/marca/ccdm-simbolo-negativo.webp"
-              alt=""
-              width={44}
-              height={50}
-              className="h-[50px] w-11 shrink-0"
-            />
-            <p className="leading-tight">
-              <span className="block text-2xl font-bold tracking-tight text-on-night">
-                {SITE_SHORT_NAME}
-              </span>
-              <span className="block max-w-48 text-sm text-balance">{SITE_NAME}</span>
-            </p>
-          </div>
+          <p className="leading-tight">
+            <span className="block text-2xl font-bold tracking-tight text-on-night">
+              {SITE_SHORT_NAME}
+            </span>
+            <span className="block max-w-48 text-sm text-balance">{SITE_NAME}</span>
+          </p>
           <nav aria-label="Rodapé">
             <GroupTitle id="rodape-navegacao">Navegação</GroupTitle>
             <ul

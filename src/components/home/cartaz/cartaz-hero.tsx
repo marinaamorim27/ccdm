@@ -9,7 +9,7 @@ import { formatNewsDate } from "@/lib/format/dates";
  * Destaque em forma de cartaz de jogo: a fotografia sangra até à margem e a
  * data do evento abre o título, a vermelho. Nos eventos e nas notícias a imagem
  * pode ser um cartaz: aparece inteira, sem cortes. Sem fotografia, a faixa fica à
- * altura do texto, com o emblema no lugar da imagem (só no computador).
+ * altura do texto.
  */
 export function CartazHero({ featured }: { featured: HomeFeatured }) {
   const photo = featured.kind === "intro" ? featured.photo : featured.item.photo;
@@ -36,7 +36,7 @@ export function CartazHero({ featured }: { featured: HomeFeatured }) {
         </div>
       ) : null}
       <div
-        className={`mx-auto max-w-6xl md:flex md:justify-between md:px-8 ${photo ? "md:min-h-[40rem] md:items-end" : "md:items-center md:py-6"}`}
+        className={`mx-auto max-w-6xl md:flex md:justify-between md:px-8 ${photo ? "md:min-h-[40rem] md:items-end" : ""}`}
       >
         {whole ? (
           <div className="px-5 pt-8 md:order-last md:w-1/2 md:px-0 md:py-16">
@@ -48,17 +48,8 @@ export function CartazHero({ featured }: { featured: HomeFeatured }) {
             />
           </div>
         ) : null}
-        {photo ? null : (
-          <Image
-            src="/marca/ccdm-simbolo-negativo.webp"
-            alt=""
-            width={264}
-            height={300}
-            className="hidden h-[300px] w-[264px] shrink-0 md:order-last md:block"
-          />
-        )}
         <div
-          className={`relative z-10 px-5 pt-8 pb-12 md:px-0 md:pr-8 ${photo ? "md:w-[46%] md:pt-10 md:pb-16" : "md:w-[64%] md:py-12"}`}
+          className={`relative z-10 px-5 pt-8 pb-12 md:px-0 md:pr-8 ${photo ? "md:w-[46%] md:pt-10 md:pb-16" : "md:py-16"}`}
         >
           {featured.kind === "event" ? (
             // Texto grande e a negrito: o vermelho sobre preto cumpre o contraste para texto grande.
