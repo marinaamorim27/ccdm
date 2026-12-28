@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { ContactDetails } from "@/components/site/contact-details";
 import { ContactForm } from "@/components/site/contact-form";
 import { EmptyNote, PageHero, Section, container } from "@/components/site/page-parts";
 import { newStartToken } from "@/lib/contact/config";
@@ -50,22 +51,7 @@ export default async function ContactsPage({ searchParams }: PageProps<"/contact
           {contacts.length === 0 ? (
             <EmptyNote>{PENDING_TEXT}</EmptyNote>
           ) : (
-            <dl className="space-y-6">
-              {contacts.map((contact) => (
-                <div key={`${contact.kind}:${contact.label}:${contact.value}`}>
-                  <dt className="text-sm text-muted">{contact.label}</dt>
-                  <dd className="mt-0.5 text-xl break-words">
-                    {contact.href ? (
-                      <a href={contact.href} className="underline underline-offset-4">
-                        {contact.value}
-                      </a>
-                    ) : (
-                      contact.value
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <ContactDetails contacts={contacts} tone="paper" className="space-y-6" />
           )}
         </Section>
         <Section id="mensagem" title="Enviar uma mensagem" className="md:col-span-7">

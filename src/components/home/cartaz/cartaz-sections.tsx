@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ActivityList } from "@/components/site/activity-list";
+import { ContactDetails } from "@/components/site/contact-details";
 import { EventList } from "@/components/site/event-list";
 import { WholePhoto } from "@/components/site/whole-photo";
 import type { HomeContent } from "@/lib/data/types";
@@ -135,25 +136,12 @@ export function CartazContacts({ contacts }: Pick<HomeContent, "contacts">) {
         {contacts.length === 0 ? (
           <p className="mt-8 text-lg text-on-night-muted">{PENDING_TEXT}</p>
         ) : (
-          <dl className="mt-10 grid gap-8 md:grid-cols-3">
-            {contacts.map((contact) => (
-              <div
-                key={`${contact.kind}:${contact.label}:${contact.value}`}
-                className="border-t border-on-night-muted/40 pt-4"
-              >
-                <dt className="text-sm text-on-night-muted">{contact.label}</dt>
-                <dd className="mt-1 text-xl">
-                  {contact.href ? (
-                    <a href={contact.href} className="underline-offset-4 hover:underline">
-                      {contact.value}
-                    </a>
-                  ) : (
-                    contact.value
-                  )}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <ContactDetails
+            contacts={contacts}
+            tone="night"
+            className="mt-10 grid gap-8 md:grid-cols-3"
+            itemClassName="border-t border-on-night-muted/40 pt-4"
+          />
         )}
         <p className="mt-10">
           <Link
