@@ -7,11 +7,13 @@ import {
   formatRating,
   isListKind,
   isRepeatable,
+  needsConsent,
   SECTION_KIND_LABEL,
   SECTION_KINDS,
   SECTION_SOURCE,
   type ListKind,
 } from "@/lib/activities/sections";
+import type { PhotoOption } from "@/lib/admin/media/options";
 import type { ActivityEditable, PageSectionAdmin } from "@/lib/admin/activities/queries";
 import {
   deleteSection,
@@ -127,6 +129,33 @@ export function PageSections({ activity }: { activity: ActivityEditable }) {
   );
 }
 
+/** Quem já tem fotografia mostra-a; quem não tem fica com um círculo vazio. */
+function Portrait({ photo }: { photo: PhotoOption | null }) {
+  const shape = "flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full";
+  if (photo)
+    return (
+      <span className={`${shape} bg-ink/10`} title="Com fotografia">
+        {photo.thumbUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- endereço assinado, de curta duração
+          <img src={photo.thumbUrl} alt="" className="size-full object-cover object-[50%_25%]" />
+        ) : null}
+        <span className="sr-only">Com fotografia</span>
+      </span>
+    );
+  return (
+    <span
+      className={`${shape} border-2 border-dashed border-ink/30 text-ink/40`}
+      title="Sem fotografia"
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="currentColor">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 8 0 0 1 16 0z" />
+      </svg>
+      <span className="sr-only">Sem fotografia</span>
+    </span>
+  );
+}
+
 function Items({ section, kind }: { section: PageSectionAdmin; kind: ListKind }) {
   const { items } = section;
   return (
@@ -138,20 +167,23 @@ function Items({ section, kind }: { section: PageSectionAdmin; kind: ListKind })
             <InlineEditor
               summary={
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="min-w-0">
-                    <span className="font-semibold break-words">{item.title}</span>
-                    {item.isPublic ? null : (
-                      <span className="text-accent-ink"> (não aparece no site)</span>
-                    )}
-                    <span className="block text-sm text-muted">
-                      {[
-                        item.detail,
-                        item.dateLabel,
-                        item.isNext ? "Próximo livro" : null,
-                        item.rating === null ? null : `${formatRating(item.rating)}/10`,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
+                  <span className="flex min-w-0 items-center gap-3">
+                    {needsConsent(kind) ? <Portrait photo={item.photo} /> : null}
+                    <span className="min-w-0">
+                      <span className="font-semibold break-words">{item.title}</span>
+                      {item.isPublic ? null : (
+                        <span className="text-accent-ink"> (não aparece no site)</span>
+                      )}
+                      <span className="block text-sm text-muted">
+                        {[
+                          item.detail,
+                          item.dateLabel,
+                          item.isNext ? "Próximo livro" : null,
+                          item.rating === null ? null : `${formatRating(item.rating)}/10`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
                     </span>
                   </span>
                   <MoveButtons

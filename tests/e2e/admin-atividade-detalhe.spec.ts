@@ -310,6 +310,9 @@ test.describe("página da atividade", () => {
     await expect(form.getByRole("img", { name: alt })).toBeVisible();
     await form.getByRole("button", { name: "Acrescentar jogador" }).click();
     await expect(row.getByText("Jogador com fotografia", { exact: true })).toBeVisible();
+    // Na lista do painel vê-se logo quem já tem fotografia.
+    const listed = row.getByRole("listitem").filter({ hasText: "Jogador com fotografia" });
+    await expect(listed.getByTitle("Com fotografia").locator("img")).toBeVisible();
 
     const media = async () => {
       const { data } = await adminClient()
@@ -420,6 +423,7 @@ test.describe("página da atividade", () => {
     // O separador continua aberto, com o jogador novo na lista.
     const player = row.getByRole("listitem").filter({ hasText: "Primeiro jogador" });
     await expect(player).toBeVisible();
+    await expect(player.getByTitle("Sem fotografia")).toBeVisible();
 
     await player.getByRole("button", { name: "Editar" }).click();
     await player.getByLabel("Posição").fill("Médio");
@@ -447,7 +451,10 @@ test.describe("página da atividade", () => {
     await save.click();
     await expect(savedSign(page)).toHaveText("Guardado com sucesso.");
     await page.waitForLoadState("networkidle");
-    expect(Math.abs((await top(save)) - before)).toBeLessThan(5);
+    // O formulário volta a montar-se com os dados gravados: espera que assente.
+    await expect
+      .poll(async () => Math.abs(((await save.boundingBox())?.y ?? Infinity) - before))
+      .toBeLessThan(5);
     await expect(page.getByLabel("Resumo")).toHaveValue("Resumo novo.");
     await context.close();
   });
