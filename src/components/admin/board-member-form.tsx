@@ -1,21 +1,25 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { SelectField, SubmitButton, TextField } from "@/components/admin/form-fields";
 import { FormMessages } from "@/components/admin/form-messages";
 import { saveBoardMember, type BoardMemberFormState } from "@/lib/admin/board/actions";
+import { availablePeople, type BoardSeat } from "@/lib/admin/board/available";
 import type { BoardMemberValues } from "@/lib/admin/board/schema";
 
 export function BoardMemberForm({
   id,
   initial,
   people,
+  seats,
   idPrefix,
 }: {
   id: string | null;
   initial: BoardMemberValues;
   people: { value: string; label: string }[];
+  /** Quem já está em cada mandato: sai da lista de pessoas desse mandato. */
+  seats: BoardSeat[];
   /** Prefixo dos ids dos campos: há vários formulários na mesma página. */
   idPrefix: string;
 }) {
@@ -25,6 +29,10 @@ export function BoardMemberForm({
   });
   const values = state.status === "idle" ? initial : state.values;
   const errors = state.status === "error" ? state.fieldErrors : {};
+
+  // O mandato escrito decide quem ainda se pode escolher.
+  const [term, setTerm] = useState(initial.term_label);
+  const available = availablePeople(people, seats, term, id);
 
   useEffect(() => {
     if (state.status === "saved") router.refresh();
@@ -43,9 +51,13 @@ export function BoardMemberForm({
         id={`${idPrefix}-pessoa`}
         required
         defaultValue={values.person_id}
-        options={[{ value: "", label: "Escolha…" }, ...people]}
+        options={[{ value: "", label: "Escolha…" }, ...available]}
         error={errors.person_id}
-        hint="Quem não autorizou aparecer no site fica de fora da página «Sobre»."
+        hint={
+          people.length > 0 && available.length === 0
+            ? "Todas as pessoas registadas já estão neste mandato."
+            : "Quem já está neste mandato não aparece aqui. Quem não autorizou aparecer no site fica de fora da página «Sobre»."
+        }
       />
       <TextField
         label="Cargo"
@@ -63,6 +75,7 @@ export function BoardMemberForm({
         required
         maxLength={50}
         defaultValue={values.term_label}
+        onChange={(event) => setTerm(event.target.value)}
         error={errors.term_label}
         hint="Por exemplo, 2025–2027."
       />

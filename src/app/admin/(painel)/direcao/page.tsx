@@ -40,6 +40,13 @@ async function Board({
     listBoardAdmin(supabase),
     personOptions(supabase),
   ]);
+  const seats = groups.flatMap((group) =>
+    group.members.map((member) => ({
+      memberId: member.id,
+      personId: member.personId,
+      term: member.termLabel,
+    })),
+  );
   const notice =
     params.guardado === "1"
       ? "Membro acrescentado."
@@ -72,6 +79,7 @@ async function Board({
             id={null}
             idPrefix="novo"
             people={people}
+            seats={seats}
             initial={{ person_id: "", position: "", term_label: latestTerm(groups) }}
           />
         </InlineEditor>
@@ -109,6 +117,7 @@ async function Board({
                       id={member.id}
                       idPrefix={member.id}
                       people={people}
+                      seats={seats}
                       initial={{
                         person_id: member.personId,
                         position: member.position,

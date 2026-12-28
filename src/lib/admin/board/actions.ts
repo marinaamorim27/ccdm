@@ -21,6 +21,7 @@ import { createClient } from "@/lib/supabase/server";
 export type BoardMemberFormState = EntityFormState<BoardMemberValues>;
 
 const BOARD_PATH = "/admin/direcao";
+const ALREADY_IN_TERM = "Esta pessoa já faz parte deste mandato.";
 
 /** Acrescenta ou altera um membro da direção (só a direção). */
 export async function saveBoardMember(
@@ -46,6 +47,15 @@ export async function saveBoardMember(
   if (fd.get("id") && !id) return fail(SAVE_FAILED);
 
   const supabase = await createClient();
+  // A lista já esconde quem está no mandato; isto apanha listas desatualizadas.
+  const { data: same, error: readError } = await supabase
+    .from("board_members")
+    .select("id")
+    .eq("person_id", parsed.data.person_id)
+    .eq("term_label", parsed.data.term_label);
+  if (readError) return fail(SAVE_FAILED);
+  if (same.some((row) => row.id !== id)) return fail(CHECK_FIELDS, { person_id: ALREADY_IN_TERM });
+
   const result = id
     ? await supabase
         .from("board_members")

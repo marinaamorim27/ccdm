@@ -51,9 +51,9 @@ async function aboutOrder(page: Page, names: string[]) {
 
 async function addMember(page: Page, name: string, position: string) {
   await page.getByRole("button", { name: "Abrir" }).click();
+  await page.locator("#novo-mandato").fill(term);
   await page.getByLabel("Pessoa").first().selectOption({ label: name });
   await page.locator("#novo-cargo").fill(position);
-  await page.locator("#novo-mandato").fill(term);
   await page.getByRole("button", { name: "Acrescentar" }).click();
   await expect(page.getByRole("status")).toHaveText("Membro acrescentado.");
 }
@@ -75,6 +75,47 @@ test.describe.serial("direção", () => {
     const [first, second] = await aboutOrder(await context.newPage(), [ana, rui]);
     expect(first).toBeGreaterThan(-1);
     expect(second).toBeGreaterThan(first);
+    await context.close();
+  });
+
+  test("quem já está no mandato sai da lista, mas pode ser escolhido noutro", async ({
+    browser,
+    baseURL,
+  }) => {
+    const { context, page } = await staffPage(browser, baseURL!, direcao!);
+    await page.goto("/admin/direcao");
+    await page.getByRole("button", { name: "Abrir" }).click();
+    const options = page.locator("#novo-pessoa option");
+    await page.locator("#novo-mandato").fill(term);
+    await expect(options.filter({ hasText: ana })).toHaveCount(0);
+    await expect(options.filter({ hasText: rui })).toHaveCount(0);
+
+    // Noutro mandato volta a aparecer; ao voltar atrás, a escolha é desfeita.
+    await page.locator("#novo-mandato").fill(`${term} seguinte`);
+    await page.locator("#novo-pessoa").selectOption({ label: ana });
+    await page.locator("#novo-mandato").fill(term);
+    await expect(page.locator("#novo-pessoa")).toHaveValue("");
+
+    // Lista desatualizada: a pessoa entrou no mandato noutro separador.
+    const late = `${term} tardio`;
+    await page.locator("#novo-mandato").fill(late);
+    await page.locator("#novo-pessoa").selectOption({ label: ana });
+    await page.locator("#novo-cargo").fill("Vogal");
+    await adminClient()
+      .from("board_members")
+      .insert({ person_id: personIds[ana], position: "Secretária", term_label: late });
+    await page.getByRole("button", { name: "Acrescentar" }).click();
+    await expect(page.getByText("Esta pessoa já faz parte deste mandato.")).toBeVisible();
+    const { data } = await adminClient().from("board_members").select("id").eq("term_label", late);
+    expect(data).toHaveLength(1);
+    await adminClient().from("board_members").delete().eq("term_label", late);
+
+    // Ao editar, a pessoa da própria linha continua escolhida.
+    await page.goto("/admin/direcao");
+    const item = memberItem(page, ana);
+    await item.getByRole("button", { name: "Editar" }).click();
+    await expect(item.getByLabel("Pessoa")).toHaveValue(personIds[ana]);
+    await expect(item.locator("option").filter({ hasText: rui })).toHaveCount(0);
     await context.close();
   });
 
