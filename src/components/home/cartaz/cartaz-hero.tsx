@@ -52,8 +52,8 @@ export function CartazHero({ featured }: { featured: HomeFeatured }) {
           className={`relative z-10 px-5 pt-8 pb-12 md:px-0 md:pr-8 ${photo ? "md:w-[46%] md:pt-10 md:pb-16" : "md:py-16"}`}
         >
           {featured.kind === "event" ? (
-            // Texto grande e a negrito: o vermelho sobre preto cumpre o contraste para texto grande.
-            <p className="text-xl font-bold text-accent">
+            // Texto grande e a negrito: o vermelho aclarado sobre preto cumpre o contraste para texto grande.
+            <p className="text-xl font-bold text-accent-on-night">
               <EventDateText
                 iso={featured.item.startsAt}
                 allDay={featured.item.allDay}
@@ -70,7 +70,7 @@ export function CartazHero({ featured }: { featured: HomeFeatured }) {
             ) : (
               <Link
                 href={`/${featured.kind === "event" ? "agenda" : "noticias"}/${featured.item.slug}`}
-                className="hover:text-accent"
+                className="hover:text-accent-on-night"
               >
                 {title}
               </Link>

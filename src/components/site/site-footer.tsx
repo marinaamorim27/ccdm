@@ -8,7 +8,7 @@ const linkClass = "hover:text-on-night hover:underline underline-offset-4";
 /** Título visual de cada grupo; não é um heading, para não se misturar com os da página. */
 function GroupTitle({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} className="mb-4 font-semibold text-on-night">
+    <p id={id} className="mb-4 font-semibold text-paper-deep">
       {children}
     </p>
   );
@@ -56,7 +56,7 @@ export function SiteFooter({ contacts }: { contacts: ContactItem[] }) {
       <div className="mx-auto max-w-6xl px-5 md:px-8">
         <div className="grid gap-10 py-12 md:grid-cols-2 lg:grid-cols-[1.5fr_1.2fr_1.3fr_0.7fr]">
           <p className="leading-tight">
-            <span className="block text-2xl font-bold tracking-tight text-on-night">
+            <span className="block text-2xl font-bold tracking-tight text-paper-deep">
               {SITE_SHORT_NAME}
             </span>
             <span className="block max-w-48 text-sm text-balance">{SITE_NAME}</span>

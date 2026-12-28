@@ -22,7 +22,9 @@ export function SiteHeader() {
             loading="eager"
           />
           <span className="min-w-0 leading-tight">
-            <span className="block text-2xl font-bold tracking-tight">{SITE_SHORT_NAME}</span>
+            <span className="block text-2xl font-bold tracking-tight text-paper-deep">
+              {SITE_SHORT_NAME}
+            </span>
             <span className="block text-sm text-on-night-muted">{SITE_NAME}</span>
           </span>
         </Link>
@@ -32,7 +34,7 @@ export function SiteHeader() {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className="text-on-night underline-offset-8 hover:text-accent hover:underline"
+                  className="text-on-night underline-offset-8 hover:text-accent-on-night hover:underline"
                 >
                   {item.label}
                 </Link>

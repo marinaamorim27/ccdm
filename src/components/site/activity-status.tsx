@@ -10,7 +10,9 @@ type Props = { status: OperatingStatus; tone: "night" | "paper" };
 export function ActivityStatus({ status, tone }: Props) {
   const active = status === "ativa";
   const marker = active
-    ? "bg-accent border-accent"
+    ? tone === "night"
+      ? "bg-accent-on-night border-accent-on-night"
+      : "bg-accent border-accent"
     : tone === "night"
       ? "border-on-night-muted bg-transparent"
       : "border-muted bg-transparent";

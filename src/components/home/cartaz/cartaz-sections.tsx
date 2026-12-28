@@ -14,7 +14,7 @@ export function CartazActivities({ activities }: Pick<HomeContent, "activities">
   return (
     <section aria-labelledby="atividades" className="bg-night py-16 text-on-night md:py-24">
       <div className={container}>
-        <h2 id="atividades" className={sectionTitle}>
+        <h2 id="atividades" className={`${sectionTitle} text-paper-deep`}>
           Atividades
         </h2>
         {activities.length === 0 ? (
@@ -110,7 +110,7 @@ export function CartazMembership() {
         <span className="absolute top-1/2 right-[-10%] h-6 w-[140%] -translate-y-1/2 -rotate-[38deg] bg-ink/25" />
       </div>
       <div className={`relative ${container}`}>
-        <h2 id="socio" className={sectionTitle}>
+        <h2 id="socio" className={`${sectionTitle} text-paper-deep`}>
           {membership.title}
         </h2>
         <p className="mt-6 max-w-xl text-xl">{membership.text}</p>
@@ -129,7 +129,7 @@ export function CartazContacts({ contacts }: Pick<HomeContent, "contacts">) {
   return (
     <section aria-labelledby="contactos" className="bg-night py-16 text-on-night md:py-24">
       <div className={container}>
-        <h2 id="contactos" className={sectionTitle}>
+        <h2 id="contactos" className={`${sectionTitle} text-paper-deep`}>
           Contactos
         </h2>
         {contacts.length === 0 ? (
@@ -158,7 +158,7 @@ export function CartazContacts({ contacts }: Pick<HomeContent, "contacts">) {
         <p className="mt-10">
           <Link
             href="/contactos"
-            className="font-semibold underline underline-offset-4 hover:text-accent"
+            className="font-semibold underline underline-offset-4 hover:text-accent-on-night"
           >
             Enviar uma mensagem
           </Link>

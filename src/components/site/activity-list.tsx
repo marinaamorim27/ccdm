@@ -20,7 +20,8 @@ export function ActivityList({
   const night = tone === "night";
   const rule = night ? "border-on-night-muted/40" : "border-ink";
   const muted = night ? "text-on-night-muted" : "text-muted";
-  const hover = night ? "hover:text-accent" : "hover:text-accent-ink";
+  const title = night ? "text-paper-deep" : "";
+  const hover = night ? "hover:text-accent-on-night" : "hover:text-accent-ink";
   return (
     <ul className={`border-b ${rule} ${className}`}>
       {activities.map((activity) => (
@@ -29,7 +30,9 @@ export function ActivityList({
           className={`grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 border-t ${rule} py-5 md:grid-cols-[minmax(0,1fr)_14rem_6rem]`}
         >
           <div>
-            <Heading className="font-cartaz text-3xl leading-tight font-bold uppercase md:text-4xl">
+            <Heading
+              className={`font-cartaz text-3xl leading-tight font-bold uppercase md:text-4xl ${title}`}
+            >
               <Link href={`/atividades/${activity.slug}`} className={hover}>
                 {activity.name}
               </Link>

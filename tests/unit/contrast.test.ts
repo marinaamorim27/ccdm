@@ -36,6 +36,7 @@ describe("contraste dos tokens de cor", () => {
     ["accent-ink", "paper"],
     ["on-night", "night"],
     ["on-night-muted", "night"],
+    ["paper-deep", "night"],
     ["white", "accent"],
   ];
   for (const [fg, bg] of textPairs) {
@@ -44,7 +45,11 @@ describe("contraste dos tokens de cor", () => {
     });
   }
 
+  it("títulos em tom de areia sobre o vermelho ≥ 3:1 (texto grande)", () => {
+    expect(ratio(color("paper-deep"), color("accent"))).toBeGreaterThanOrEqual(3);
+  });
+
   it("vermelho sobre o fundo escuro ≥ 3:1 (texto grande e grafismo)", () => {
-    expect(ratio(color("accent"), color("night"))).toBeGreaterThanOrEqual(3);
+    expect(ratio(color("accent-on-night"), color("night"))).toBeGreaterThanOrEqual(3);
   });
 });
