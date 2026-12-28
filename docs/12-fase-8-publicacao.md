@@ -39,6 +39,7 @@ desliga sem uma autorização tua, dada no momento.
 - **Migrações:**
   - `pg_cron` ativado antes de aplicar;
   - as 7 migrações de `supabase/migrations/` aplicadas por ordem, sem alterações;
+  - em 28/12/2026, também a `20261228095603_texto_alternativo_opcional`;
   - o histórico de migrações tem as versões dos ficheiros, para um futuro `supabase db push` não as
     repetir;
   - **sem dados de exemplo:** o `seed.sql` nunca foi aplicado.
