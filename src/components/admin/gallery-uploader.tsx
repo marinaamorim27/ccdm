@@ -44,7 +44,6 @@ export function GalleryUploader({ galleryId }: { galleryId: string }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [alt, setAlt] = useState("");
-  const [altError, setAltError] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [result, setResult] = useState<{ summary: string; failed: Failure[] } | null>(null);
   const running = progress !== null;
@@ -58,11 +57,6 @@ export function GalleryUploader({ galleryId }: { galleryId: string }) {
   }, []);
 
   async function upload(list: File[]) {
-    if (!alt.trim()) {
-      setAltError("Escreva o texto alternativo.");
-      return;
-    }
-    setAltError(null);
     setResult(null);
     setProgress({ done: 0, total: list.length });
     const failed = await runUploads(
@@ -122,10 +116,8 @@ export function GalleryUploader({ galleryId }: { galleryId: string }) {
         label="Texto alternativo para estas fotografias"
         name="alt"
         id={`${id}-alt`}
-        required
         maxLength={300}
         hint={ALT_HINT}
-        error={altError ?? undefined}
         value={alt}
         onChange={(event) => setAlt(event.target.value)}
         disabled={running}

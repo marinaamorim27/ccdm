@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { SavedNotice } from "@/components/admin/saved-notice";
 import { Pagination } from "@/components/admin/content-list";
 import { PhotoUploader } from "@/components/admin/photo-uploader";
+import { photoLabel } from "@/lib/admin/media/options";
 import { listMediaAdmin } from "@/lib/admin/media/queries";
 import { requireStaff } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -89,13 +90,13 @@ async function Library({
                   // eslint-disable-next-line @next/next/no-img-element -- miniatura privada por URL assinado de curta duração
                   <img
                     src={photo.thumbUrl}
-                    alt={photo.alt}
+                    alt={photoLabel(photo.alt)}
                     loading="lazy"
                     className="aspect-[4/3] w-full object-cover"
                   />
                 ) : (
                   <span className="flex aspect-[4/3] items-center justify-center p-2 text-sm">
-                    {photo.alt}
+                    {photoLabel(photo.alt)}
                   </span>
                 )}
               </Link>

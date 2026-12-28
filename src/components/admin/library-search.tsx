@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 import { addLibraryPhoto } from "@/lib/admin/galleries/actions";
 import { searchPhotos } from "@/lib/admin/media/actions";
-import type { PhotoOption } from "@/lib/admin/media/options";
+import { photoLabel, type PhotoOption } from "@/lib/admin/media/options";
 
 /** "Juntar da biblioteca": procura fotografias já carregadas e junta-as à galeria. */
 export function LibrarySearch({ galleryId }: { galleryId: string }) {
@@ -116,7 +116,7 @@ export function LibrarySearch({ galleryId }: { galleryId: string }) {
                 type="button"
                 disabled={adding}
                 onClick={() => add(photo)}
-                aria-label={`Juntar «${photo.alt}»`}
+                aria-label={`Juntar «${photoLabel(photo.alt)}»`}
                 className="block w-full border-2 border-transparent focus-visible:border-accent disabled:opacity-60"
               >
                 {photo.thumbUrl ? (
@@ -124,7 +124,7 @@ export function LibrarySearch({ galleryId }: { galleryId: string }) {
                   <img src={photo.thumbUrl} alt="" className="aspect-[4/3] w-full object-cover" />
                 ) : (
                   <span className="flex aspect-[4/3] items-center justify-center bg-paper-deep p-2 text-sm">
-                    {photo.alt}
+                    {photoLabel(photo.alt)}
                   </span>
                 )}
               </button>

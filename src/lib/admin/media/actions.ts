@@ -22,11 +22,7 @@ export type MediaFormState =
   | { status: "error"; message: string; fieldErrors: Partial<Record<MediaField, string>> };
 
 const textsSchema = z.object({
-  alt: z
-    .string()
-    .trim()
-    .min(1, { error: "Escreva o texto alternativo." })
-    .max(300, { error: "O texto alternativo tem no máximo 300 caracteres." }),
+  alt: z.string().trim().max(300, { error: "O texto alternativo tem no máximo 300 caracteres." }),
   caption: z.string().trim().max(500, { error: "A legenda tem no máximo 500 caracteres." }),
   credit: z.string().trim().max(150, { error: "O crédito tem no máximo 150 caracteres." }),
 });

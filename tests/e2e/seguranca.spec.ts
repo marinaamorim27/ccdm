@@ -165,7 +165,7 @@ test("um editor não consegue usar a ação de convidar do administrador", async
 async function uploadFile(page: Page, file: { name: string; mimeType: string; buffer: Buffer }) {
   await page.goto("/admin/fotografias");
   await page.getByLabel("Escolher ou tirar fotografia").setInputFiles(file);
-  await page.getByLabel("Texto alternativo", { exact: true }).fill(`Ficheiro falso ${file.name}`);
+  await page.getByLabel("Texto alternativo (opcional)").fill(`Ficheiro falso ${file.name}`);
   await page.getByRole("button", { name: "Carregar" }).click();
 }
 

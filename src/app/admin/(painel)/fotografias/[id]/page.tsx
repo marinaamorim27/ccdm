@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { MediaEditForm } from "@/components/admin/media-edit-form";
+import { photoLabel } from "@/lib/admin/media/options";
 import { deleteMedia } from "@/lib/admin/media/actions";
 import { getMediaAdmin } from "@/lib/admin/media/queries";
 import { requireStaff } from "@/lib/auth/session";
@@ -42,7 +43,7 @@ async function Detail({ params }: { params: PageProps<"/admin/fotografias/[id]">
             // eslint-disable-next-line @next/next/no-img-element -- URL assinado de curta duração (fotografia privada)
             <img
               src={photo.url}
-              alt={photo.alt}
+              alt={photoLabel(photo.alt)}
               width={photo.width ?? undefined}
               height={photo.height ?? undefined}
               className="h-auto w-full border border-ink/15"
@@ -84,7 +85,7 @@ async function Detail({ params }: { params: PageProps<"/admin/fotografias/[id]">
             )}
           </section>
           {photo.canDelete ? (
-            <ConfirmDelete title={photo.alt} id={photo.id} action={deleteMedia} />
+            <ConfirmDelete title={photoLabel(photo.alt)} id={photo.id} action={deleteMedia} />
           ) : null}
         </div>
       </div>

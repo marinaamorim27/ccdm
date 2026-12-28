@@ -52,7 +52,6 @@ export function GalleryItemForm({
         label="Texto alternativo"
         name="alt"
         id={field("alt")}
-        required
         maxLength={300}
         defaultValue={values.alt}
         error={errors.alt}

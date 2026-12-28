@@ -3,7 +3,7 @@
 import { useId, useRef, useState, useTransition } from "react";
 import { PhotoUploader } from "@/components/admin/photo-uploader";
 import { searchPhotos } from "@/lib/admin/media/actions";
-import type { PhotoOption } from "@/lib/admin/media/options";
+import { photoLabel, type PhotoOption } from "@/lib/admin/media/options";
 
 function Thumb({ photo, className }: { photo: PhotoOption; className?: string }) {
   if (!photo.thumbUrl) {
@@ -11,12 +11,18 @@ function Thumb({ photo, className }: { photo: PhotoOption; className?: string })
       <span
         className={`flex items-center justify-center bg-paper-deep p-2 text-sm ${className ?? ""}`}
       >
-        {photo.alt}
+        {photoLabel(photo.alt)}
       </span>
     );
   }
-  // eslint-disable-next-line @next/next/no-img-element -- miniatura privada por URL assinado de curta duração
-  return <img src={photo.thumbUrl} alt={photo.alt} className={`object-cover ${className ?? ""}`} />;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- miniatura privada por URL assinado de curta duração
+    <img
+      src={photo.thumbUrl}
+      alt={photoLabel(photo.alt)}
+      className={`object-cover ${className ?? ""}`}
+    />
+  );
 }
 
 /**

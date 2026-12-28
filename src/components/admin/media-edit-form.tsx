@@ -30,7 +30,6 @@ function MediaEditFormFields({
       <TextField
         label="Texto alternativo"
         name="alt"
-        required
         maxLength={300}
         defaultValue={alt}
         hint="Descreva o que se vê, para quem não pode ver a imagem."

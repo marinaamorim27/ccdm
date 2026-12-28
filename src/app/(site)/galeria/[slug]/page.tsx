@@ -63,13 +63,17 @@ export default async function GalleryPage({ params }: PageProps<"/galeria/[slug]
           <EmptyNote>Este álbum ainda não tem fotografias.</EmptyNote>
         ) : (
           <ul className="columns-1 gap-6 sm:columns-2 lg:columns-3">
-            {gallery.items.map((photo) => (
+            {gallery.items.map((photo, index) => (
               <li key={photo.src} className="mb-6 break-inside-avoid">
                 <figure>
                   <a
                     href={photo.src}
                     className="block"
-                    aria-label={`Abrir a fotografia: ${photo.alt}`}
+                    aria-label={
+                      photo.alt
+                        ? `Abrir a fotografia: ${photo.alt}`
+                        : `Abrir a fotografia ${index + 1}`
+                    }
                   >
                     <Image
                       src={photo.src}

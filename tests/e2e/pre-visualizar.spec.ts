@@ -27,7 +27,7 @@ async function uploadPhoto(page: Page, alt: string) {
   await page
     .getByLabel("Escolher ou tirar fotografia")
     .setInputFiles({ name: "capa.jpg", mimeType: "image/jpeg", buffer: await jpeg() });
-  await page.getByLabel("Texto alternativo", { exact: true }).fill(alt);
+  await page.getByLabel("Texto alternativo (opcional)").fill(alt);
   await page.getByRole("button", { name: "Carregar" }).click();
   await expect(page.getByRole("status")).toContainText("Fotografia carregada");
 }

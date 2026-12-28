@@ -60,12 +60,13 @@ const publicPhotoUrl: PhotoUrl = (row) =>
   row.is_public && row.bucket === PUBLIC_BUCKET ? publicMediaUrl(row.storage_path) : null;
 
 function toPhoto(row: MediaRow, url: PhotoUrl = publicPhotoUrl): Photo | undefined {
-  if (!row || !row.width || !row.height || !row.alt_text.trim()) return undefined;
+  if (!row || !row.width || !row.height) return undefined;
   const src = url(row);
   if (!src) return undefined;
   return {
     src,
-    alt: row.alt_text,
+    // Sem texto alternativo, a imagem é tratada como decorativa (alt vazio).
+    alt: row.alt_text.trim(),
     width: row.width,
     height: row.height,
     ...(row.credit ? { credit: row.credit } : {}),

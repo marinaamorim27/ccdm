@@ -21,7 +21,6 @@ export async function ingestUpload(supabase: Db, input: IngestInput): Promise<{ 
   if (!UPLOAD_PATH.test(input.uploadPath))
     throw new MediaError("Envio inválido. Volte a carregar a fotografia.");
   const alt = input.alt.trim();
-  if (!alt) throw new MediaError("Escreva o texto alternativo.");
 
   const bucket = supabase.storage.from(PRIVATE_BUCKET);
   try {

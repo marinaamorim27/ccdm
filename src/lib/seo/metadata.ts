@@ -24,7 +24,7 @@ export function pageMetadata(input: {
         url: input.image.src,
         width: input.image.width,
         height: input.image.height,
-        alt: input.image.alt,
+        ...(input.image.alt ? { alt: input.image.alt } : {}),
       }
     : { url: DEFAULT_SHARE_IMAGE };
   return {

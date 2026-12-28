@@ -51,7 +51,7 @@ async function uploadPhoto(page: Page, alt: string) {
   await page
     .getByLabel("Escolher ou tirar fotografia")
     .setInputFiles({ name: "jogo.jpg", mimeType: "image/jpeg", buffer: await jpeg() });
-  await page.getByLabel("Texto alternativo", { exact: true }).fill(alt);
+  await page.getByLabel("Texto alternativo (opcional)").fill(alt);
   await page.getByRole("button", { name: "Carregar" }).click();
   await expect(page.getByRole("status")).toContainText("Fotografia carregada");
   await expect(page.getByRole("link", { name: alt })).toBeVisible();
@@ -87,32 +87,42 @@ test.describe("Fotografias", () => {
     await context.close();
   });
 
-  test("sem texto alternativo, o carregamento mostra o erro junto ao campo e não grava", async ({
+  test("sem texto alternativo, a fotografia grava, serve de capa e aparece no site", async ({
     browser,
     baseURL,
   }) => {
     const { context, page } = await staffPage(browser, baseURL!, editor!);
-    const { count: before } = await adminClient()
-      .from("media")
-      .select("id", { count: "exact", head: true })
-      // Só as deste utilizador: outros testes carregam fotografias ao mesmo tempo.
-      .eq("created_by", editor!.id);
-    await page.goto("/admin/fotografias");
+    await page.goto("/admin/noticias/nova");
+    const title = `Notícia sem texto na foto ${randomUUID().slice(0, 8)}`;
+    await page.getByLabel("Título").fill(title);
+    await page.getByRole("button", { name: "Carregar fotografia" }).click();
     await page
       .getByLabel("Escolher ou tirar fotografia")
       .setInputFiles({ name: "jogo.jpg", mimeType: "image/jpeg", buffer: await jpeg() });
-    await page.getByRole("button", { name: "Carregar" }).click();
-    await expect(page.getByText("Escreva o texto alternativo.")).toBeVisible();
-    await expect(page.getByLabel("Texto alternativo", { exact: true })).toHaveAttribute(
-      "aria-invalid",
-      "true",
-    );
-    const { count: after } = await adminClient()
-      .from("media")
-      .select("id", { count: "exact", head: true })
-      // Só as deste utilizador: outros testes carregam fotografias ao mesmo tempo.
-      .eq("created_by", editor!.id);
-    expect(after).toBe(before);
+    await expect(page.getByLabel("Texto alternativo (opcional)")).toBeVisible();
+    await page.getByRole("button", { name: "Carregar", exact: true }).click();
+    await expect(page.getByRole("img", { name: "Fotografia sem texto alternativo" })).toBeVisible();
+    await page.getByRole("button", { name: "Publicar" }).click();
+    await expect(page).toHaveURL(/\/admin\/noticias\?guardado=publish$/);
+
+    const { data: news } = await adminClient()
+      .from("news")
+      .select("id, slug, cover_media_id")
+      .eq("title", title)
+      .single();
+    await page.goto(`/noticias/${news!.slug}`);
+    const image = page.locator("main header img");
+    await expect(image).toHaveAttribute("alt", "");
+    await expect
+      .poll(() => image.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0);
+
+    // A biblioteca continua a abrir a fotografia, e gravar sem texto é aceite.
+    await page.goto(`/admin/fotografias/${news!.cover_media_id}`);
+    await page.getByLabel("Crédito").fill("Direção");
+    await page.getByRole("button", { name: "Guardar" }).click();
+    await expect(page).toHaveURL(/\/admin\/fotografias\?guardado=save$/);
+    await adminClient().from("news").delete().eq("id", news!.id);
     await context.close();
   });
 
@@ -121,7 +131,7 @@ test.describe("Fotografias", () => {
     const alt = `Treino ${randomUUID().slice(0, 8)}`;
     await uploadPhoto(page, alt);
     await page.getByRole("link", { name: alt }).click();
-    await page.getByLabel("Texto alternativo", { exact: true }).fill(`${alt} ao fim da tarde`);
+    await page.getByLabel("Texto alternativo (opcional)").fill(`${alt} ao fim da tarde`);
     await page.getByLabel("Crédito").fill("Direção do CCDM");
     await page.getByRole("button", { name: "Guardar" }).click();
     await expect(page.getByRole("status")).toContainText("Guardado");
@@ -195,7 +205,7 @@ test("no telemóvel (360 px) a biblioteca e o carregador não têm deslocação 
   await page
     .getByLabel("Escolher ou tirar fotografia")
     .setInputFiles({ name: "jogo.jpg", mimeType: "image/jpeg", buffer: await jpeg() });
-  await expect(page.getByLabel("Texto alternativo", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Texto alternativo (opcional)")).toBeVisible();
   expect(await hasNoHorizontalScroll(page)).toBe(true);
   await context.close();
 });

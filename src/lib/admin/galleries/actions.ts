@@ -13,13 +13,7 @@ import {
   titleField,
   type ContentFormState,
 } from "@/lib/admin/content-form";
-import {
-  CHECK_FIELDS,
-  optionalText,
-  readUuid,
-  requiredText,
-  type EntityFormState,
-} from "@/lib/admin/fields";
+import { CHECK_FIELDS, optionalText, readUuid, type EntityFormState } from "@/lib/admin/fields";
 import { galleryItemIds } from "@/lib/admin/galleries/queries";
 import {
   ALREADY_IN_GALLERY,
@@ -174,7 +168,7 @@ export async function deleteGallery(_: DeleteState, fd: FormData): Promise<Delet
 const uploadInput = z.object({
   galleryId: z.uuid(),
   uploadPath: z.string().min(1).max(200),
-  alt: z.string().trim().min(1, { error: "Escreva o texto alternativo." }).max(300, {
+  alt: z.string().trim().max(300, {
     error: "O texto alternativo tem no máximo 300 caracteres.",
   }),
 });
@@ -251,8 +245,6 @@ export async function addUploadToGallery(
   return { ok: true };
 }
 
-const NO_ALT = "Esta fotografia não tem texto alternativo. Escreva-o primeiro em Fotografias.";
-
 /** Lê a galeria (slug e estado) para decidir o que atualizar no site. */
 async function readGallery(supabase: Db, id: string) {
   const { data } = await supabase
@@ -314,11 +306,7 @@ export type GalleryItemState = EntityFormState<GalleryItemValues>;
 
 const itemSchema = z.object({
   caption: optionalText(500, "A legenda tem no máximo 500 caracteres."),
-  alt: requiredText(
-    300,
-    "Escreva o texto alternativo.",
-    "O texto alternativo tem no máximo 300 caracteres.",
-  ),
+  alt: z.string().trim().max(300, { error: "O texto alternativo tem no máximo 300 caracteres." }),
 });
 
 /** Código do Postgres quando a fotografia já não está na galeria. */
@@ -414,11 +402,10 @@ export async function addLibraryPhoto(_: AddLibraryState, fd: FormData): Promise
   const supabase = await createClient();
   const [gallery, media] = await Promise.all([
     readGallery(supabase, galleryId),
-    supabase.from("media").select("alt_text").eq("id", mediaId).maybeSingle(),
+    supabase.from("media").select("id").eq("id", mediaId).maybeSingle(),
   ]);
   if (!gallery) return { status: "error", message: "Esta galeria já não existe." };
   if (!media.data) return { status: "error", message: "Esta fotografia já não existe." };
-  if (!media.data.alt_text.trim()) return { status: "error", message: NO_ALT };
 
   const { error } = await supabase.from("gallery_items").insert({
     gallery_id: galleryId,

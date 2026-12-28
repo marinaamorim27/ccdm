@@ -51,14 +51,13 @@ export function PhotoUploader({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const fail = (message: string, field: "file" | "alt" = "file") =>
-    setState({ status: "error", message, fieldErrors: { [field]: message } });
+  const fail = (message: string) =>
+    setState({ status: "error", message, fieldErrors: { file: message } });
 
   // Sem <form> próprio: este carregador também aparece dentro do formulário
   // de uma notícia ou de um evento, e não se podem encaixar formulários.
   function submit() {
     if (!file) return fail("Escolha uma fotografia.");
-    if (!texts.alt.trim()) return fail("Escreva o texto alternativo.", "alt");
     const fd = new FormData();
     fd.set("alt", texts.alt);
     fd.set("caption", texts.caption);
@@ -135,7 +134,6 @@ export function PhotoUploader({
             label="Texto alternativo"
             name="alt"
             id={`${formId}-alt`}
-            required
             maxLength={300}
             hint={ALT_HINT}
             error={errors.alt}

@@ -221,9 +221,9 @@ select throws_ok(
   $$insert into public.events (slug, title, starts_at, ends_at)
     values ('evento', 'Evento', now(), now() - interval '1 hour')$$,
   '23514', null, 'um evento não pode terminar antes de começar');
-select throws_ok(
+select lives_ok(
   $$update public.media set is_public = true where storage_path = 'privada.webp'$$,
-  '23514', null, 'uma imagem só fica pública com texto alternativo');
+  'uma imagem pode ficar pública sem texto alternativo');
 select throws_ok(
   $$insert into public.schedules (activity_id, weekday, start_time, end_time)
     values ('b0000000-0000-0000-0000-000000000001', 8, '18:00', '19:00')$$,

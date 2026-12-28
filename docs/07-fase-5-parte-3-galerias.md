@@ -60,7 +60,7 @@ Regras de publicação:
 
 **2. Acrescentar fotografias:**
 - escolhem-se várias fotografias de uma vez;
-- há um texto alternativo comum, com a ajuda "Descreva o que se vê, por exemplo «Jogo CCDM contra
+- há um texto alternativo comum, opcional desde 28/12/2026, com a ajuda "Descreva o que se vê, por exemplo «Jogo CCDM contra
   Adversário, 13 de dezembro». Depois pode melhorar o texto de cada fotografia.";
 - aparece o aviso "Fotografias de menores precisam de autorização dos pais.";
 - as fotografias sobem duas de cada vez, com o progresso anunciado aos leitores de ecrã ("A carregar 3 de

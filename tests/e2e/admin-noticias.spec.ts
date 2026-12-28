@@ -95,7 +95,7 @@ async function uploadCover(page: Page, alt: string) {
   await page
     .getByLabel("Escolher ou tirar fotografia")
     .setInputFiles({ name: "capa.jpg", mimeType: "image/jpeg", buffer });
-  await page.getByLabel("Texto alternativo", { exact: true }).fill(alt);
+  await page.getByLabel("Texto alternativo (opcional)").fill(alt);
   await page.getByRole("button", { name: "Carregar", exact: true }).click();
   await expect(page.getByRole("img", { name: alt })).toBeVisible();
 }

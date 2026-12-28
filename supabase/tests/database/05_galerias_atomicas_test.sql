@@ -53,12 +53,21 @@ select is(
 
 select throws_ok(
   $$ select public.save_gallery_item('a2000000-0000-0000-0000-000000000001',
-       'c2000000-0000-0000-0000-000000000001', 'Legenda que não pode ficar', '  ') $$,
-  '23514', null, 'um texto alternativo vazio é recusado'
+       'c2000000-0000-0000-0000-000000000001', 'Legenda que não pode ficar', repeat('x', 301)) $$,
+  '23514', null, 'um texto alternativo com mais de 300 caracteres é recusado'
 );
 select is(
   (select caption from public.gallery_items where media_id = 'c2000000-0000-0000-0000-000000000001'),
   'Legenda nova', 'e a legenda também não muda (tudo ou nada)'
+);
+select lives_ok(
+  $$ select public.save_gallery_item('a2000000-0000-0000-0000-000000000001',
+       'c2000000-0000-0000-0000-000000000001', 'Legenda nova', '  ') $$,
+  'o texto alternativo é opcional'
+);
+select is(
+  (select alt_text from public.media where id = 'c2000000-0000-0000-0000-000000000001'),
+  '', 'e fica vazio'
 );
 select throws_ok(
   $$ select public.save_gallery_item('a2000000-0000-0000-0000-000000000001',

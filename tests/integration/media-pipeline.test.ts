@@ -169,7 +169,7 @@ describe("envio e processamento", () => {
     expect(original).toBeNull();
   });
 
-  it("recusa caminhos fora de envios/ e texto alternativo vazio", async () => {
+  it("recusa caminhos fora de envios/ e envios que não existem", async () => {
     await expect(
       ingestUpload(editor, { uploadPath: "exemplo/futebol-22.webp", alt: "x" }),
     ).rejects.toThrow(MediaError);

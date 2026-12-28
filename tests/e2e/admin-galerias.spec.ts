@@ -214,6 +214,33 @@ test.describe("galerias", () => {
     await context.close();
   });
 
+  test("carregar sem texto alternativo é aceite e aparece no site", async ({
+    browser,
+    baseURL,
+  }) => {
+    const gallery = await seedGallery(unique("Sem texto"), editor!.id, true);
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    await page.goto(`/admin/galerias/${gallery.id}`);
+    await chooseFiles(page, [
+      { name: "a.jpg", mimeType: "image/jpeg", buffer: await jpeg("#aa0000") },
+    ]);
+    await page.getByRole("button", { name: "Carregar 1 fotografia" }).click();
+    await expect(page.getByRole("img", { name: "Fotografia 1" })).toBeVisible({ timeout: 30_000 });
+    await page.goto(`/galeria/${gallery.slug}`);
+    await expect(page.getByRole("link", { name: "Abrir a fotografia 1" })).toBeVisible();
+    // Marca a fotografia para a limpeza no fim do ficheiro.
+    const { data } = await adminClient()
+      .from("gallery_items")
+      .select("media_id")
+      .eq("gallery_id", gallery.id)
+      .single();
+    await adminClient()
+      .from("media")
+      .update({ alt_text: `Limpar ${tag}` })
+      .eq("id", data!.media_id);
+    await context.close();
+  });
+
   test("Subir muda a ordem no site", async ({ browser, baseURL }) => {
     const gallery = await seedGallery(unique("Ordem"), editor!.id, true);
     const { context, page } = await staffPage(browser, baseURL!, editor!);
