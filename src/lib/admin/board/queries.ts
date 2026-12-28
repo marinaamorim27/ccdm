@@ -46,10 +46,12 @@ export async function listBoardAdmin(supabase: Db): Promise<BoardGroup[]> {
 }
 
 /** Ordem atual (id e mandato) de todos os membros. */
-export async function boardRows(supabase: Db): Promise<{ id: string; term_label: string }[]> {
+export async function boardRows(
+  supabase: Db,
+): Promise<{ id: string; term_label: string; sort_order: number }[]> {
   const { data, error } = await supabase
     .from("board_members")
-    .select("id, term_label")
+    .select("id, term_label, sort_order")
     .order("sort_order")
     .order("created_at")
     .order("id");

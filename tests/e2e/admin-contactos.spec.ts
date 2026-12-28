@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { adminClient } from "../support/supabase";
-import { captureAction, replayAction } from "./support/actions";
+import { clickAndSave, captureAction, replayAction } from "./support/actions";
 import {
   createStaff,
   hasNoHorizontalScroll,
@@ -92,7 +92,7 @@ test.describe("contactos", () => {
     await seedContact(second, 900_010);
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto("/admin/contactos");
-    await page.getByRole("button", { name: `Subir «${second}»` }).click();
+    await clickAndSave(page, page.getByRole("button", { name: `Subir «${second}»` }));
     // Outros testes acrescentam contactos ao mesmo tempo: espera pela nova ordem.
     await expect
       .poll(async () => {

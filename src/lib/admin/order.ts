@@ -19,6 +19,18 @@ export function orderValues(ids: string[]): { id: string; sort_order: number }[]
   return ids.map((id, index) => ({ id, sort_order: (index + 1) * 10 }));
 }
 
+/**
+ * Só as linhas cuja ordem muda mesmo: trocar duas linhas grava duas, e não a
+ * lista inteira.
+ */
+export function orderChanges(
+  current: { id: string; sort_order: number }[],
+  ids: string[],
+): { id: string; sort_order: number }[] {
+  const before = new Map(current.map((row) => [row.id, row.sort_order]));
+  return orderValues(ids).filter((row) => before.get(row.id) !== row.sort_order);
+}
+
 export function parseDirection(value: FormDataEntryValue | null): Direction | null {
   return value === "up" || value === "down" ? value : null;
 }

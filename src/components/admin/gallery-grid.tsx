@@ -2,6 +2,7 @@ import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { GalleryItemForm } from "@/components/admin/gallery-item-form";
 import { InlineEditor } from "@/components/admin/inline-editor";
 import { LibrarySearch } from "@/components/admin/library-search";
+import { MovableList } from "@/components/admin/movable-list";
 import { MoveButtons } from "@/components/admin/move-buttons";
 import { photoLabel } from "@/lib/admin/media/options";
 import { moveGalleryItem, removeGalleryItem, setGalleryCover } from "@/lib/admin/galleries/actions";
@@ -24,7 +25,10 @@ export function GalleryGrid({
       {items.length === 0 ? (
         <p className="text-muted">Ainda não há fotografias nesta galeria.</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4 lg:grid-cols-5">
+        <MovableList
+          ids={items.map((row) => row.mediaId)}
+          className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4 lg:grid-cols-5"
+        >
           {items.map((item, index) => {
             const label = photoLabel(item.alt, `Fotografia ${index + 1}`);
             const isCover = item.mediaId === coverMediaId;
@@ -53,8 +57,6 @@ export function GalleryGrid({
                   id={item.mediaId}
                   label={label}
                   action={moveGalleryItem}
-                  first={index === 0}
-                  last={index === items.length - 1}
                   fields={fields}
                 />
                 <InlineEditor
@@ -102,7 +104,7 @@ export function GalleryGrid({
               </li>
             );
           })}
-        </ul>
+        </MovableList>
       )}
     </div>
   );

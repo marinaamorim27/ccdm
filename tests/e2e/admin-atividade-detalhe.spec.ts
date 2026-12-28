@@ -459,6 +459,69 @@ test.describe("página da atividade", () => {
     await context.close();
   });
 
+  test("Subir e Descer mudam a ordem logo, antes de o servidor responder", async ({
+    browser,
+    baseURL,
+  }) => {
+    const activity = await seedActivity();
+    const { data: tab } = await adminClient()
+      .from("activity_sections")
+      .insert({ activity_id: activity.id, kind: "lista", title: "Peças", sort_order: 1 })
+      .select("id")
+      .single();
+    const names = ["Peça A", "Peça B", "Peça C"];
+    await adminClient()
+      .from("activity_section_items")
+      .insert(
+        names.map((title, index) => ({
+          section_id: tab!.id,
+          title,
+          is_public: true,
+          sort_order: index + 1,
+        })),
+      );
+    const { context, page } = await staffPage(browser, baseURL!, direcao!);
+    await page.goto(`/admin/atividades/${activity.id}`);
+    const row = section(page, "Separadores da página")
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("button", { name: "Subir «Peças»" }) });
+    await row.getByRole("button", { name: "Editar" }).first().click();
+    const items = row.getByRole("listitem");
+    await expect(items).toContainText(names);
+
+    // O servidor fica à espera: a lista tem de mudar na mesma, com dois toques seguidos.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/admin/atividades/**", async (route) => {
+      if (route.request().method() === "POST") await held;
+      await route.continue();
+    });
+    const down = page.getByRole("button", { name: "Descer «Peça A»" });
+    await down.click();
+    await expect(items).toContainText(["Peça B", "Peça A", "Peça C"], { timeout: 1000 });
+    await expect(down).toBeFocused();
+    await down.click();
+    await expect(items).toContainText(["Peça B", "Peça C", "Peça A"], { timeout: 1000 });
+    await expect(down).toBeDisabled();
+    release();
+
+    const saved = async () => {
+      const { data } = await adminClient()
+        .from("activity_section_items")
+        .select("title")
+        .eq("section_id", tab!.id)
+        .order("sort_order");
+      return data!.map((item) => item.title);
+    };
+    await expect.poll(saved).toEqual(["Peça B", "Peça C", "Peça A"]);
+    await page.waitForLoadState("networkidle");
+    await expect(items).toContainText(["Peça B", "Peça C", "Peça A"]);
+    await page.reload();
+    await row.getByRole("button", { name: "Editar" }).first().click();
+    await expect(items).toContainText(["Peça B", "Peça C", "Peça A"]);
+    await context.close();
+  });
+
   test("horário com fim antes do início mostra o erro e mantém os valores", async ({
     browser,
     baseURL,

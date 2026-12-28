@@ -1,6 +1,7 @@
 import { AddBox, Section } from "@/components/admin/activity-sections";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { InlineEditor } from "@/components/admin/inline-editor";
+import { MovableList } from "@/components/admin/movable-list";
 import { MoveButtons } from "@/components/admin/move-buttons";
 import { Portrait } from "@/components/admin/portrait";
 import { SectionForm, SectionItemForm } from "@/components/admin/section-form";
@@ -42,8 +43,8 @@ export function PageSections({ activity }: { activity: ActivityEditable }) {
           : "Só a Direção altera os separadores."
       }
     >
-      <ul className="border-t border-ink/15">
-        {sections.map((section, index) => {
+      <MovableList ids={sections.map((row) => row.id)} className="border-t border-ink/15">
+        {sections.map((section) => {
           const summary = (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="min-w-0">
@@ -54,13 +55,7 @@ export function PageSections({ activity }: { activity: ActivityEditable }) {
                 <span className="block text-sm text-muted">{SECTION_SOURCE[section.kind]}</span>
               </span>
               {canEdit ? (
-                <MoveButtons
-                  id={section.id}
-                  label={section.title}
-                  action={moveSection}
-                  first={index === 0}
-                  last={index === sections.length - 1}
-                />
+                <MoveButtons id={section.id} label={section.title} action={moveSection} />
               ) : null}
             </div>
           );
@@ -104,7 +99,7 @@ export function PageSections({ activity }: { activity: ActivityEditable }) {
             </li>
           );
         })}
-      </ul>
+      </MovableList>
       {canEdit ? (
         <AddBox label="Acrescentar separador">
           <SectionForm
@@ -134,8 +129,8 @@ function Items({ section, kind }: { section: PageSectionAdmin; kind: ListKind })
   return (
     <div className="mb-8 border-l-4 border-ink/15 pl-4">
       {items.length === 0 ? <p>A lista ainda está vazia.</p> : null}
-      <ul>
-        {items.map((item, index) => (
+      <MovableList ids={items.map((row) => row.id)}>
+        {items.map((item) => (
           <li key={item.id}>
             <InlineEditor
               summary={
@@ -159,13 +154,7 @@ function Items({ section, kind }: { section: PageSectionAdmin; kind: ListKind })
                       </span>
                     </span>
                   </span>
-                  <MoveButtons
-                    id={item.id}
-                    label={item.title}
-                    action={moveSectionItem}
-                    first={index === 0}
-                    last={index === items.length - 1}
-                  />
+                  <MoveButtons id={item.id} label={item.title} action={moveSectionItem} />
                 </div>
               }
             >
@@ -191,7 +180,7 @@ function Items({ section, kind }: { section: PageSectionAdmin; kind: ListKind })
             </InlineEditor>
           </li>
         ))}
-      </ul>
+      </MovableList>
       <AddBox label={kind === "equipas" ? "Acrescentar jogador" : "Acrescentar à lista"}>
         <SectionItemForm
           id={null}

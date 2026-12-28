@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { SavedNotice } from "@/components/admin/saved-notice";
+import { MovableList } from "@/components/admin/movable-list";
 import { MoveButtons } from "@/components/admin/move-buttons";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { ActivityStatus } from "@/components/site/activity-status";
@@ -62,8 +63,8 @@ async function List({
       {activities.length === 0 ? (
         <p className="mt-8">Ainda não há atividades.</p>
       ) : (
-        <ul className="mt-6 border-t border-ink/15">
-          {activities.map((activity, index) => (
+        <MovableList ids={activities.map((row) => row.id)} className="mt-6 border-t border-ink/15">
+          {activities.map((activity) => (
             <li
               key={activity.id}
               className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/15 py-3"
@@ -82,17 +83,11 @@ async function List({
                 </span>
               </div>
               {canEdit ? (
-                <MoveButtons
-                  id={activity.id}
-                  label={activity.name}
-                  action={moveActivity}
-                  first={index === 0}
-                  last={index === activities.length - 1}
-                />
+                <MoveButtons id={activity.id} label={activity.name} action={moveActivity} />
               ) : null}
             </li>
           ))}
-        </ul>
+        </MovableList>
       )}
     </>
   );

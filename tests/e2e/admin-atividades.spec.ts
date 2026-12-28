@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { adminClient } from "../support/supabase";
-import { captureAction, replayAction } from "./support/actions";
+import { clickAndSave, captureAction, replayAction } from "./support/actions";
 import {
   createStaff,
   hasNoHorizontalScroll,
@@ -159,7 +159,7 @@ test.describe("atividades", () => {
     await seedActivity(second, { sort_order: 900_001 });
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto("/admin/atividades");
-    await page.getByRole("button", { name: `Subir «${second}»` }).click();
+    await clickAndSave(page, page.getByRole("button", { name: `Subir «${second}»` }));
     await expect
       .poll(async () => {
         const names = await page.getByRole("listitem").getByRole("link").allInnerTexts();

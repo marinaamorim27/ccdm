@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext, Locator, Page } from "@playwright/test";
 
 /** Pedido de uma Server Action, tal como o browser o enviou. */
 export type CapturedAction = { url: string; headers: Record<string, string>; body: Buffer };
@@ -45,4 +45,18 @@ export async function replayAction(context: BrowserContext, action: CapturedActi
     data: action.body,
     maxRedirects: 0,
   });
+}
+
+/**
+ * Carrega num botão e espera que o servidor responda à ação. Para "Subir" e
+ * "Descer", em que o ecrã muda antes de ficar gravado.
+ */
+export async function clickAndSave(page: Page, button: Locator): Promise<void> {
+  const response = page.waitForResponse(
+    (candidate) =>
+      candidate.request().method() === "POST" &&
+      Boolean(candidate.request().headers()["next-action"]),
+  );
+  await button.click();
+  await (await response).finished();
 }

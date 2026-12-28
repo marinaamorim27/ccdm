@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orderValues, reorder } from "@/lib/admin/order";
+import { orderValues, reorder, orderChanges } from "@/lib/admin/order";
 
 describe("reorder", () => {
   it("sobe e desce um elemento", () => {
@@ -15,6 +15,16 @@ describe("reorder", () => {
     expect(orderValues(["x", "y"])).toEqual([
       { id: "x", sort_order: 10 },
       { id: "y", sort_order: 20 },
+    ]);
+  });
+});
+
+describe("orderChanges", () => {
+  it("trocar duas linhas grava só essas duas", () => {
+    const current = ["a", "b", "c", "d"].map((id, index) => ({ id, sort_order: (index + 1) * 10 }));
+    expect(orderChanges(current, ["a", "c", "b", "d"])).toEqual([
+      { id: "c", sort_order: 20 },
+      { id: "b", sort_order: 30 },
     ]);
   });
 });

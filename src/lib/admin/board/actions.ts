@@ -69,9 +69,8 @@ export async function saveBoardMember(
   if (result.error || !result.data) return fail(SAVE_FAILED);
 
   // Mantém os membros de cada mandato seguidos (um membro novo fica no fim do seu mandato).
-  if (
-    (await writeOrder(supabase, "board_members", boardSequence(await boardRows(supabase)))) !== "ok"
-  )
+  const rows = await boardRows(supabase);
+  if ((await writeOrder(supabase, "board_members", rows, boardSequence(rows))) !== "ok")
     return fail(SAVE_FAILED);
   refreshTags("board");
   return {
@@ -101,8 +100,9 @@ export async function moveBoardMember(fd: FormData): Promise<void> {
   const direction = parseDirection(fd.get("direction"));
   if (id && direction) {
     const supabase = await createClient();
-    const next = moveInBoard(await boardRows(supabase), id, direction);
-    if (next) await writeOrder(supabase, "board_members", next);
+    const rows = await boardRows(supabase);
+    const next = moveInBoard(rows, id, direction);
+    if (next) await writeOrder(supabase, "board_members", rows, next);
     refreshTags("board");
   }
 }

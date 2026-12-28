@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { clickAndSave } from "./support/actions";
 import { adminClient } from "../support/supabase";
 import {
   createStaff,
@@ -123,7 +124,7 @@ test.describe.serial("direção", () => {
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto("/admin/direcao");
     const section = page.getByRole("region", { name: term });
-    await section.getByRole("button", { name: `Descer «${ana}»` }).click();
+    await clickAndSave(page, section.getByRole("button", { name: `Descer «${ana}»` }));
     await expect(section.getByRole("button", { name: `Subir «${rui}»` })).toBeDisabled();
     const [anaAt, ruiAt] = await aboutOrder(await context.newPage(), [ana, rui]);
     expect(ruiAt).toBeLessThan(anaAt);

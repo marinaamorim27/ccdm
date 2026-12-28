@@ -1,5 +1,6 @@
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { InlineEditor, OpenEditorButton } from "@/components/admin/inline-editor";
+import { MovableList } from "@/components/admin/movable-list";
 import { MoveButtons } from "@/components/admin/move-buttons";
 import { ScheduleForm } from "@/components/admin/schedule-form";
 import { StaffForm } from "@/components/admin/staff-form";
@@ -73,8 +74,8 @@ export function TeamsSection({ activity }: { activity: ActivityEditable }) {
         </p>
       ) : null}
       {teams.length === 0 ? <p>Ainda não há equipas.</p> : null}
-      <ul className="border-t border-ink/15">
-        {teams.map((team, index) => {
+      <MovableList ids={teams.map((row) => row.id)} className="border-t border-ink/15">
+        {teams.map((team) => {
           const summary = (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span>
@@ -84,15 +85,7 @@ export function TeamsSection({ activity }: { activity: ActivityEditable }) {
                   {[team.ageGroup, team.season, team.competition].filter(Boolean).join(" · ")}
                 </span>
               </span>
-              {canEdit ? (
-                <MoveButtons
-                  id={team.id}
-                  label={team.name}
-                  action={moveTeam}
-                  first={index === 0}
-                  last={index === teams.length - 1}
-                />
-              ) : null}
+              {canEdit ? <MoveButtons id={team.id} label={team.name} action={moveTeam} /> : null}
             </div>
           );
           return (
@@ -122,7 +115,7 @@ export function TeamsSection({ activity }: { activity: ActivityEditable }) {
             </li>
           );
         })}
-      </ul>
+      </MovableList>
       {canEdit ? (
         <AddBox label="Acrescentar equipa">
           <TeamForm
@@ -256,8 +249,8 @@ export function StaffSection({
       }
     >
       {staff.length === 0 ? <p>Ainda não há responsáveis.</p> : null}
-      <ul className="border-t border-ink/15">
-        {staff.map((member, index) => {
+      <MovableList ids={staff.map((row) => row.id)} className="border-t border-ink/15">
+        {staff.map((member) => {
           const summary = (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span>
@@ -268,13 +261,7 @@ export function StaffSection({
                 <span className="block text-sm text-muted">{member.roleLabel}</span>
               </span>
               {canEdit ? (
-                <MoveButtons
-                  id={member.id}
-                  label={member.personName}
-                  action={moveStaff}
-                  first={index === 0}
-                  last={index === staff.length - 1}
-                />
+                <MoveButtons id={member.id} label={member.personName} action={moveStaff} />
               ) : null}
             </div>
           );
@@ -304,7 +291,7 @@ export function StaffSection({
             </li>
           );
         })}
-      </ul>
+      </MovableList>
       {canEdit ? (
         <AddBox label="Acrescentar responsável">
           <StaffForm

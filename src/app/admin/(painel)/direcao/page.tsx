@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { BoardMemberForm } from "@/components/admin/board-member-form";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { InlineEditor } from "@/components/admin/inline-editor";
+import { MovableList } from "@/components/admin/movable-list";
 import { MoveButtons } from "@/components/admin/move-buttons";
 import { deleteBoardMember, moveBoardMember } from "@/lib/admin/board/actions";
 import { listBoardAdmin } from "@/lib/admin/board/queries";
@@ -71,8 +72,11 @@ async function Board() {
         groups.map((group) => (
           <section key={group.term} aria-label={`Mandato ${group.term}`} className="mt-8">
             <h2 className="text-xl font-semibold break-words">Mandato {group.term}</h2>
-            <ul className="mt-2 border-t border-ink/15">
-              {group.members.map((member, index) => (
+            <MovableList
+              ids={group.members.map((row) => row.id)}
+              className="mt-2 border-t border-ink/15"
+            >
+              {group.members.map((member) => (
                 <li key={member.id}>
                   <InlineEditor
                     summary={
@@ -88,8 +92,6 @@ async function Board() {
                           id={member.id}
                           label={member.personName}
                           action={moveBoardMember}
-                          first={index === 0}
-                          last={index === group.members.length - 1}
                         />
                       </div>
                     }
@@ -116,7 +118,7 @@ async function Board() {
                   </InlineEditor>
                 </li>
               ))}
-            </ul>
+            </MovableList>
           </section>
         ))
       )}

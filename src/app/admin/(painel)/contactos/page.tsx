@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { ContactForm } from "@/components/admin/contact-form";
 import { InlineEditor } from "@/components/admin/inline-editor";
+import { MovableList } from "@/components/admin/movable-list";
 import { MoveButtons } from "@/components/admin/move-buttons";
 import { deleteContact, moveContact } from "@/lib/admin/contacts/actions";
 import { listContactsAdmin } from "@/lib/admin/contacts/queries";
@@ -34,8 +35,8 @@ async function Contacts() {
       {contacts.length === 0 ? (
         <p className="mt-8">Ainda não há contactos. Acrescente o primeiro abaixo.</p>
       ) : (
-        <ul className="mt-6 border-t border-ink/15">
-          {contacts.map((contact, index) => (
+        <MovableList ids={contacts.map((row) => row.id)} className="mt-6 border-t border-ink/15">
+          {contacts.map((contact) => (
             <li key={contact.id}>
               <InlineEditor
                 summary={
@@ -51,13 +52,7 @@ async function Contacts() {
                       )}
                       <span className="block break-words">{contact.value}</span>
                     </span>
-                    <MoveButtons
-                      id={contact.id}
-                      label={contact.label}
-                      action={moveContact}
-                      first={index === 0}
-                      last={index === contacts.length - 1}
-                    />
+                    <MoveButtons id={contact.id} label={contact.label} action={moveContact} />
                   </div>
                 }
               >
@@ -81,7 +76,7 @@ async function Contacts() {
               </InlineEditor>
             </li>
           ))}
-        </ul>
+        </MovableList>
       )}
       <section aria-label="Novo contacto" className="mt-8 border border-ink/15 bg-white px-4">
         <InlineEditor

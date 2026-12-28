@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { adminClient } from "../support/supabase";
-import { captureAction, replayAction } from "./support/actions";
+import { clickAndSave, captureAction, replayAction } from "./support/actions";
 import {
   createStaff,
   hasNoHorizontalScroll,
@@ -242,7 +242,7 @@ test.describe("galerias", () => {
     const gallery = await seedGallery(unique("Ordem"), editor!.id, true);
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     const [a, b, c] = await seedPhotos(page, gallery.id, 3);
-    await page.getByRole("button", { name: `Subir «${c!.alt}»` }).click();
+    await clickAndSave(page, page.getByRole("button", { name: `Subir «${c!.alt}»` }));
     await expect(page.getByRole("button", { name: `Descer «${b!.alt}»` })).toBeDisabled();
     await page.goto(`/galeria/${gallery.slug}`);
     const alts = await page
