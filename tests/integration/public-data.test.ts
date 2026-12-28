@@ -18,6 +18,7 @@ import {
   listPastEvents,
   listUpcomingEvents,
 } from "@/lib/data/public";
+import { adminClient } from "../support/supabase";
 
 // Depende dos dados de exemplo de supabase/seed.sql (`npx supabase db reset`).
 describe("leituras públicas (só conteúdo publicado)", () => {
@@ -48,6 +49,35 @@ describe("leituras públicas (só conteúdo publicado)", () => {
     const past = await listPastEvents();
     expect(past.length).toBe(1);
     expect(await getEvent("evento-rascunho")).toBeNull();
+  });
+
+  it("destaque: o evento escolhido, enquanto não passar; sem escolha, o próximo", async () => {
+    const events = adminClient().from("events");
+    const feature = async (slug: string, on: boolean) => {
+      const { error } = await adminClient()
+        .from("events")
+        .update({ is_featured: on })
+        .eq("slug", slug);
+      if (error) throw error;
+    };
+    const featured = async () => {
+      const { featured: shown } = await getHomeContent();
+      return shown.kind === "event" ? shown.item.slug : shown.kind;
+    };
+    const [next, later] = (await listUpcomingEvents()).map((e) => e.slug);
+    const past = (await listPastEvents())[0].slug;
+    try {
+      expect(await featured()).toBe(next);
+      await feature(later, true);
+      expect(await featured()).toBe(later);
+      await feature(past, true);
+      expect(await featured()).toBe(next);
+      await feature("evento-rascunho", true);
+      expect(await featured()).toBe(next);
+    } finally {
+      const { error } = await events.update({ is_featured: false }).eq("is_featured", true);
+      if (error) throw error;
+    }
   });
 
   it("notícias: total, página vazia e rascunhos", async () => {

@@ -232,5 +232,27 @@ select throws_ok(
   $$insert into public.contact_information (kind, label, value) values ('social', 'Facebook', 'ccdm')$$,
   '23514', null, 'uma rede social exige URL');
 
+-- ---------------------------------------------------------------------------
+-- Evento em destaque na página inicial
+-- ---------------------------------------------------------------------------
+update public.events set is_featured = false where is_featured;
+select pg_temp.como('editor');
+set local role authenticated;
+insert into public.events (slug, title, starts_at, is_featured) values
+  ('destaque-a', 'Destaque A', now() + interval '1 day', true);
+insert into public.events (slug, title, starts_at, is_featured) values
+  ('destaque-b', 'Destaque B', now() + interval '2 days', true);
+select results_eq(
+  $$select slug::text from public.events where is_featured$$,
+  array['destaque-b'], 'ao criar outro evento em destaque, o anterior deixa de estar');
+update public.events set is_featured = true where slug = 'destaque-a';
+select results_eq(
+  $$select slug::text from public.events where is_featured$$,
+  array['destaque-a'], 'ao escolher outro evento, só fica esse em destaque');
+update public.events set is_featured = false where slug = 'destaque-a';
+select is((select count(*)::int from public.events where is_featured), 0,
+  'pode não haver nenhum evento em destaque');
+reset role;
+
 select * from finish();
 rollback;

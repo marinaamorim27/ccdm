@@ -86,6 +86,7 @@ async function Editor({ params }: Pick<PageProps<"/admin/eventos/[id]">, "params
               all_day: event.allDay ? "on" : "",
               location_id: event.locationId,
               location_note: event.locationNote,
+              is_featured: event.isFeatured ? "on" : "",
               schedule_date: "",
               schedule_time: "",
             },

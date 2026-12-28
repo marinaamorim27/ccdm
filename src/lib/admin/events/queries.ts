@@ -47,7 +47,7 @@ export async function listEventsAdmin(
   let query = supabase
     .from("events")
     .select(
-      "id, title, status, published_at, starts_at, all_day, author:profiles!events_created_by_fkey(full_name)",
+      "id, title, status, published_at, starts_at, all_day, is_featured, author:profiles!events_created_by_fkey(full_name)",
       { count: "exact" },
     )
     .order("starts_at", { ascending: when === "proximos" })
@@ -73,6 +73,7 @@ export async function listEventsAdmin(
       status: displayStatus(row.status, row.published_at, now),
       date: eventListDate(row.starts_at, row.all_day),
       author: row.author?.full_name || null,
+      ...(row.is_featured ? { note: "Em destaque" } : {}),
     })),
     totalPages: Math.max(1, Math.ceil((count ?? 0) / ADMIN_PER_PAGE)),
   };
@@ -88,6 +89,7 @@ export type EventEditable = {
   locationId: string;
   locationNote: string;
   allDay: boolean;
+  isFeatured: boolean;
   start: { date: string; time: string };
   end: { date: string; time: string } | null;
   cover: PhotoOption | null;
@@ -105,7 +107,7 @@ export async function getEventAdmin(
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id, title, excerpt, body, slug, activity_id, location_id, location_note, all_day, starts_at, ends_at, status, published_at, created_by, cover:media!events_cover_media_id_fkey(id, alt_text, bucket, storage_path, variants)",
+      "id, title, excerpt, body, slug, activity_id, location_id, location_note, all_day, is_featured, starts_at, ends_at, status, published_at, created_by, cover:media!events_cover_media_id_fkey(id, alt_text, bucket, storage_path, variants)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -125,6 +127,7 @@ export async function getEventAdmin(
     locationId: data.location_id ?? "",
     locationNote: data.location_note ?? "",
     allDay: data.all_day,
+    isFeatured: data.is_featured,
     start: data.all_day ? { date: start.date, time: "" } : start,
     end: end && data.all_day ? { date: end.date, time: "" } : end,
     cover: cover ?? null,

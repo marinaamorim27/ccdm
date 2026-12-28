@@ -154,6 +154,12 @@ function EventFormFields({
         hint="O evento aparece também na página da atividade."
         error={errors.activity_id}
       />
+      <CheckboxField
+        label="Mostrar em destaque na página inicial"
+        name="is_featured"
+        defaultChecked={values.is_featured === "on"}
+        hint="Abre a página inicial até o evento terminar. Só pode haver um: substitui o que lá estiver. Sem nenhum escolhido, aparece o próximo evento da agenda."
+      />
       <details open={Boolean(errors.slug)} className="border border-ink/15 bg-white px-4 py-3">
         <summary className="min-h-11 cursor-pointer content-center font-medium">
           Mais opções

@@ -27,6 +27,7 @@ export const EVENT_FIELDS = [
   "all_day",
   "location_id",
   "location_note",
+  "is_featured",
   "schedule_date",
   "schedule_time",
 ] as const;
@@ -53,6 +54,7 @@ export type EventData = z.output<typeof eventSchema> & {
   starts_at: string;
   ends_at: string | null;
   all_day: boolean;
+  is_featured: boolean;
 };
 
 export type EventParse =
@@ -103,7 +105,13 @@ export function parseEventForm(fd: FormData): EventParse {
   return {
     ok: true,
     intent,
-    data: { ...parsed.data, starts_at: dates.startsAt, ends_at: dates.endsAt, all_day: allDay },
+    data: {
+      ...parsed.data,
+      starts_at: dates.startsAt,
+      ends_at: dates.endsAt,
+      all_day: allDay,
+      is_featured: values.is_featured === "on",
+    },
     scheduleIso: schedule.iso,
     values,
   };

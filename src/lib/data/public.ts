@@ -345,6 +345,8 @@ async function queryEvents(options: {
   upcoming: boolean;
   limit?: number;
   activityId?: string;
+  /** Só o evento escolhido no painel para abrir a página inicial. */
+  featured?: boolean;
 }): Promise<EventSummary[]> {
   const now = new Date();
   const dayStart = lisbonDayStart(now).toISOString();
@@ -354,6 +356,7 @@ async function queryEvents(options: {
     .eq("status", "published")
     .lte("published_at", now.toISOString());
   if (options.activityId) query = query.eq("activity_id", options.activityId);
+  if (options.featured) query = query.eq("is_featured", true);
   query = options.upcoming
     ? query.or(`starts_at.gte.${dayStart},ends_at.gte.${now.toISOString()}`)
     : query.lt("starts_at", dayStart).or(`ends_at.is.null,ends_at.lt.${now.toISOString()}`);
@@ -369,6 +372,14 @@ export async function listUpcomingEvents(limit?: number): Promise<EventSummary[]
   cacheLife("minutes");
   cacheTag("events");
   return queryEvents({ upcoming: true, limit });
+}
+
+/** O evento escolhido no painel para o destaque, enquanto estiver publicado e não terminar. */
+export async function getFeaturedEvent(): Promise<EventSummary | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("events");
+  return (await queryEvents({ upcoming: true, featured: true, limit: 1 }))[0] ?? null;
 }
 
 export async function listPastEvents(limit = 24): Promise<EventSummary[]> {
@@ -708,15 +719,17 @@ export async function getHomeContent(): Promise<HomeContent> {
   "use cache";
   cacheLife("minutes");
   cacheTag("activities", "events", "news", "pages", "contacts");
-  const [activities, events, news, contacts] = await Promise.all([
+  const [activities, chosen, events, news, contacts] = await Promise.all([
     listActivities(),
+    getFeaturedEvent(),
     listUpcomingEvents(4),
     listNews(1, 3),
     listContacts(),
   ]);
 
   let featured: HomeContent["featured"];
-  if (events[0]) featured = { kind: "event", item: events[0] };
+  const event = chosen ?? events[0];
+  if (event) featured = { kind: "event", item: event };
   else if (news.items[0]) featured = { kind: "news", item: news.items[0] };
   else {
     const intro = await getPage("apresentacao");

@@ -27,6 +27,13 @@ describe("parseEventForm", () => {
     }
   });
 
+  it("o destaque na página inicial só fica ligado com a caixa marcada", () => {
+    const off = parseEventForm(form({}));
+    const on = parseEventForm(form({ is_featured: "on" }));
+    expect(off.ok && off.data.is_featured).toBe(false);
+    expect(on.ok && on.data.is_featured).toBe(true);
+  });
+
   it("início em hora de verão converte para UTC correto", () => {
     const result = parseEventForm(form({ start_date: "2026-07-15", start_time: "21:30" }));
     expect(result.ok && result.data.starts_at).toBe("2026-07-15T20:30:00.000Z");

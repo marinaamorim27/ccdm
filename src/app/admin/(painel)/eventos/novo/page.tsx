@@ -51,6 +51,7 @@ async function Form() {
             all_day: "",
             location_id: "",
             location_note: "",
+            is_featured: "",
             schedule_date: "",
             schedule_time: "",
           },

@@ -9,7 +9,17 @@ export type ContentRow = {
   /** Texto da data já formatado (publicação ou data do evento). */
   date: string | null;
   author: string | null;
+  /** Etiqueta extra junto ao estado, por exemplo "Em destaque". */
+  note?: string;
 };
+
+function NoteBadge({ children }: { children: string }) {
+  return (
+    <span className="inline-block bg-accent-ink px-2 py-0.5 text-sm font-medium whitespace-nowrap text-white">
+      {children}
+    </span>
+  );
+}
 
 /** Lista de conteúdos: tabela no computador, cartões no telemóvel. */
 export function ContentList({
@@ -59,7 +69,10 @@ export function ContentList({
                 </Link>
               </td>
               <td className="px-4 py-3">
-                <StatusBadge status={item.status} />
+                <span className="flex flex-wrap gap-2">
+                  <StatusBadge status={item.status} />
+                  {item.note ? <NoteBadge>{item.note}</NoteBadge> : null}
+                </span>
               </td>
               <td className="px-4 py-3 whitespace-nowrap text-muted">{item.date ?? "—"}</td>
               <td className="max-w-48 truncate px-4 py-3 text-muted">{item.author ?? "—"}</td>
@@ -74,6 +87,7 @@ export function ContentList({
               <span className="block font-medium break-words">{item.title}</span>
               <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
                 <StatusBadge status={item.status} />
+                {item.note ? <NoteBadge>{item.note}</NoteBadge> : null}
                 {item.date ? <span>{item.date}</span> : null}
               </span>
             </Link>

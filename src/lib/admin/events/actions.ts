@@ -86,6 +86,7 @@ export async function saveEvent(_: EventFormState, fd: FormData): Promise<EventF
     starts_at: data.starts_at,
     ends_at: data.ends_at,
     all_day: data.all_day,
+    is_featured: data.is_featured,
     slug,
     ...publicationPatch(parsed.intent, current, parsed.scheduleIso, new Date()),
   };

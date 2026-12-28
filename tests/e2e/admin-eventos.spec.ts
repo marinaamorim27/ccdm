@@ -126,6 +126,41 @@ test.describe("Eventos", () => {
     await context.close();
   });
 
+  // Em rascunho, para não mudar a página inicial que outros testes estão a ver.
+  test("escolher o evento em destaque: fica marcado na lista e substitui o anterior", async ({
+    browser,
+    baseURL,
+  }) => {
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    const label = "Mostrar em destaque na página inicial";
+    const [first, second] = [uniqueTitle("Destaque um"), uniqueTitle("Destaque dois")];
+    for (const title of [first, second]) {
+      await fillBasics(page, title, inDays(40));
+      await page.getByLabel("Hora de início").fill("18:00");
+      await page.getByLabel(label).check();
+      await page.getByRole("button", { name: "Guardar rascunho" }).click();
+      await expect(page).toHaveURL(/guardado=save/);
+      await page.goto(`/admin/eventos?q=${encodeURIComponent(title)}`);
+      await expect(page.getByRole("row").filter({ hasText: title })).toContainText("Em destaque");
+    }
+    await page.goto(`/admin/eventos?q=${encodeURIComponent(first)}`);
+    const row = page.getByRole("row").filter({ hasText: first });
+    await expect(row).toBeVisible();
+    await expect(row).not.toContainText("Em destaque");
+
+    await page.goto(`/admin/eventos?q=${encodeURIComponent(second)}`);
+    await page.getByRole("link", { name: second }).click();
+    await expect(page.getByLabel(label)).toBeChecked();
+    await page.getByLabel(label).uncheck();
+    await page.getByRole("button", { name: "Guardar rascunho" }).click();
+    await expect(page).toHaveURL(/guardado=save/);
+    await page.goto(`/admin/eventos?q=${encodeURIComponent(second)}`);
+    await expect(page.getByRole("row").filter({ hasText: second })).not.toContainText(
+      "Em destaque",
+    );
+    await context.close();
+  });
+
   test("evento de dia inteiro aparece em /agenda sem hora", async ({ browser, baseURL }) => {
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     const title = uniqueTitle("Feira do dia inteiro");

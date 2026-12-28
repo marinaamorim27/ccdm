@@ -135,6 +135,7 @@ export const FIELD_LABEL: Record<string, string> = {
   caption: "Legenda",
   alt_text: "Texto alternativo",
   role: "Função",
+  is_featured: "Em destaque na página inicial",
   is_active: "Conta ativa",
   full_name: "Nome",
   subject: "Assunto",
