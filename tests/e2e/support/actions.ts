@@ -58,5 +58,29 @@ export async function clickAndSave(page: Page, button: Locator): Promise<void> {
       Boolean(candidate.request().headers()["next-action"]),
   );
   await button.click();
-  await (await response).finished();
+  const answer = await response;
+  const ended = await Promise.race([
+    answer.finished().then(() => true),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 10_000)),
+  ]);
+  if (ended) return;
+  const body = await Promise.race([
+    answer.text().then(
+      (text) => `corpo com ${text.length}: …${text.slice(-300)}`,
+      (error) => `corpo com erro: ${error}`,
+    ),
+    new Promise<string>((resolve) => setTimeout(() => resolve("sem corpo"), 3_000)),
+  ]);
+  const entries = await page.evaluate(() =>
+    performance
+      .getEntriesByType("resource")
+      .slice(-6)
+      .map((entry) => {
+        const { name, startTime, responseEnd } = entry as PerformanceResourceTiming;
+        return `${name.slice(-60)} ${Math.round(startTime)}-${Math.round(responseEnd)}`;
+      }),
+  );
+  throw new Error(
+    `DIAGNÓSTICO: ${answer.status()} ${JSON.stringify(answer.headers())}\n${body}\n${entries.join("\n")}`,
+  );
 }
