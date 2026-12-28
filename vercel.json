@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["fra1"],
-  "crons": [{ "path": "/api/manter-ativo", "schedule": "17 4 * * *" }]
+  "crons": [{ "path": "/api/manter-ativo", "schedule": "17 4 * * *" }],
+  "ignoreCommand": "[ \"$VERCEL_ENV\" != \"production\" ] && [ -z \"$NEXT_PUBLIC_SUPABASE_URL\" ]"
 }
