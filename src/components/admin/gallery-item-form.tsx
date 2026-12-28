@@ -1,9 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 import { SubmitButton, TextField } from "@/components/admin/form-fields";
 import { FormMessages } from "@/components/admin/form-messages";
+import { useSaving } from "@/components/admin/saving";
 import {
   saveGalleryItem,
   type GalleryItemState,
@@ -20,25 +20,21 @@ export function GalleryItemForm({
   mediaId: string;
   initial: GalleryItemValues;
 }) {
-  const router = useRouter();
-  const [state, action, pending] = useActionState<GalleryItemState, FormData>(saveGalleryItem, {
-    status: "idle",
-  });
+  const [state, action, pending] = useActionState<GalleryItemState, FormData>(
+    useSaving(saveGalleryItem),
+    {
+      status: "idle",
+    },
+  );
   const values = state.status === "idle" ? initial : state.values;
   const errors = state.status === "error" ? state.fieldErrors : {};
-  useEffect(() => {
-    if (state.status === "saved") router.refresh();
-  }, [state, router]);
   const field = (name: string) => `foto-${mediaId}-${name}`;
 
   return (
     <form action={action} noValidate className="flex flex-col gap-4">
       <input type="hidden" name="gallery_id" value={galleryId} />
       <input type="hidden" name="media_id" value={mediaId} />
-      <FormMessages
-        saved={state.status === "saved" ? state.message : null}
-        error={state.status === "error" ? state.message : null}
-      />
+      <FormMessages error={state.status === "error" ? state.message : null} />
       <TextField
         label="Legenda"
         name="caption"

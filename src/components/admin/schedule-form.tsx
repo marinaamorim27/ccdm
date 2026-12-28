@@ -1,9 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 import { SelectField, TextField } from "@/components/admin/form-fields";
 import { FormMessages } from "@/components/admin/form-messages";
+import { useSaving } from "@/components/admin/saving";
 import { saveSchedule, type ScheduleFormState } from "@/lib/admin/schedules/actions";
 import type { ScheduleValues } from "@/lib/admin/schedules/schema";
 import type { ContentStatus } from "@/lib/admin/status";
@@ -33,15 +33,14 @@ export function ScheduleForm({
   locations: Option[];
   idPrefix: string;
 }) {
-  const router = useRouter();
-  const [state, action, pending] = useActionState<ScheduleFormState, FormData>(saveSchedule, {
-    status: "idle",
-  });
+  const [state, action, pending] = useActionState<ScheduleFormState, FormData>(
+    useSaving(saveSchedule),
+    {
+      status: "idle",
+    },
+  );
   const values = state.status === "idle" ? initial : state.values;
   const errors = state.status === "error" ? state.fieldErrors : {};
-  useEffect(() => {
-    if (state.status === "saved") router.refresh();
-  }, [state, router]);
   const field = (name: string) => `${idPrefix}-${name}`;
   const live = status === "published";
 
@@ -49,10 +48,7 @@ export function ScheduleForm({
     <form action={action} noValidate className="flex flex-col gap-4">
       {id ? <input type="hidden" name="id" value={id} /> : null}
       <input type="hidden" name="activity_id" value={activityId} />
-      <FormMessages
-        saved={state.status === "saved" ? state.message : null}
-        error={state.status === "error" ? state.message : null}
-      />
+      <FormMessages error={state.status === "error" ? state.message : null} />
       <SelectField
         label="Dia da semana"
         name="weekday"

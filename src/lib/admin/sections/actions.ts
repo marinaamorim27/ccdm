@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import type { DeleteState } from "@/components/admin/confirm-delete";
 import { needsConsent, type SectionKind } from "@/lib/activities/sections";
-import { activityPath, parentActivity, refreshActivity } from "@/lib/admin/activities/children";
+import { parentActivity, refreshActivity } from "@/lib/admin/activities/children";
 import { CHECK_FIELDS, readUuid, type EntityFormState } from "@/lib/admin/fields";
 import { actionGuard } from "@/lib/admin/guard";
 import { syncMediaVisibility } from "@/lib/admin/media/visibility";
@@ -24,6 +24,11 @@ import { createClient } from "@/lib/supabase/server";
 export type SectionFormState = EntityFormState<SectionValues>;
 export type ItemFormState = EntityFormState<ItemValues>;
 
+const ITEM_ADDED: Partial<Record<SectionKind, string>> = {
+  equipas: "Jogador acrescentado.",
+  pessoas: "Pessoa acrescentada.",
+  livros: "Livro acrescentado.",
+};
 const DUPLICATE = "Esta atividade já tem um separador deste tipo.";
 
 /** Acrescenta ou altera um separador (só a direção). O tipo não muda depois de criado. */
@@ -59,17 +64,15 @@ export async function saveSection(_: SectionFormState, fd: FormData): Promise<Se
       .select("id");
     if (error || !data?.length) return fail(SAVE_FAILED);
     await refreshActivity(supabase, section.activityId);
-    return { status: "saved", message: "Guardado.", values };
+    return { status: "saved", message: "Guardado com sucesso.", values };
   }
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("activity_sections")
-    .insert({ kind, title, is_visible, activity_id: activityId!, sort_order: 1_000_000 })
-    .select("id")
-    .single();
+    .insert({ kind, title, is_visible, activity_id: activityId!, sort_order: 1_000_000 });
   if (error?.code === "23505") return fail(DUPLICATE, { kind: DUPLICATE });
   if (error) return fail(SAVE_FAILED);
   await refreshActivity(supabase, activityId!);
-  redirect(`${activityPath(activityId!)}?acrescentado=separador&aberto=${data.id}#separadores`);
+  return { status: "saved", message: "Separador acrescentado.", values };
 }
 
 /** Elimina um separador e a sua lista; os dados de outros sítios ficam (só a direção). */
@@ -89,7 +92,7 @@ export async function deleteSection(_: DeleteState, fd: FormData): Promise<Delet
   if (error || !data?.length || !parent) return { status: "error", message: DELETE_DENIED };
   await syncMediaVisibility(supabase, photos);
   await refreshActivity(supabase, parent);
-  redirect(`${activityPath(parent)}?eliminado=separador#separadores`);
+  return { status: "saved", message: "Separador eliminado." };
 }
 
 /** "Subir" e "Descer" nos separadores (só a direção). */
@@ -108,7 +111,6 @@ export async function moveSection(fd: FormData): Promise<void> {
     direction,
   );
   await refreshActivity(supabase, parent);
-  redirect(`${activityPath(parent)}#separadores`);
 }
 
 type SectionRef = { id: string; kind: SectionKind; activityId: string };
@@ -188,7 +190,7 @@ export async function saveSectionItem(_: ItemFormState, fd: FormData): Promise<I
     // A fotografia é pública só enquanto a pessoa autorizar aparecer no site.
     await syncMediaVisibility(supabase, [...previous, row.photo_media_id]);
     await refreshActivity(supabase, section.activityId);
-    return { status: "saved", message: "Guardado.", values };
+    return { status: "saved", message: "Guardado com sucesso.", values };
   }
   const { error } = await supabase
     .from("activity_section_items")
@@ -196,9 +198,7 @@ export async function saveSectionItem(_: ItemFormState, fd: FormData): Promise<I
   if (error) return fail(SAVE_FAILED);
   await syncMediaVisibility(supabase, [row.photo_media_id]);
   await refreshActivity(supabase, section.activityId);
-  redirect(
-    `${activityPath(section.activityId)}?acrescentado=elemento&aberto=${section.id}#separadores`,
-  );
+  return { status: "saved", message: ITEM_ADDED[section.kind] ?? "Acrescentado à lista.", values };
 }
 
 export async function deleteSectionItem(_: DeleteState, fd: FormData): Promise<DeleteState> {
@@ -217,9 +217,7 @@ export async function deleteSectionItem(_: DeleteState, fd: FormData): Promise<D
   if (error || !data?.length || !section) return { status: "error", message: DELETE_DENIED };
   await syncMediaVisibility(supabase, photos);
   await refreshActivity(supabase, section.activityId);
-  redirect(
-    `${activityPath(section.activityId)}?eliminado=elemento&aberto=${section.id}#separadores`,
-  );
+  return { status: "saved", message: "Eliminado da lista." };
 }
 
 /** "Subir" e "Descer" dentro da lista de um separador (só a direção). */
@@ -238,5 +236,4 @@ export async function moveSectionItem(fd: FormData): Promise<void> {
     direction,
   );
   await refreshActivity(supabase, section.activityId);
-  redirect(`${activityPath(section.activityId)}?aberto=${section.id}#separadores`);
 }

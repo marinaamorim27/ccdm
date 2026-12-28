@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 import {
   CheckboxField,
   SelectField,
@@ -9,6 +8,7 @@ import {
   TextField,
 } from "@/components/admin/form-fields";
 import { FormMessages } from "@/components/admin/form-messages";
+import { useSaving } from "@/components/admin/saving";
 import { PhotoPicker } from "@/components/admin/photo-picker";
 import type { PhotoOption } from "@/lib/admin/media/options";
 import { needsConsent, type ListKind } from "@/lib/activities/sections";
@@ -34,16 +34,14 @@ export function SectionForm({
   kinds: { value: string; label: string }[];
   idPrefix: string;
 }) {
-  const router = useRouter();
-  const [state, action, pending] = useActionState<SectionFormState, FormData>(saveSection, {
-    status: "idle",
-  });
+  const [state, action, pending] = useActionState<SectionFormState, FormData>(
+    useSaving(saveSection),
+    {
+      status: "idle",
+    },
+  );
   const values = state.status === "idle" ? initial : state.values;
   const errors = state.status === "error" ? state.fieldErrors : {};
-  useEffect(() => {
-    if (state.status === "saved") router.refresh();
-  }, [state, router]);
-
   return (
     <form action={action} noValidate className="flex flex-col gap-4">
       {id ? (
@@ -53,10 +51,7 @@ export function SectionForm({
         </>
       ) : null}
       <input type="hidden" name="activity_id" value={activityId} />
-      <FormMessages
-        saved={state.status === "saved" ? state.message : null}
-        error={state.status === "error" ? state.message : null}
-      />
+      <FormMessages error={state.status === "error" ? state.message : null} />
       {id ? null : (
         <SelectField
           label="O que mostrar"
@@ -198,15 +193,14 @@ export function SectionItemForm({
   photo: PhotoOption | null;
   idPrefix: string;
 }) {
-  const router = useRouter();
-  const [state, action, pending] = useActionState<ItemFormState, FormData>(saveSectionItem, {
-    status: "idle",
-  });
+  const [state, action, pending] = useActionState<ItemFormState, FormData>(
+    useSaving(saveSectionItem),
+    {
+      status: "idle",
+    },
+  );
   const values = state.status === "idle" ? initial : state.values;
   const errors = state.status === "error" ? state.fieldErrors : {};
-  useEffect(() => {
-    if (state.status === "saved") router.refresh();
-  }, [state, router]);
   const text = TEXT[kind];
   const field = (name: string) => `${idPrefix}-${name}`;
 
@@ -214,10 +208,7 @@ export function SectionItemForm({
     <form action={action} noValidate className="flex flex-col gap-4">
       {id ? <input type="hidden" name="id" value={id} /> : null}
       <input type="hidden" name="section_id" value={sectionId} />
-      <FormMessages
-        saved={state.status === "saved" ? state.message : null}
-        error={state.status === "error" ? state.message : null}
-      />
+      <FormMessages error={state.status === "error" ? state.message : null} />
       <TextField
         label={text.title}
         name="title"

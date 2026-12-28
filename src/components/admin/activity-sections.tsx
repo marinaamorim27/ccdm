@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
-import { InlineEditor } from "@/components/admin/inline-editor";
+import { InlineEditor, OpenEditorButton } from "@/components/admin/inline-editor";
 import { MoveButtons } from "@/components/admin/move-buttons";
 import { ScheduleForm } from "@/components/admin/schedule-form";
 import { StaffForm } from "@/components/admin/staff-form";
@@ -44,7 +43,11 @@ export function Section({
 export function AddBox({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="mt-4 border border-ink/15 bg-white px-4">
-      <InlineEditor summary={<span className="font-semibold">{label}</span>} editLabel="Abrir">
+      <InlineEditor
+        summary={<span className="font-semibold">{label}</span>}
+        editLabel="Abrir"
+        resetOnSave
+      >
         {children}
       </InlineEditor>
     </div>
@@ -66,12 +69,7 @@ export function TeamsSection({ activity }: { activity: ActivityEditable }) {
     >
       {canEdit && playersTab ? (
         <p className="mb-4">
-          <Link
-            href={`/admin/atividades/${activity.id}?aberto=${playersTab.id}#separadores`}
-            className="font-semibold underline underline-offset-4"
-          >
-            Acrescentar ou alterar jogadores
-          </Link>
+          <OpenEditorButton name={playersTab.id}>Acrescentar ou alterar jogadores</OpenEditorButton>
         </p>
       ) : null}
       {teams.length === 0 ? <p>Ainda não há equipas.</p> : null}
@@ -128,7 +126,6 @@ export function TeamsSection({ activity }: { activity: ActivityEditable }) {
       {canEdit ? (
         <AddBox label="Acrescentar equipa">
           <TeamForm
-            key={`nova-equipa-${teams.length}`}
             id={null}
             activityId={activity.id}
             idPrefix="nova-equipa"
@@ -213,7 +210,6 @@ export function SchedulesSection({
       </ul>
       <AddBox label="Acrescentar horário">
         <ScheduleForm
-          key={`novo-horario-${activity.schedules.length}`}
           id={null}
           activityId={activity.id}
           idPrefix="novo-horario"
@@ -308,7 +304,6 @@ export function StaffSection({
       {canEdit ? (
         <AddBox label="Acrescentar responsável">
           <StaffForm
-            key={`novo-responsavel-${staff.length}`}
             id={null}
             activityId={activity.id}
             idPrefix="novo-responsavel"

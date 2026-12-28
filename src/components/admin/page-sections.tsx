@@ -21,14 +21,7 @@ import {
 } from "@/lib/admin/sections/actions";
 
 /** Escolha dos separadores da página da atividade no site, e as listas próprias. */
-export function PageSections({
-  activity,
-  openId,
-}: {
-  activity: ActivityEditable;
-  /** Separador que fica aberto depois de mexer na sua lista. */
-  openId: string | null;
-}) {
+export function PageSections({ activity }: { activity: ActivityEditable }) {
   const { sections, canEdit } = activity;
   const used = new Set(sections.map((section) => section.kind));
   const kinds = SECTION_KINDS.filter((kind) => isRepeatable(kind) || !used.has(kind)).map(
@@ -72,11 +65,7 @@ export function PageSections({
           return (
             <li key={section.id}>
               {canEdit ? (
-                <InlineEditor
-                  key={section.id === openId ? "aberto" : "fechado"}
-                  summary={summary}
-                  openInitially={section.id === openId}
-                >
+                <InlineEditor summary={summary} name={section.id}>
                   {isListKind(section.kind) ? (
                     <Items section={section} kind={section.kind} />
                   ) : null}
@@ -117,7 +106,6 @@ export function PageSections({
       {canEdit ? (
         <AddBox label="Acrescentar separador">
           <SectionForm
-            key={`novo-separador-${sections.length}`}
             id={null}
             activityId={activity.id}
             idPrefix="novo-separador"
@@ -201,7 +189,6 @@ function Items({ section, kind }: { section: PageSectionAdmin; kind: ListKind })
       </ul>
       <AddBox label={kind === "equipas" ? "Acrescentar jogador" : "Acrescentar à lista"}>
         <SectionItemForm
-          key={`novo-elemento-${section.id}-${items.length}`}
           id={null}
           sectionId={section.id}
           kind={kind}

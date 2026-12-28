@@ -139,7 +139,7 @@ test.describe("atividades", () => {
     await page.goto(`/admin/atividades/${id}`);
     await page.getByLabel("Resumo").fill("Resumo de teste.");
     await page.getByRole("button", { name: "Guardar alterações" }).first().click();
-    await expect(page).toHaveURL(/guardado=/);
+    await expect(page.locator("[data-aviso]")).toHaveText("Guardado com sucesso.");
     for (const path of ["/admin/atividades", "/atividades"]) {
       await page.goto(path);
       await expect(page.locator("main").getByText(names[1]).first()).toBeVisible();

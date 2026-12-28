@@ -7,6 +7,7 @@ import { PhotoPicker } from "@/components/admin/photo-picker";
 import { PublishControls } from "@/components/admin/publish-controls";
 import { RadioCards } from "@/components/admin/radio-cards";
 import { RichTextEditor } from "@/components/admin/rich-text-editor";
+import { useSaving } from "@/components/admin/saving";
 import { saveActivity, type ActivityFormState } from "@/lib/admin/activities/actions";
 import { OPERATING_OPTIONS, type ActivityValues } from "@/lib/admin/activities/schema";
 import type { PhotoOption } from "@/lib/admin/media/options";
@@ -29,24 +30,36 @@ const CATEGORY_OPTIONS = (["desporto", "cultura", "outro"] as const).map((value)
   label: CATEGORY_LABEL[value],
 }));
 
-export function ActivityForm(props: ComponentProps<typeof ActivityFormFields>) {
-  return <ActivityFormFields key={formKey(props.initial)} {...props} />;
+export function ActivityForm(
+  props: Omit<ComponentProps<typeof ActivityFormFields>, "dirty" | "setDirty">,
+) {
+  const [dirty, setDirty] = useState(false);
+  // Dados gravados mais recentes só entram no formulário se não houver nada por guardar.
+  const latest = formKey(props.initial);
+  const [shown, setShown] = useState(latest);
+  if (latest !== shown && !dirty) setShown(latest);
+  return <ActivityFormFields key={shown} {...props} dirty={dirty} setDirty={setDirty} />;
 }
 
 function ActivityFormFields({
   initial,
   locations,
   canEdit,
+  dirty,
+  setDirty,
 }: {
   initial: ActivityFormInitial;
   locations: { value: string; label: string }[];
   /** Falso para quem só pode ver (o editor): campos desativados e sem gravação. */
   canEdit: boolean;
+  /** Há alterações por guardar? */
+  dirty: boolean;
+  setDirty: (dirty: boolean) => void;
 }) {
-  const [state, action, pending] = useActionState<ActivityFormState, FormData>(saveActivity, {
-    status: "idle",
-  });
-  const [dirty, setDirty] = useState(false);
+  const [state, action, pending] = useActionState<ActivityFormState, FormData>(
+    useSaving(saveActivity, () => setDirty(false)),
+    { status: "idle" },
+  );
   const markDirty = () => setDirty(true);
   const values = state.status === "idle" ? initial.values : state.values;
   const errors = state.status === "error" ? state.fieldErrors : {};

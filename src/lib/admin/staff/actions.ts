@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import type { DeleteState } from "@/components/admin/confirm-delete";
-import { activityPath, parentActivity, refreshActivity } from "@/lib/admin/activities/children";
+import { parentActivity, refreshActivity } from "@/lib/admin/activities/children";
 import { CHECK_FIELDS, readUuid, type EntityFormState } from "@/lib/admin/fields";
 import { actionGuard } from "@/lib/admin/guard";
 import { DELETE_DENIED, SAVE_FAILED } from "@/lib/admin/messages";
@@ -45,7 +45,7 @@ export async function saveStaff(_: StaffFormState, fd: FormData): Promise<StaffF
     if (error?.code === "23505") return fail(DUPLICATE, { role_label: DUPLICATE });
     if (error || !data?.length) return fail(SAVE_FAILED);
     await refreshActivity(supabase, parent);
-    return { status: "saved", message: "Guardado.", values };
+    return { status: "saved", message: "Guardado com sucesso.", values };
   }
   const { error } = await supabase
     .from("activity_staff")
@@ -53,7 +53,7 @@ export async function saveStaff(_: StaffFormState, fd: FormData): Promise<StaffF
   if (error?.code === "23505") return fail(DUPLICATE, { role_label: DUPLICATE });
   if (error) return fail(SAVE_FAILED);
   await refreshActivity(supabase, activityId!);
-  redirect(`${activityPath(activityId!)}?acrescentado=responsavel#responsaveis`);
+  return { status: "saved", message: "Responsável acrescentado.", values };
 }
 
 /** Tira um responsável da atividade; a pessoa continua registada (só a direção). */
@@ -67,7 +67,7 @@ export async function deleteStaff(_: DeleteState, fd: FormData): Promise<DeleteS
   const { data, error } = await supabase.from("activity_staff").delete().eq("id", id).select("id");
   if (error || !data?.length || !parent) return { status: "error", message: DELETE_DENIED };
   await refreshActivity(supabase, parent);
-  redirect(`${activityPath(parent)}?eliminado=responsavel#responsaveis`);
+  return { status: "saved", message: "Responsável retirado." };
 }
 
 /** "Subir" e "Descer" nos responsáveis de uma atividade (só a direção). */
@@ -86,5 +86,4 @@ export async function moveStaff(fd: FormData): Promise<void> {
     direction,
   );
   await refreshActivity(supabase, parent);
-  redirect(`${activityPath(parent)}#responsaveis`);
 }

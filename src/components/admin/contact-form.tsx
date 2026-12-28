@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
+import { useActionState } from "react";
 import {
   CheckboxField,
   SelectField,
@@ -9,6 +8,7 @@ import {
   TextField,
 } from "@/components/admin/form-fields";
 import { FormMessages } from "@/components/admin/form-messages";
+import { useSaving } from "@/components/admin/saving";
 import { saveContact, type ContactFormState } from "@/lib/admin/contacts/actions";
 import { CONTACT_KINDS, CONTACT_KIND_LABEL, type ContactValues } from "@/lib/admin/contacts/schema";
 
@@ -27,24 +27,19 @@ export function ContactForm({
   /** Prefixo dos ids dos campos: há vários formulários na mesma página. */
   idPrefix: string;
 }) {
-  const router = useRouter();
-  const [state, action, pending] = useActionState<ContactFormState, FormData>(saveContact, {
-    status: "idle",
-  });
+  const [state, action, pending] = useActionState<ContactFormState, FormData>(
+    useSaving(saveContact),
+    {
+      status: "idle",
+    },
+  );
   const values = state.status === "idle" ? initial : state.values;
   const errors = state.status === "error" ? state.fieldErrors : {};
-
-  useEffect(() => {
-    if (state.status === "saved") router.refresh();
-  }, [state, router]);
 
   return (
     <form action={action} noValidate className="flex flex-col gap-4">
       {id ? <input type="hidden" name="id" value={id} /> : null}
-      <FormMessages
-        saved={state.status === "saved" ? state.message : null}
-        error={state.status === "error" ? state.message : null}
-      />
+      <FormMessages error={state.status === "error" ? state.message : null} />
       <SelectField
         label="Tipo"
         name="kind"

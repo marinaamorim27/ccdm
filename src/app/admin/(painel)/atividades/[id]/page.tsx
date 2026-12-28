@@ -25,30 +25,19 @@ export default function EditActivityPage(props: PageProps<"/admin/atividades/[id
         Voltar às atividades
       </Link>
       <Suspense fallback={<p className="mt-8 text-muted">A carregar…</p>}>
-        <Editor params={props.params} searchParams={props.searchParams} />
+        <Editor params={props.params} />
       </Suspense>
     </main>
   );
 }
 
-const NOTICES: Record<string, { added: string; removed: string }> = {
-  equipa: { added: "Equipa acrescentada.", removed: "Equipa eliminada." },
-  horario: { added: "Horário acrescentado.", removed: "Horário eliminado." },
-  separador: { added: "Separador acrescentado.", removed: "Separador eliminado." },
-  elemento: { added: "Acrescentado à lista.", removed: "Eliminado da lista." },
-  responsavel: { added: "Responsável acrescentado.", removed: "Responsável retirado." },
-};
-
 function plural(count: number, one: string, many: string) {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-async function Editor({
-  params,
-  searchParams,
-}: Pick<PageProps<"/admin/atividades/[id]">, "params" | "searchParams">) {
+async function Editor({ params }: Pick<PageProps<"/admin/atividades/[id]">, "params">) {
   const session = await requireStaff("editor");
-  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const { id } = await params;
   if (!isUuid(id)) notFound();
   const supabase = await createClient();
   const [activity, locations] = await Promise.all([
@@ -58,8 +47,6 @@ async function Editor({
   if (!activity) notFound();
   // A lista de pessoas só é lida por quem pode escolher responsáveis.
   const people = activity.canEdit ? await personOptions(supabase) : [];
-  const notice = NOTICES[String(query.acrescentado ?? query.eliminado ?? "")];
-  const noticeText = notice ? (query.acrescentado ? notice.added : notice.removed) : null;
 
   const publishedLabel = activity.publishedAt
     ? `${formatNewsDate(activity.publishedAt)}, ${isoToLisbonInput(activity.publishedAt).time}`
@@ -82,11 +69,6 @@ async function Editor({
           >
             Ver no site<span className="sr-only"> (abre num novo separador)</span>
           </a>
-        </p>
-      ) : null}
-      {noticeText ? (
-        <p role="status" className="mt-4 border-l-4 border-ink bg-white px-4 py-3">
-          {noticeText}
         </p>
       ) : null}
       <div className="mt-6">
@@ -114,7 +96,7 @@ async function Editor({
           }}
         />
       </div>
-      <PageSections activity={activity} openId={isUuid(query.aberto) ? query.aberto : null} />
+      <PageSections activity={activity} />
       <TeamsSection activity={activity} />
       <SchedulesSection activity={activity} locations={locations} />
       <StaffSection activity={activity} people={people} />

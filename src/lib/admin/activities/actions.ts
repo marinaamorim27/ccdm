@@ -4,7 +4,12 @@ import { redirect } from "next/navigation";
 import type { DeleteState } from "@/components/admin/confirm-delete";
 import { parseActivityForm, type ActivityValues } from "@/lib/admin/activities/schema";
 import { refreshTags } from "@/lib/admin/cache";
-import { publicationPatch, savedPath, type ContentFormState } from "@/lib/admin/content-form";
+import {
+  publicationPatch,
+  savedNotice,
+  savedPath,
+  type ContentFormState,
+} from "@/lib/admin/content-form";
 import { CHECK_FIELDS, readUuid } from "@/lib/admin/fields";
 import { actionGuard } from "@/lib/admin/guard";
 import { syncMediaVisibility } from "@/lib/admin/media/visibility";
@@ -16,7 +21,8 @@ import { slugFromTitle, slugInUse } from "@/lib/admin/slug-db";
 import { requireStaff } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
-export type ActivityFormState = ContentFormState<ActivityValues>;
+export type ActivityFormState =
+  ContentFormState<ActivityValues> | { status: "saved"; message: string; values: ActivityValues };
 
 const SLUG_TAKEN = "Este endereço já está a ser usado. Escolha outro.";
 
@@ -91,6 +97,13 @@ export async function saveActivity(_: ActivityFormState, fd: FormData): Promise<
   await syncMediaVisibility(supabase, [current?.cover_media_id, data.cover_media_id]);
   refreshTags("activities", `activity:${slug}`, ...(current ? [`activity:${current.slug}`] : []));
 
+  // Ao editar, fica-se na mesma página: há mais coisas da atividade para tratar.
+  if (id)
+    return {
+      status: "saved",
+      message: parsed.intent === "save" ? "Guardado com sucesso." : savedNotice(parsed.intent)!,
+      values,
+    };
   redirect(savedPath("/admin/atividades", parsed.intent));
 }
 
@@ -134,5 +147,4 @@ export async function moveActivity(fd: FormData): Promise<void> {
     await moveRow(await createClient(), "activities", null, id, direction);
     refreshTags("activities");
   }
-  redirect("/admin/atividades");
 }

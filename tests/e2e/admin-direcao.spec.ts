@@ -55,7 +55,7 @@ async function addMember(page: Page, name: string, position: string) {
   await page.getByLabel("Pessoa").first().selectOption({ label: name });
   await page.locator("#novo-cargo").fill(position);
   await page.getByRole("button", { name: "Acrescentar" }).click();
-  await expect(page.getByRole("status")).toHaveText("Membro acrescentado.");
+  await expect(page.locator("[data-aviso]")).toHaveText("Membro acrescentado.");
 }
 
 test.describe.serial("direção", () => {
@@ -137,7 +137,7 @@ test.describe.serial("direção", () => {
     await item.getByRole("button", { name: "Editar" }).click();
     await item.getByLabel("Cargo").fill(`Vice-presidente ${tag}`);
     await item.getByRole("button", { name: "Guardar alterações" }).click();
-    await expect(item.getByRole("status")).toHaveText("Guardado.");
+    await expect(page.locator("[data-aviso]")).toHaveText("Guardado com sucesso.");
     const about = await context.newPage();
     await about.goto("/sobre");
     await expect(about.getByText(`Vice-presidente ${tag}`)).toBeVisible();
@@ -154,7 +154,7 @@ test.describe.serial("direção", () => {
     await item.getByRole("button", { name: "Editar" }).click();
     await item.getByRole("button", { name: "Eliminar" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Eliminar" }).click();
-    await expect(page.getByRole("status")).toHaveText("Membro retirado da direção.");
+    await expect(page.locator("[data-aviso]")).toHaveText("Membro retirado da direção.");
     const about = await context.newPage();
     await about.goto("/sobre");
     await expect(about.getByText(rui)).toHaveCount(0);

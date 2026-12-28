@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import type { DeleteState } from "@/components/admin/confirm-delete";
 import { refreshTags } from "@/lib/admin/cache";
 import { parseContactForm, type ContactValues } from "@/lib/admin/contacts/schema";
@@ -14,8 +13,6 @@ import { requireStaff } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 export type ContactFormState = EntityFormState<ContactValues>;
-
-const CONTACTS_PATH = "/admin/contactos";
 
 /** Cria (no fim da lista) ou altera um contacto. Só a Direção. */
 export async function saveContact(_: ContactFormState, fd: FormData): Promise<ContactFormState> {
@@ -59,8 +56,11 @@ export async function saveContact(_: ContactFormState, fd: FormData): Promise<Co
   if (result.error || !result.data) return fail(SAVE_FAILED);
 
   refreshTags("contacts");
-  if (!id) redirect(`${CONTACTS_PATH}?guardado=1`);
-  return { status: "saved", message: "Contacto guardado.", values };
+  return {
+    status: "saved",
+    message: id ? "Guardado com sucesso." : "Contacto acrescentado.",
+    values,
+  };
 }
 
 export async function deleteContact(_: DeleteState, fd: FormData): Promise<DeleteState> {
@@ -76,7 +76,7 @@ export async function deleteContact(_: DeleteState, fd: FormData): Promise<Delet
     .select("id");
   if (error || !data?.length) return { status: "error", message: DELETE_DENIED };
   refreshTags("contacts");
-  redirect(`${CONTACTS_PATH}?eliminado=1`);
+  return { status: "saved", message: "Contacto eliminado." };
 }
 
 /** "Subir" e "Descer" na lista de contactos. */
@@ -89,5 +89,4 @@ export async function moveContact(fd: FormData): Promise<void> {
     await moveRow(supabase, "contact_information", null, id, direction);
     refreshTags("contacts");
   }
-  redirect(CONTACTS_PATH);
 }

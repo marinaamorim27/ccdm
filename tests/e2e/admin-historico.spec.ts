@@ -37,6 +37,7 @@ test("o histórico mostra a alteração de um contacto em português", async ({
   const { context, page } = await staffPage(browser, baseURL!, direcao!);
   await page.goto("/admin/contactos");
   const form = page.getByRole("region", { name: "Novo contacto" });
+  await form.getByRole("button", { name: "Abrir" }).click();
   await form.getByLabel("Tipo").selectOption("address");
   await form.getByLabel("Nome", { exact: true }).fill(label);
   await form.getByLabel("Valor", { exact: true }).fill("Rua A");

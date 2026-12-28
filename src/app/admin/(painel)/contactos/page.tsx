@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Contactos", robots: { index: false, follow: false } };
 
-export default function ContactsAdminPage(props: PageProps<"/admin/contactos">) {
+export default function ContactsAdminPage() {
   return (
     <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
       <h1 className="text-3xl font-bold">Contactos</h1>
@@ -20,36 +20,17 @@ export default function ContactsAdminPage(props: PageProps<"/admin/contactos">) 
         Os contactos do clube, pela ordem em que aparecem na página «Contactos» e no rodapé.
       </p>
       <Suspense fallback={<p className="mt-8 text-muted">A carregar…</p>}>
-        <Contacts searchParams={props.searchParams} />
+        <Contacts />
       </Suspense>
     </main>
   );
 }
 
-async function Contacts({
-  searchParams,
-}: {
-  searchParams: PageProps<"/admin/contactos">["searchParams"];
-}) {
+async function Contacts() {
   await requireStaff("direcao");
-  const [params, contacts] = await Promise.all([
-    searchParams,
-    createClient().then(listContactsAdmin),
-  ]);
-  const notice =
-    params.guardado === "1"
-      ? "Contacto acrescentado."
-      : params.eliminado === "1"
-        ? "Contacto eliminado."
-        : null;
-
+  const contacts = await listContactsAdmin(await createClient());
   return (
     <>
-      {notice ? (
-        <p role="status" className="mt-4 border-l-4 border-ink bg-white px-4 py-3">
-          {notice}
-        </p>
-      ) : null}
       {contacts.length === 0 ? (
         <p className="mt-8">Ainda não há contactos. Acrescente o primeiro abaixo.</p>
       ) : (
@@ -102,20 +83,18 @@ async function Contacts({
           ))}
         </ul>
       )}
-      <section
-        aria-labelledby="novo-contacto"
-        className="mt-8 border border-ink/15 bg-white px-4 py-4"
-      >
-        <h2 id="novo-contacto" className="text-xl font-semibold">
-          Novo contacto
-        </h2>
-        <div className="mt-3">
+      <section aria-label="Novo contacto" className="mt-8 border border-ink/15 bg-white px-4">
+        <InlineEditor
+          summary={<h2 className="text-xl font-semibold">Novo contacto</h2>}
+          editLabel="Abrir"
+          resetOnSave
+        >
           <ContactForm
             id={null}
             idPrefix="novo"
             initial={{ kind: "email", label: "", value: "", url: "", is_public: "on" }}
           />
-        </div>
+        </InlineEditor>
       </section>
     </>
   );

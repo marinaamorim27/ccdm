@@ -1,8 +1,7 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import type { DeleteState } from "@/components/admin/confirm-delete";
-import { activityPath, parentActivity, refreshActivity } from "@/lib/admin/activities/children";
+import { parentActivity, refreshActivity } from "@/lib/admin/activities/children";
 import { publicationPatch } from "@/lib/admin/content-form";
 import { CHECK_FIELDS, readUuid, type EntityFormState } from "@/lib/admin/fields";
 import { actionGuard } from "@/lib/admin/guard";
@@ -12,7 +11,11 @@ import { createClient } from "@/lib/supabase/server";
 
 export type ScheduleFormState = EntityFormState<ScheduleValues>;
 
-const SAVED = { save: "Guardado.", publish: "Publicado.", unpublish: "Retirado do site." };
+const SAVED = {
+  save: "Guardado com sucesso.",
+  publish: "Publicado com sucesso.",
+  unpublish: "Retirado do site.",
+};
 
 /** Acrescenta ou altera um horário (editores e direção). */
 export async function saveSchedule(_: ScheduleFormState, fd: FormData): Promise<ScheduleFormState> {
@@ -55,7 +58,7 @@ export async function saveSchedule(_: ScheduleFormState, fd: FormData): Promise<
   });
   if (error) return fail(SAVE_FAILED);
   await refreshActivity(supabase, activityId!);
-  redirect(`${activityPath(activityId!)}?acrescentado=horario#horarios`);
+  return { status: "saved", message: "Horário acrescentado.", values };
 }
 
 /** Elimina um horário (o RLS só deixa o autor ou a direção). */
@@ -69,5 +72,5 @@ export async function deleteSchedule(_: DeleteState, fd: FormData): Promise<Dele
   const { data, error } = await supabase.from("schedules").delete().eq("id", id).select("id");
   if (error || !data?.length || !parent) return { status: "error", message: DELETE_DENIED };
   await refreshActivity(supabase, parent);
-  redirect(`${activityPath(parent)}?eliminado=horario#horarios`);
+  return { status: "saved", message: "Horário eliminado." };
 }

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { ToastProvider } from "@/components/admin/saving";
 import { SignOutButton } from "@/components/admin/sign-out-button";
 import { navFor } from "@/lib/admin/nav";
 import { ROLE_LABEL } from "@/lib/auth/roles";
@@ -41,7 +42,9 @@ export function AdminShell({ session, children }: { session: StaffSession; child
           </div>
           <AdminNav items={navFor(session.role)} />
         </aside>
-        <div className="min-w-0 flex-1">{children}</div>
+        <div className="min-w-0 flex-1">
+          <ToastProvider>{children}</ToastProvider>
+        </div>
       </div>
     </div>
   );

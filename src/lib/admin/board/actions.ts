@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import type { DeleteState } from "@/components/admin/confirm-delete";
 import { boardRows } from "@/lib/admin/board/queries";
 import {
@@ -20,7 +19,6 @@ import { createClient } from "@/lib/supabase/server";
 
 export type BoardMemberFormState = EntityFormState<BoardMemberValues>;
 
-const BOARD_PATH = "/admin/direcao";
 const ALREADY_IN_TERM = "Esta pessoa já faz parte deste mandato.";
 
 /** Acrescenta ou altera um membro da direção (só a direção). */
@@ -76,8 +74,11 @@ export async function saveBoardMember(
   )
     return fail(SAVE_FAILED);
   refreshTags("board");
-  if (!id) redirect(`${BOARD_PATH}?guardado=1`);
-  return { status: "saved", message: "Guardado.", values };
+  return {
+    status: "saved",
+    message: id ? "Guardado com sucesso." : "Membro acrescentado.",
+    values,
+  };
 }
 
 /** Tira um membro da direção; a pessoa continua registada (só a direção). */
@@ -90,7 +91,7 @@ export async function deleteBoardMember(_: DeleteState, fd: FormData): Promise<D
   const { data, error } = await supabase.from("board_members").delete().eq("id", id).select("id");
   if (error || !data?.length) return { status: "error", message: DELETE_DENIED };
   refreshTags("board");
-  redirect(`${BOARD_PATH}?eliminado=1`);
+  return { status: "saved", message: "Membro retirado da direção." };
 }
 
 /** "Subir" e "Descer" dentro do mandato. */
@@ -104,5 +105,4 @@ export async function moveBoardMember(fd: FormData): Promise<void> {
     if (next) await writeOrder(supabase, "board_members", next);
     refreshTags("board");
   }
-  redirect(BOARD_PATH);
 }

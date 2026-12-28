@@ -1,9 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { SelectField, SubmitButton, TextField } from "@/components/admin/form-fields";
 import { FormMessages } from "@/components/admin/form-messages";
+import { useSaving } from "@/components/admin/saving";
 import { saveBoardMember, type BoardMemberFormState } from "@/lib/admin/board/actions";
 import { availablePeople, type BoardSeat } from "@/lib/admin/board/available";
 import type { BoardMemberValues } from "@/lib/admin/board/schema";
@@ -23,10 +23,12 @@ export function BoardMemberForm({
   /** Prefixo dos ids dos campos: há vários formulários na mesma página. */
   idPrefix: string;
 }) {
-  const router = useRouter();
-  const [state, action, pending] = useActionState<BoardMemberFormState, FormData>(saveBoardMember, {
-    status: "idle",
-  });
+  const [state, action, pending] = useActionState<BoardMemberFormState, FormData>(
+    useSaving(saveBoardMember),
+    {
+      status: "idle",
+    },
+  );
   const values = state.status === "idle" ? initial : state.values;
   const errors = state.status === "error" ? state.fieldErrors : {};
 
@@ -34,17 +36,10 @@ export function BoardMemberForm({
   const [term, setTerm] = useState(initial.term_label);
   const available = availablePeople(people, seats, term, id);
 
-  useEffect(() => {
-    if (state.status === "saved") router.refresh();
-  }, [state, router]);
-
   return (
     <form action={action} noValidate className="flex flex-col gap-4">
       {id ? <input type="hidden" name="id" value={id} /> : null}
-      <FormMessages
-        saved={state.status === "saved" ? state.message : null}
-        error={state.status === "error" ? state.message : null}
-      />
+      <FormMessages error={state.status === "error" ? state.message : null} />
       <SelectField
         label="Pessoa"
         name="person_id"

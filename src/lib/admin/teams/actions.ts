@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import type { DeleteState } from "@/components/admin/confirm-delete";
-import { activityPath, parentActivity, refreshActivity } from "@/lib/admin/activities/children";
+import { parentActivity, refreshActivity } from "@/lib/admin/activities/children";
 import { CHECK_FIELDS, readUuid, type EntityFormState } from "@/lib/admin/fields";
 import { actionGuard } from "@/lib/admin/guard";
 import { DELETE_DENIED, SAVE_FAILED, TEAM_HAS_RESULTS } from "@/lib/admin/messages";
@@ -43,14 +43,14 @@ export async function saveTeam(_: TeamFormState, fd: FormData): Promise<TeamForm
       .select("id");
     if (error || !data?.length) return fail(SAVE_FAILED);
     await refreshActivity(supabase, parent);
-    return { status: "saved", message: "Guardado.", values };
+    return { status: "saved", message: "Guardado com sucesso.", values };
   }
   const { error } = await supabase
     .from("teams")
     .insert({ ...parsed.data, activity_id: activityId!, sort_order: 1_000_000 });
   if (error) return fail(SAVE_FAILED);
   await refreshActivity(supabase, activityId!);
-  redirect(`${activityPath(activityId!)}?acrescentado=equipa#equipas`);
+  return { status: "saved", message: "Equipa acrescentada.", values };
 }
 
 /** Elimina uma equipa sem resultados (só a direção). */
@@ -66,7 +66,7 @@ export async function deleteTeam(_: DeleteState, fd: FormData): Promise<DeleteSt
   const { data, error } = await supabase.from("teams").delete().eq("id", id).select("id");
   if (error || !data?.length || !parent) return { status: "error", message: DELETE_DENIED };
   await refreshActivity(supabase, parent);
-  redirect(`${activityPath(parent)}?eliminado=equipa#equipas`);
+  return { status: "saved", message: "Equipa eliminada." };
 }
 
 /** "Subir" e "Descer" nas equipas de uma atividade (só a direção). */
@@ -79,5 +79,4 @@ export async function moveTeam(fd: FormData): Promise<void> {
   if (!id || !direction || !parent) redirect("/admin/atividades");
   await moveRow(supabase, "teams", { column: "activity_id", value: parent }, id, direction);
   await refreshActivity(supabase, parent);
-  redirect(`${activityPath(parent)}#equipas`);
 }

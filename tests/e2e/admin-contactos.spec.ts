@@ -43,8 +43,10 @@ async function contactRows(label: string) {
   return data ?? [];
 }
 
-function newContactForm(page: Page) {
-  return page.getByRole("region", { name: "Novo contacto" });
+async function newContactForm(page: Page) {
+  const form = page.getByRole("region", { name: "Novo contacto" });
+  await form.getByRole("button", { name: "Abrir" }).click();
+  return form;
 }
 
 test.describe("contactos", () => {
@@ -60,7 +62,7 @@ test.describe("contactos", () => {
     const value = phone();
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto("/admin/contactos");
-    const form = newContactForm(page);
+    const form = await newContactForm(page);
     await form.getByLabel("Tipo").selectOption("phone");
     await form.getByLabel("Nome", { exact: true }).fill(label);
     await form.getByLabel("Valor", { exact: true }).fill(value);
@@ -133,7 +135,7 @@ test.describe("contactos", () => {
     const label = unique("Telefone errado");
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto("/admin/contactos");
-    const form = newContactForm(page);
+    const form = await newContactForm(page);
     await form.getByLabel("Tipo").selectOption("phone");
     await form.getByLabel("Nome", { exact: true }).fill(label);
     await form.getByLabel("Valor", { exact: true }).fill("253 000 000 (sede)");
@@ -160,7 +162,7 @@ test.describe("contactos", () => {
 
     const direcaoSession = await staffPage(browser, baseURL!, direcao!);
     await direcaoSession.page.goto("/admin/contactos");
-    const form = newContactForm(direcaoSession.page);
+    const form = await newContactForm(direcaoSession.page);
     await form.getByLabel("Tipo").selectOption("address");
     await form.getByLabel("Nome", { exact: true }).fill(label);
     await form.getByLabel("Valor", { exact: true }).fill("Rua de teste");
@@ -186,12 +188,12 @@ test("gravar um contacto não parte as páginas públicas com endereço próprio
   // notícias e álbuns.
   const { context, page } = await staffPage(browser, baseURL!, direcao!);
   await page.goto("/admin/contactos");
-  const form = newContactForm(page);
+  const form = await newContactForm(page);
   await form.getByLabel("Tipo").selectOption("address");
   await form.getByLabel("Nome", { exact: true }).fill(unique("Rodapé"));
   await form.getByLabel("Valor", { exact: true }).fill("Rua do rodapé");
   await form.getByRole("button", { name: "Acrescentar" }).click();
-  await expect(page.getByRole("status")).toHaveText("Contacto acrescentado.");
+  await expect(page.locator("[data-aviso]")).toHaveText("Contacto acrescentado.");
 
   const site = await context.newPage();
   for (const path of [

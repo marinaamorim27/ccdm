@@ -1,8 +1,11 @@
 "use client";
 
 import { useActionState, useRef, type ReactNode } from "react";
+import { useSaving } from "@/components/admin/saving";
 
-export type DeleteState = { status: "idle" } | { status: "error"; message: string };
+/** "saved": eliminado, ficando na mesma página (as outras ações mudam de página). */
+export type DeleteState =
+  { status: "idle" } | { status: "saved"; message: string } | { status: "error"; message: string };
 
 /** Textos do botão e do diálogo, para ações que não eliminam (por exemplo, "Retirar"). */
 export type ConfirmLabels = {
@@ -44,7 +47,10 @@ export function ConfirmDelete({
     pending: "A eliminar…",
   };
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [state, formAction, pending] = useActionState(action, { status: "idle" });
+  const [state, formAction, pending] = useActionState(
+    useSaving(action, () => dialogRef.current?.close()),
+    { status: "idle" },
+  );
 
   return (
     <>

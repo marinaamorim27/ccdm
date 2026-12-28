@@ -352,7 +352,7 @@ export async function saveGalleryItem(
   refreshTags(...MEDIA_DEPENDENT_TAGS, `gallery:${gallery.slug}`);
   return {
     status: "saved",
-    message: "Guardado.",
+    message: "Guardado com sucesso.",
     values: { caption: parsed.data.caption ?? "" },
   };
 }
@@ -388,7 +388,7 @@ export async function removeGalleryItem(_: DeleteState, fd: FormData): Promise<D
   if (error) return { status: "error", message: SAVE_FAILED };
 
   await afterItemsChange(supabase, gallery, [mediaId]);
-  return { status: "idle" };
+  return { status: "saved", message: "Fotografia retirada da galeria." };
 }
 
 export type AddLibraryState =

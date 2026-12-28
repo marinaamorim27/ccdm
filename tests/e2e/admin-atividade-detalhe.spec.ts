@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { adminClient, supabaseUrl } from "../support/supabase";
 import { captureAction, replayAction } from "./support/actions";
@@ -86,6 +86,9 @@ async function seedPublishedSchedule(activityId: string) {
   if (error) throw error;
 }
 
+/** O aviso de que ficou guardado, fixo no fundo do ecrã. */
+const savedSign = (page: Page) => page.locator("[data-aviso]");
+
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 
 async function openAdd(page: Page, name: string) {
@@ -113,7 +116,7 @@ test.describe("página da atividade", () => {
     let region = await openAdd(page, "Dados da equipa");
     await region.getByLabel("Nome da equipa").fill(team);
     await region.getByRole("button", { name: "Acrescentar equipa" }).click();
-    await expect(page.getByRole("status")).toHaveText("Equipa acrescentada.");
+    await expect(savedSign(page)).toHaveText("Equipa acrescentada.");
 
     region = await openAdd(page, "Horários");
     await region.getByLabel("Dia da semana").selectOption({ label: "Terça-feira" });
@@ -121,13 +124,13 @@ test.describe("página da atividade", () => {
     await region.getByLabel("Fim").fill("20:00");
     await region.getByLabel("Equipa (opcional)").selectOption({ label: team });
     await region.getByRole("button", { name: "Publicar" }).click();
-    await expect(page.getByRole("status")).toHaveText("Horário acrescentado.");
+    await expect(savedSign(page)).toHaveText("Horário acrescentado.");
 
     region = await openAdd(page, "Responsáveis");
     await region.getByLabel("Pessoa").selectOption({ label: person });
     await region.getByLabel("Função").fill("Treinadora principal");
     await region.getByRole("button", { name: "Acrescentar responsável" }).click();
-    await expect(page.getByRole("status")).toHaveText("Responsável acrescentado.");
+    await expect(savedSign(page)).toHaveText("Responsável acrescentado.");
 
     const site = await context.newPage();
     await site.goto(`/atividades/${activity.slug}`);
@@ -157,20 +160,21 @@ test.describe("página da atividade", () => {
     await region.getByLabel("O que mostrar").selectOption({ label: "Livros lidos, com nota" });
     await region.getByLabel("Nome do separador").last().fill("Livros");
     await region.getByRole("button", { name: "Acrescentar separador" }).click();
-    await expect(page.getByRole("status")).toHaveText("Separador acrescentado.");
+    await expect(savedSign(page)).toHaveText("Separador acrescentado.");
 
     const row = region
       .getByRole("listitem")
       .filter({ has: page.getByRole("button", { name: "Subir «Livros»" }) });
-    // O separador novo já vem aberto, pronto a preencher. A caixa fica aberta depois de acrescentar, para escrever vários seguidos.
-    await row.getByRole("button", { name: "Abrir" }).click();
+    await row.getByRole("button", { name: "Editar" }).click();
     const addBook = async (values: { title: string; rating?: string; next?: boolean }) => {
+      // A caixa fecha-se depois de cada livro; o separador continua aberto.
+      await row.getByRole("button", { name: "Abrir" }).click();
       const form = row.locator("form").filter({ hasText: "Acrescentar livro" });
       await form.getByLabel("Título do livro").fill(values.title);
       if (values.rating) await form.getByLabel("Nota do grupo").fill(values.rating);
       if (values.next) await form.getByLabel("É o próximo livro").check();
       await form.getByRole("button", { name: "Acrescentar livro" }).click();
-      await expect(page.getByRole("status")).toHaveText("Acrescentado à lista.");
+      await expect(savedSign(page)).toHaveText("Livro acrescentado.");
       await expect(row.getByText(values.title, { exact: true })).toBeVisible();
     };
     await addBook({ title: "Livro lido", rating: "7,5" });
@@ -214,6 +218,7 @@ test.describe("página da atividade", () => {
     const row = region
       .getByRole("listitem")
       .filter({ has: page.getByRole("button", { name: "Subir «Classificação»" }) });
+    await row.getByRole("button", { name: "Editar" }).click();
     await row.getByLabel("Lugar").fill("sétimo");
     await row.getByRole("button", { name: "Guardar separador" }).click();
     await expect(row.getByText("Escreva só o número do lugar, por exemplo 7.")).toBeVisible();
@@ -221,7 +226,7 @@ test.describe("página da atividade", () => {
     await row.getByLabel("Pontos").fill("29");
     await row.getByLabel("Ligação para a tabela completa").fill("https://exemplo.pt/tabela");
     await row.getByRole("button", { name: "Guardar separador" }).click();
-    await expect(row.getByText("Guardado.")).toBeVisible();
+    await expect(savedSign(page)).toHaveText("Guardado com sucesso.");
 
     const site = await context.newPage();
     await site.goto(`/atividades/${activity.slug}`);
@@ -247,16 +252,16 @@ test.describe("página da atividade", () => {
     if (error) throw error;
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto(`/admin/atividades/${activity.id}`);
-    await page.getByRole("link", { name: "Acrescentar ou alterar jogadores" }).click();
+    await page.getByRole("button", { name: "Acrescentar ou alterar jogadores" }).click();
     const row = section(page, "Separadores da página")
       .getByRole("listitem")
       .filter({ has: page.getByRole("button", { name: "Subir «Equipa»" }) });
-    await row.getByRole("button", { name: "Abrir" }).click();
     const form = row.locator("form").filter({ hasText: "Acrescentar jogador" });
     for (const [name, authorised] of [
       ["Jogador com autorização", true],
       ["Jogador por autorizar", false],
     ] as const) {
+      await row.getByRole("button", { name: "Abrir" }).click();
       await form.getByLabel("Nome do jogador").fill(name);
       await form.getByLabel("Posição").fill("Médio");
       if (authorised) await form.getByLabel("Autorizou aparecer no site").check();
@@ -283,7 +288,7 @@ test.describe("página da atividade", () => {
     const alt = `Retrato ${tag}`;
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto(`/admin/atividades/${activity.id}`);
-    await page.getByRole("link", { name: "Acrescentar ou alterar jogadores" }).click();
+    await page.getByRole("button", { name: "Acrescentar ou alterar jogadores" }).click();
     const row = section(page, "Separadores da página")
       .getByRole("listitem")
       .filter({ has: page.getByRole("button", { name: "Subir «Equipa»" }) });
@@ -331,7 +336,7 @@ test.describe("página da atividade", () => {
     await item.getByRole("button", { name: "Editar" }).click();
     await item.getByLabel("Autorizou aparecer no site").uncheck();
     await item.getByRole("button", { name: "Guardar alterações" }).click();
-    await expect(item.getByText("Guardado.")).toBeVisible();
+    await expect(savedSign(page)).toHaveText("Guardado com sucesso.");
     expect((await media()).is_public).toBe(false);
     expect((await fetch(file)).status).not.toBe(200);
     await context.close();
@@ -345,19 +350,18 @@ test.describe("página da atividade", () => {
     baseURL,
   }) => {
     const activity = await seedActivity();
-    const { data, error } = await adminClient()
+    const { error } = await adminClient()
       .from("activity_sections")
-      .insert({ activity_id: activity.id, kind: "pessoas", title: "Jogadores", sort_order: 1 })
-      .select("id")
-      .single();
+      .insert({ activity_id: activity.id, kind: "pessoas", title: "Jogadores", sort_order: 1 });
     if (error) throw error;
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
-    await page.goto(`/admin/atividades/${activity.id}?aberto=${data.id}`);
+    await page.goto(`/admin/atividades/${activity.id}`);
     const row = section(page, "Separadores da página")
       .getByRole("listitem")
       .filter({ has: page.getByRole("button", { name: "Subir «Jogadores»" }) });
-    await row.getByRole("button", { name: "Abrir" }).click();
+    await row.getByRole("button", { name: "Editar" }).click();
     const add = async (name: string, authorised: boolean) => {
+      await row.getByRole("button", { name: "Abrir" }).click();
       const form = row.locator("form").filter({ hasText: "Acrescentar pessoa" });
       await form.getByLabel("Nome da pessoa").fill(name);
       if (authorised) await form.getByLabel("Autorizou aparecer no site").check();
@@ -372,6 +376,79 @@ test.describe("página da atividade", () => {
     await site.getByRole("tab", { name: "Jogadores" }).click();
     await expect(site.getByText("Pessoa autorizada")).toBeVisible();
     expect(await site.content()).not.toContain("Pessoa por autorizar");
+    await context.close();
+  });
+
+  test("depois de guardar, a parte editada fecha-se e o ecrã não sai do sítio", async ({
+    browser,
+    baseURL,
+  }) => {
+    const activity = await seedActivity();
+    const { error } = await adminClient()
+      .from("teams")
+      .insert({ activity_id: activity.id, name: `Seniores ${tag}` });
+    if (error) throw error;
+    const { context, page } = await staffPage(browser, baseURL!, direcao!);
+    await page.goto(`/admin/atividades/${activity.id}`);
+    const top = async (locator: Locator) => (await locator.boundingBox())!.y;
+    /** Guarda e confirma: aviso, caixa fechada e a mesma linha no mesmo ponto do ecrã. */
+    const saveAndStay = async (submit: Locator, anchor: Locator, sign: string) => {
+      const before = await top(anchor);
+      await submit.click();
+      await expect(savedSign(page)).toHaveText(sign);
+      await expect(submit).toBeHidden();
+      await page.waitForLoadState("networkidle");
+      expect(Math.abs((await top(anchor)) - before)).toBeLessThan(5);
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+    };
+
+    await page.getByRole("button", { name: "Acrescentar ou alterar jogadores" }).click();
+    const row = section(page, "Separadores da página")
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("button", { name: "Subir «Equipa»" }) });
+    const add = row.getByRole("button", { name: "Abrir" });
+    await add.click();
+    await row.getByLabel("Nome do jogador").last().fill("Primeiro jogador");
+    const heading = section(page, "Separadores da página").getByRole("button", {
+      name: "Subir «Equipa»",
+    });
+    await saveAndStay(
+      row.getByRole("button", { name: "Acrescentar jogador" }),
+      heading,
+      "Jogador acrescentado.",
+    );
+    // O separador continua aberto, com o jogador novo na lista.
+    const player = row.getByRole("listitem").filter({ hasText: "Primeiro jogador" });
+    await expect(player).toBeVisible();
+
+    await player.getByRole("button", { name: "Editar" }).click();
+    await player.getByLabel("Posição").fill("Médio");
+    await saveAndStay(
+      player.getByRole("button", { name: "Guardar alterações" }),
+      player,
+      "Guardado com sucesso.",
+    );
+    await expect(player).toContainText("Médio");
+
+    await player.getByRole("button", { name: "Editar" }).click();
+    await player.getByRole("button", { name: "Eliminar" }).click();
+    await saveAndStay(
+      page.getByRole("dialog").getByRole("button", { name: "Eliminar" }),
+      heading,
+      "Eliminado da lista.",
+    );
+    await expect(player).toHaveCount(0);
+
+    // Os dados principais da atividade também se guardam sem sair da página.
+    const save = page.getByRole("button", { name: "Guardar alterações" }).first();
+    await page.getByLabel("Resumo").fill("Resumo novo.");
+    await save.scrollIntoViewIfNeeded();
+    const before = await top(save);
+    await save.click();
+    await expect(savedSign(page)).toHaveText("Guardado com sucesso.");
+    await page.waitForLoadState("networkidle");
+    expect(Math.abs((await top(save)) - before)).toBeLessThan(5);
+    await expect(page.getByLabel("Resumo")).toHaveValue("Resumo novo.");
     await context.close();
   });
 
@@ -407,7 +484,7 @@ test.describe("página da atividade", () => {
     const nextYear = new Date().getUTCFullYear() + 1;
     await region.getByLabel("A partir de (opcional)").fill(`${nextYear}-09-07`);
     await region.getByRole("button", { name: "Publicar" }).click();
-    await expect(page.getByRole("status")).toHaveText("Horário acrescentado.");
+    await expect(savedSign(page)).toHaveText("Horário acrescentado.");
 
     const site = await context.newPage();
     await site.goto(`/atividades/${activity.slug}`);
@@ -435,7 +512,7 @@ test.describe("página da atividade", () => {
     await region.getByLabel("Início").fill("17:00");
     await region.getByLabel("Fim").fill("18:00");
     await region.getByRole("button", { name: "Guardar rascunho" }).click();
-    await expect(page.getByRole("status")).toHaveText("Horário acrescentado.");
+    await expect(savedSign(page)).toHaveText("Horário acrescentado.");
     const { data } = await adminClient()
       .from("schedules")
       .select("status, created_by")

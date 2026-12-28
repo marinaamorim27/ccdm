@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Direção", robots: { index: false, follow: false } };
 
-export default function BoardPage(props: PageProps<"/admin/direcao">) {
+export default function BoardPage() {
   return (
     <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
       <h1 className="text-3xl font-bold">Direção</h1>
@@ -22,24 +22,16 @@ export default function BoardPage(props: PageProps<"/admin/direcao">) {
         Quem faz parte da direção, por mandato. A página «Sobre» mostra esta lista pela mesma ordem.
       </p>
       <Suspense fallback={<p className="mt-8 text-muted">A carregar…</p>}>
-        <Board searchParams={props.searchParams} />
+        <Board />
       </Suspense>
     </main>
   );
 }
 
-async function Board({
-  searchParams,
-}: {
-  searchParams: PageProps<"/admin/direcao">["searchParams"];
-}) {
+async function Board() {
   await requireStaff("direcao");
   const supabase = await createClient();
-  const [params, groups, people] = await Promise.all([
-    searchParams,
-    listBoardAdmin(supabase),
-    personOptions(supabase),
-  ]);
+  const [groups, people] = await Promise.all([listBoardAdmin(supabase), personOptions(supabase)]);
   const seats = groups.flatMap((group) =>
     group.members.map((member) => ({
       memberId: member.id,
@@ -47,20 +39,8 @@ async function Board({
       term: member.termLabel,
     })),
   );
-  const notice =
-    params.guardado === "1"
-      ? "Membro acrescentado."
-      : params.eliminado === "1"
-        ? "Membro retirado da direção."
-        : null;
-
   return (
     <>
-      {notice ? (
-        <p role="status" className="mt-4 border-l-4 border-ink bg-white px-4 py-3">
-          {notice}
-        </p>
-      ) : null}
       {people.length === 0 ? (
         <p className="mt-6">
           Primeiro registe as pessoas em{" "}
@@ -74,6 +54,7 @@ async function Board({
         <InlineEditor
           summary={<span className="font-semibold">Acrescentar membro</span>}
           editLabel="Abrir"
+          resetOnSave
         >
           <BoardMemberForm
             id={null}
