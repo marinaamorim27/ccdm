@@ -68,7 +68,7 @@ test("uma notícia tem endereço canónico, partilha e dados estruturados", asyn
   );
   await expect(page.locator('meta[property="og:image"]').first()).toHaveAttribute(
     "content",
-    /\/icon\.png$/,
+    /\/apple-icon\.png$/,
   );
   const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
   expect(ld.some((json) => JSON.parse(json)["@type"] === "NewsArticle")).toBe(true);
@@ -84,4 +84,35 @@ test("um endereço inexistente não é indexado", async ({ page }) => {
   await page.goto(`/noticias/nao-existe-${tag}`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/não encontrada/i);
   await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
+});
+
+test("o ícone do separador não tem fundo e a imagem de partilha existe", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  const svg = page.locator('link[rel="icon"][type="image/svg+xml"]');
+  await expect(svg).toHaveCount(1);
+  const href = (await svg.getAttribute("href"))!;
+  // Canto da imagem transparente, tanto no modo claro como no escuro.
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    const pixels = await page.evaluate(async (src) => {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 128;
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0, 128, 128);
+      return {
+        corner: [...context.getImageData(2, 64, 1, 1).data],
+        figure: [...context.getImageData(64, 70, 1, 1).data],
+      };
+    }, href);
+    expect(pixels.corner[3]).toBe(0);
+    expect(pixels.figure[3]).toBe(255);
+  }
+  for (const path of ["/icon.png", "/apple-icon.png"])
+    expect((await request.get(path)).status(), path).toBe(200);
 });

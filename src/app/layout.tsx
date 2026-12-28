@@ -16,9 +16,9 @@ export const metadata: Metadata = {
     siteName: "Centro Cultural e Desportivo de Macieira",
     locale: "pt_PT",
     type: "website",
-    images: [{ url: "/icon.png" }],
+    images: [{ url: "/apple-icon.png" }],
   },
-  twitter: { card: "summary", images: ["/icon.png"] },
+  twitter: { card: "summary", images: ["/apple-icon.png"] },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -29,7 +29,7 @@ describe("pageMetadata", () => {
   it("sem imagem: usa o emblema e a partilha pequena", () => {
     const meta = pageMetadata({ title: "Sobre", description: null, path: "/sobre" });
     const og = meta.openGraph as { images: { url: string }[]; type: string };
-    expect(og.images[0].url).toBe("/icon.png");
+    expect(og.images[0].url).toBe("/apple-icon.png");
     expect(og.type).toBe("website");
     expect((meta.twitter as { card: string }).card).toBe("summary");
     expect("description" in meta).toBe(false);

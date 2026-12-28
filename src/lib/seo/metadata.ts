@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import type { Photo } from "@/lib/data/types";
 import { SITE_NAME } from "@/lib/site";
 
-/** Imagem de partilha quando o conteúdo não tem fotografia: o emblema do clube. */
-export const DEFAULT_SHARE_IMAGE = "/icon.png";
+/** Imagem de partilha quando o conteúdo não tem fotografia: o emblema do clube, com fundo branco (o ícone do separador não tem fundo). */
+export const DEFAULT_SHARE_IMAGE = "/apple-icon.png";
 
 /**
  * Metadados de uma página pública: título, descrição, endereço canónico e

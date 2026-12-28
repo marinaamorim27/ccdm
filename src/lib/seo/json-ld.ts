@@ -15,7 +15,7 @@ export function organizationJsonLd(siteUrl: string): JsonLdObject {
     name: SITE_NAME,
     alternateName: SITE_SHORT_NAME,
     url: siteUrl,
-    logo: new URL("/icon.png", siteUrl).toString(),
+    logo: new URL("/apple-icon.png", siteUrl).toString(),
   };
 }
 
