@@ -1,10 +1,32 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { flushSync } from "react-dom";
 import { EditorContext } from "@/components/admin/saving";
 
 const OPEN_EVENT = "ccdm:abrir-editor";
+
+const noSubscription = () => () => {};
+
+/**
+ * Falso enquanto a página ainda está a arrancar: um clique nessa altura
+ * perdia-se, por isso os botões só ficam ativos depois.
+ */
+function useReady(): boolean {
+  return useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
+}
 
 /**
  * Uma linha de uma lista com "Editar", que abre o formulário no próprio
@@ -31,6 +53,7 @@ export function InlineEditor({
   resetOnSave?: boolean;
   children: ReactNode;
 }) {
+  const ready = useReady();
   const [open, setOpen] = useState(false);
   const [saves, setSaves] = useState(0);
   const panelId = useId();
@@ -71,6 +94,7 @@ export function InlineEditor({
         <button
           ref={toggleRef}
           type="button"
+          disabled={!ready}
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((value) => !value)}
@@ -90,9 +114,11 @@ export function InlineEditor({
 
 /** Abre a caixa com este nome, noutro ponto da mesma página, e vai até lá. */
 export function OpenEditorButton({ name, children }: { name: string; children: ReactNode }) {
+  const ready = useReady();
   return (
     <button
       type="button"
+      disabled={!ready}
       onClick={() => window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: name }))}
       className="min-h-11 text-left font-semibold underline underline-offset-4"
     >
