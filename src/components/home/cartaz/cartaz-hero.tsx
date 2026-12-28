@@ -63,7 +63,7 @@ export function CartazHero({ featured }: { featured: HomeFeatured }) {
           ) : null}
           <h1
             id="destaque"
-            className="mt-4 font-cartaz text-5xl leading-[0.92] font-black tracking-tight uppercase text-balance md:text-7xl"
+            className="mt-3 font-cartaz text-4xl leading-[0.95] font-bold tracking-tight text-paper-deep uppercase text-balance md:text-5xl"
           >
             {featured.kind === "intro" ? (
               title
