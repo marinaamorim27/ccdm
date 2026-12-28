@@ -1,5 +1,6 @@
 import "server-only";
 import type { OperatingStatus } from "@/lib/activities/status";
+import type { SectionKind } from "@/lib/activities/sections";
 import type { PhotoOption } from "@/lib/admin/media/options";
 import { toOptions, type MediaRow } from "@/lib/admin/media/queries";
 import type { Db } from "@/lib/admin/media/types";
@@ -70,6 +71,24 @@ export type StaffAdmin = {
   roleLabel: string;
 };
 
+export type SectionItemAdmin = {
+  id: string;
+  title: string;
+  detail: string;
+  dateLabel: string;
+  rating: number | null;
+  isNext: boolean;
+  isPublic: boolean;
+};
+
+export type PageSectionAdmin = {
+  id: string;
+  kind: SectionKind;
+  title: string;
+  isVisible: boolean;
+  items: SectionItemAdmin[];
+};
+
 export type ActivityEditable = {
   id: string;
   name: string;
@@ -89,6 +108,7 @@ export type ActivityEditable = {
   teams: TeamAdmin[];
   schedules: ScheduleAdmin[];
   staff: StaffAdmin[];
+  sections: PageSectionAdmin[];
 };
 
 const hhmm = (value: string) => value.slice(0, 5);
@@ -108,7 +128,7 @@ export async function getActivityAdmin(
   if (error) throw new Error("Não foi possível ler a atividade.");
   if (!data) return null;
 
-  const [teams, schedules, staff] = await Promise.all([
+  const [teams, schedules, staff, sections] = await Promise.all([
     supabase
       .from("teams")
       .select("id, name, age_group, season, competition, notes, is_active")
@@ -134,8 +154,20 @@ export async function getActivityAdmin(
       .order("sort_order")
       .order("created_at")
       .order("id"),
+    supabase
+      .from("activity_sections")
+      .select(
+        "id, kind, title, is_visible, items:activity_section_items(id, title, detail, date_label, rating, is_next, is_public)",
+      )
+      .eq("activity_id", id)
+      .order("sort_order")
+      .order("created_at")
+      .order("id")
+      .order("sort_order", { referencedTable: "activity_section_items" })
+      .order("created_at", { referencedTable: "activity_section_items" })
+      .order("id", { referencedTable: "activity_section_items" }),
   ]);
-  if (teams.error || schedules.error || staff.error)
+  if (teams.error || schedules.error || staff.error || sections.error)
     throw new Error("Não foi possível ler os dados da atividade.");
 
   const now = new Date();
@@ -219,6 +251,21 @@ export async function getActivityAdmin(
     teams: teamList,
     schedules: scheduleList,
     staff: staffList,
+    sections: (sections.data ?? []).map((row) => ({
+      id: row.id,
+      kind: row.kind as SectionKind,
+      title: row.title,
+      isVisible: row.is_visible,
+      items: row.items.map((item) => ({
+        id: item.id,
+        title: item.title,
+        detail: item.detail ?? "",
+        dateLabel: item.date_label ?? "",
+        rating: item.rating,
+        isNext: item.is_next,
+        isPublic: item.is_public,
+      })),
+    })),
   };
 }
 

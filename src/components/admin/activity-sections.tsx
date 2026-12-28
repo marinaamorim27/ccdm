@@ -18,7 +18,7 @@ const WEEKDAYS: Option[] = [1, 2, 3, 4, 5, 6, 7].map((day) => ({
   label: weekdayLabel(day),
 }));
 
-function Section({
+export function Section({
   id,
   title,
   intro,
@@ -40,7 +40,7 @@ function Section({
   );
 }
 
-function AddBox({ label, children }: { label: string; children: React.ReactNode }) {
+export function AddBox({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="mt-4 border border-ink/15 bg-white px-4">
       <InlineEditor summary={<span className="font-semibold">{label}</span>} editLabel="Abrir">

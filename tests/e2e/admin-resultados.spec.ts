@@ -58,7 +58,7 @@ async function fillGame(page: Page, opponent: string) {
   await page.getByLabel("Sofridos").fill("1");
 }
 
-const resultsSection = (page: Page) => page.getByRole("region", { name: "Últimos resultados" });
+const resultsSection = (page: Page) => page.getByRole("tabpanel", { name: "Resultados" });
 
 test.describe("resultados", () => {
   test.beforeEach(({}, testInfo) => {
@@ -81,6 +81,7 @@ test.describe("resultados", () => {
 
     const site = await context.newPage();
     await site.goto(`/atividades/${activity.slug}`);
+    await site.getByRole("tab", { name: "Resultados" }).click();
     const section = resultsSection(site);
     await expect(section.getByText(opponent)).toBeVisible();
     await expect(section.getByText("3–1").first()).toBeVisible();
@@ -99,6 +100,7 @@ test.describe("resultados", () => {
 
     const site = await context.newPage();
     await site.goto(`/atividades/${activity.slug}`);
+    await site.getByRole("tab", { name: "Resultados" }).click();
     await expect(resultsSection(site).getByText(text)).toBeVisible();
     await context.close();
   });

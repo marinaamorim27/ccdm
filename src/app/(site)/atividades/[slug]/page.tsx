@@ -1,21 +1,25 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { pageMetadata } from "@/lib/seo/metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActivityStatus } from "@/components/site/activity-status";
+import { ActivityTabs, type ActivityTab } from "@/components/site/activity-tabs";
 import { EventList } from "@/components/site/event-list";
 import { NewsList } from "@/components/site/news-list";
 import { ResultList } from "@/components/site/result-list";
+import { BookList, PeopleList, SimpleList } from "@/components/site/section-lists";
 import {
   EmptyNote,
   PageHero,
   PhotoCredit,
   RichText,
-  Section,
   container,
 } from "@/components/site/page-parts";
+import { slugify, uniqueSlug } from "@/lib/admin/slug";
 import { getActivity, listActivities } from "@/lib/data/public";
 import { slugParams } from "@/lib/data/static-params";
+import type { ActivityDetail, ActivitySection } from "@/lib/data/types";
 import { hasRichText } from "@/lib/richtext/render";
 import { CATEGORY_LABEL, PENDING_TEXT } from "@/lib/site";
 
@@ -61,116 +65,150 @@ export default async function ActivityPage({ params }: PageProps<"/atividades/[s
           </span>
         }
       />
-      <div className={`${container} grid gap-12 py-12 md:grid-cols-12 md:py-16`}>
-        <div className="space-y-12 md:col-span-7">
-          <PhotoCredit photo={activity.photo} />
-          {hasRichText(activity.body) ? (
-            <RichText doc={activity.body} />
-          ) : (
-            <EmptyNote>{PENDING_TEXT}</EmptyNote>
-          )}
-          <Section id="horarios" title="Horários">
-            {activity.schedules.length === 0 ? (
-              <EmptyNote>Sem horários publicados.</EmptyNote>
-            ) : (
-              <table className="w-full text-left">
-                <thead className="sr-only">
-                  <tr>
-                    <th scope="col">Dia</th>
-                    <th scope="col">Hora</th>
-                    <th scope="col">Equipa e local</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activity.schedules.map((s, index) => (
-                    <tr key={index} className="border-b border-rule align-top">
-                      <th scope="row" className="py-3 pr-4 font-semibold">
-                        {s.weekday}
-                      </th>
-                      <td className="py-3 pr-4 whitespace-nowrap tabular-nums">
-                        {s.start}–{s.end}
-                      </td>
-                      <td className="py-3 text-muted">
-                        {[s.team, s.place].filter(Boolean).join(", ")}
-                        {s.notes ? <span className="block">{s.notes}</span> : null}
-                        {s.from ? (
-                          <span className="block font-medium text-ink">A partir de {s.from}</span>
-                        ) : null}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </Section>
-        </div>
-        <aside className="space-y-12 md:col-span-5">
-          {activity.teams.length > 0 ? (
-            <Section id="equipas" title="Equipas">
-              <ul className="space-y-4">
-                {activity.teams.map((team) => (
-                  <li key={team.name}>
-                    <p className="text-lg font-semibold">{team.name}</p>
-                    <p className="text-muted">
-                      {[team.ageGroup, team.season, team.competition].filter(Boolean).join(" · ")}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          ) : null}
-          {activity.results.length > 0 ? (
-            <Section id="resultados" title="Últimos resultados">
-              <ResultList results={activity.results} />
-            </Section>
-          ) : null}
-          {activity.staff.length > 0 ? (
-            <Section id="responsaveis" title="Responsáveis">
-              <ul className="space-y-3">
-                {activity.staff.map((person) => (
-                  <li key={`${person.name}:${person.role}`}>
-                    <p className="text-lg font-semibold">{person.name}</p>
-                    <p className="text-muted">{person.role}</p>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          ) : null}
-          {activity.location ? (
-            <Section id="local" title="Local">
-              <p className="text-lg font-semibold">{activity.location.name}</p>
-              {activity.location.address ? (
-                <p className="text-muted">{activity.location.address}</p>
-              ) : null}
-              {activity.location.mapsUrl ? (
-                <a
-                  href={activity.location.mapsUrl}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                  className="mt-2 inline-block font-semibold underline underline-offset-4"
-                >
-                  Ver no mapa
-                </a>
-              ) : null}
-            </Section>
-          ) : null}
-        </aside>
-        {activity.upcomingEvents.length > 0 ? (
-          <Section id="eventos" title="Próximos eventos" className="md:col-span-12">
-            <EventList events={activity.upcomingEvents} />
-          </Section>
-        ) : null}
-        {activity.latestNews.length > 0 ? (
-          <Section id="noticias" title="Notícias" className="md:col-span-12">
-            <NewsList news={activity.latestNews} />
-          </Section>
-        ) : null}
-        <p className="md:col-span-12">
+      <div className={`${container} py-10 md:py-14`}>
+        <ActivityTabs label={`Separadores de ${activity.name}`} tabs={activityTabs(activity)} />
+        <p className="mt-14">
           <Link href="/atividades" className="font-semibold underline underline-offset-4">
             Todas as atividades
           </Link>
         </p>
       </div>
     </main>
+  );
+}
+
+/** "Sobre" e os separadores escolhidos no painel que têm alguma coisa para mostrar. */
+function activityTabs(activity: ActivityDetail): ActivityTab[] {
+  const tabs: ActivityTab[] = [
+    { id: "sobre", title: "Sobre", content: <About activity={activity} /> },
+  ];
+  const taken = new Set(["sobre"]);
+  for (const section of activity.sections) {
+    const content = sectionContent(section, activity);
+    if (!content) continue;
+    const id = uniqueSlug(slugify(section.title) || section.kind, taken);
+    taken.add(id);
+    tabs.push({ id, title: section.title, content });
+  }
+  return tabs;
+}
+
+function sectionContent({ kind, items }: ActivitySection, activity: ActivityDetail): ReactNode {
+  switch (kind) {
+    case "pessoas":
+      return items.length > 0 ? <PeopleList items={items} /> : null;
+    case "livros":
+      return items.length > 0 ? <BookList items={items} /> : null;
+    case "lista":
+      return items.length > 0 ? <SimpleList items={items} /> : null;
+    case "resultados":
+      return activity.results.length > 0 ? (
+        <div className="max-w-3xl">
+          <ResultList results={activity.results} />
+        </div>
+      ) : null;
+    case "agenda":
+      return activity.upcomingEvents.length > 0 ? (
+        <EventList events={activity.upcomingEvents} showActivity={false} />
+      ) : null;
+    case "noticias":
+      return activity.latestNews.length > 0 ? <NewsList news={activity.latestNews} /> : null;
+    case "equipas":
+      return activity.teams.length > 0 ? <Teams teams={activity.teams} /> : null;
+    case "responsaveis":
+      return activity.staff.length > 0 ? (
+        <PeopleList
+          items={activity.staff.map(({ name, role }) => ({
+            title: name,
+            detail: role,
+            date: null,
+            rating: null,
+            isNext: false,
+          }))}
+        />
+      ) : null;
+    case "horarios":
+      return activity.schedules.length > 0 ? <Schedules schedules={activity.schedules} /> : null;
+  }
+}
+
+function About({ activity }: { activity: ActivityDetail }) {
+  const { location } = activity;
+  return (
+    <div className="grid gap-12 md:grid-cols-12">
+      <div className="md:col-span-7">
+        {hasRichText(activity.body) ? (
+          <RichText doc={activity.body} />
+        ) : (
+          <EmptyNote>{PENDING_TEXT}</EmptyNote>
+        )}
+        <PhotoCredit photo={activity.photo} />
+      </div>
+      {location ? (
+        <div className="md:col-span-5">
+          <h3 className="text-muted">Local</h3>
+          <p className="text-lg font-semibold">{location.name}</p>
+          {location.address ? <p className="text-muted">{location.address}</p> : null}
+          {location.mapsUrl ? (
+            <a
+              href={location.mapsUrl}
+              rel="noopener noreferrer"
+              target="_blank"
+              className="mt-2 inline-block font-semibold underline underline-offset-4"
+            >
+              Ver no mapa
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Teams({ teams }: { teams: ActivityDetail["teams"] }) {
+  return (
+    <ul className="max-w-3xl">
+      {teams.map((team) => (
+        <li key={team.name} className="border-b border-rule py-3">
+          <p className="text-lg font-semibold">{team.name}</p>
+          <p className="text-muted">
+            {[team.ageGroup, team.season, team.competition].filter(Boolean).join(" · ")}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Schedules({ schedules }: { schedules: ActivityDetail["schedules"] }) {
+  return (
+    <table className="w-full max-w-3xl text-left">
+      <thead className="sr-only">
+        <tr>
+          <th scope="col">Dia</th>
+          <th scope="col">Hora</th>
+          <th scope="col">Equipa e local</th>
+        </tr>
+      </thead>
+      <tbody>
+        {schedules.map((s, index) => (
+          <tr key={index} className="border-b border-rule align-top">
+            <th scope="row" className="py-3 pr-4 font-semibold">
+              {s.weekday}
+            </th>
+            <td className="py-3 pr-4 whitespace-nowrap tabular-nums">
+              {s.start}–{s.end}
+            </td>
+            <td className="py-3 text-muted">
+              {[s.team, s.place].filter(Boolean).join(", ")}
+              {s.notes ? <span className="block">{s.notes}</span> : null}
+              {s.from ? (
+                <span className="block font-medium text-ink">A partir de {s.from}</span>
+              ) : null}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

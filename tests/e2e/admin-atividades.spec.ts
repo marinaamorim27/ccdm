@@ -150,7 +150,7 @@ test.describe("atividades", () => {
     await page.getByRole("button", { name: "Eliminar" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText(
-      "Também são apagados: 1 equipa, 0 horários, 0 responsáveis.",
+      "Também são apagados: 1 equipa, 0 horários, 0 responsáveis e os separadores da página.",
     );
     await dialog.getByRole("button", { name: "Eliminar" }).click();
     await expect(page).toHaveURL(/\/admin\/atividades\?eliminada=1$/);

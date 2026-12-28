@@ -71,6 +71,20 @@ async function seedSchedule(activityId: string, createdBy: string) {
   return data.id;
 }
 
+async function seedPublishedSchedule(activityId: string) {
+  const { error } = await adminClient()
+    .from("schedules")
+    .insert({
+      activity_id: activityId,
+      weekday: 3,
+      start_time: "19:00",
+      end_time: "20:00",
+      status: "published",
+      published_at: new Date(Date.now() - 60_000).toISOString(),
+    });
+  if (error) throw error;
+}
+
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 
 async function openAdd(page: Page, name: string) {
@@ -116,12 +130,104 @@ test.describe("página da atividade", () => {
 
     const site = await context.newPage();
     await site.goto(`/atividades/${activity.slug}`);
-    const horarios = site.getByRole("region", { name: "Horários" });
+    await site.getByRole("tab", { name: "Horários" }).click();
+    const horarios = site.getByRole("tabpanel", { name: "Horários" });
     await expect(horarios.getByText("Terça-feira")).toBeVisible();
     await expect(horarios.getByText("18:30–20:00")).toBeVisible();
     await expect(horarios.getByText(team)).toBeVisible();
-    await expect(site.getByRole("region", { name: "Equipas" }).getByText(team)).toBeVisible();
+    await site.getByRole("tab", { name: "Equipas" }).click();
+    await expect(site.getByRole("tabpanel", { name: "Equipas" }).getByText(team)).toBeVisible();
+    await site.getByRole("tab", { name: "Responsáveis" }).click();
     await expect(site.getByText(person)).toBeVisible();
+    await context.close();
+  });
+
+  test("a direção cria o separador dos livros e tira o dos horários", async ({
+    browser,
+    baseURL,
+  }) => {
+    const activity = await seedActivity();
+    await seedPublishedSchedule(activity.id);
+    const { context, page } = await staffPage(browser, baseURL!, direcao!);
+    await page.goto(`/admin/atividades/${activity.id}`);
+
+    const region = section(page, "Separadores da página");
+    await region.getByRole("button", { name: "Abrir" }).click();
+    await region.getByLabel("O que mostrar").selectOption({ label: "Livros lidos, com nota" });
+    await region.getByLabel("Nome do separador").last().fill("Livros");
+    await region.getByRole("button", { name: "Acrescentar separador" }).click();
+    await expect(page.getByRole("status")).toHaveText("Separador acrescentado.");
+
+    const row = region
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("button", { name: "Subir «Livros»" }) });
+    await row.getByRole("button", { name: "Editar" }).click();
+    // A caixa fica aberta depois de acrescentar, para escrever vários seguidos.
+    await row.getByRole("button", { name: "Abrir" }).click();
+    const addBook = async (values: { title: string; rating?: string; next?: boolean }) => {
+      const form = row.locator("form").filter({ hasText: "Acrescentar livro" });
+      await form.getByLabel("Título do livro").fill(values.title);
+      if (values.rating) await form.getByLabel("Nota do grupo").fill(values.rating);
+      if (values.next) await form.getByLabel("É o próximo livro").check();
+      await form.getByRole("button", { name: "Acrescentar livro" }).click();
+      await expect(page.getByRole("status")).toHaveText("Acrescentado à lista.");
+      await expect(row.getByText(values.title, { exact: true })).toBeVisible();
+    };
+    await addBook({ title: "Livro lido", rating: "7,5" });
+    await addBook({ title: "Livro seguinte", next: true });
+
+    const schedules = region
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("button", { name: "Subir «Horários»" }) });
+    await schedules.getByRole("button", { name: "Editar" }).click();
+    await schedules.getByLabel("Mostrar no site").uncheck();
+    await schedules.getByRole("button", { name: "Guardar separador" }).click();
+    await expect(schedules.getByText("(não aparece no site)")).toBeVisible();
+
+    const site = await context.newPage();
+    await site.goto(`/atividades/${activity.slug}`);
+    await expect(site.getByRole("tab")).toHaveText(["Sobre", "Livros"]);
+    await site.getByRole("tab", { name: "Livros" }).click();
+    const books = site.getByRole("tabpanel", { name: "Livros" }).getByRole("listitem");
+    await expect(books).toHaveCount(2);
+    await expect(books.first()).toContainText("Próximo livro");
+    await expect(books.first()).toContainText("Livro seguinte");
+    await expect(books.last()).toContainText("7,5/10");
+    await context.close();
+  });
+
+  test("uma pessoa sem autorização fica no painel e não aparece no site", async ({
+    browser,
+    baseURL,
+  }) => {
+    const activity = await seedActivity();
+    const { data, error } = await adminClient()
+      .from("activity_sections")
+      .insert({ activity_id: activity.id, kind: "pessoas", title: "Jogadores", sort_order: 1 })
+      .select("id")
+      .single();
+    if (error) throw error;
+    const { context, page } = await staffPage(browser, baseURL!, direcao!);
+    await page.goto(`/admin/atividades/${activity.id}?aberto=${data.id}`);
+    const row = section(page, "Separadores da página")
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("button", { name: "Subir «Jogadores»" }) });
+    await row.getByRole("button", { name: "Abrir" }).click();
+    const add = async (name: string, authorised: boolean) => {
+      const form = row.locator("form").filter({ hasText: "Acrescentar pessoa" });
+      await form.getByLabel("Nome da pessoa").fill(name);
+      if (authorised) await form.getByLabel("Autorizou aparecer no site").check();
+      await form.getByRole("button", { name: "Acrescentar pessoa" }).click();
+      await expect(row.getByText(name, { exact: true })).toBeVisible();
+    };
+    await add("Pessoa autorizada", true);
+    await add("Pessoa por autorizar", false);
+
+    const site = await context.newPage();
+    await site.goto(`/atividades/${activity.slug}`);
+    await site.getByRole("tab", { name: "Jogadores" }).click();
+    await expect(site.getByText("Pessoa autorizada")).toBeVisible();
+    expect(await site.content()).not.toContain("Pessoa por autorizar");
     await context.close();
   });
 
@@ -161,8 +267,9 @@ test.describe("página da atividade", () => {
 
     const site = await context.newPage();
     await site.goto(`/atividades/${activity.slug}`);
+    await site.getByRole("tab", { name: "Horários" }).click();
     await expect(
-      site.getByRole("region", { name: "Horários" }).getByText("A partir de 7 de setembro"),
+      site.getByRole("tabpanel", { name: "Horários" }).getByText("A partir de 7 de setembro"),
     ).toBeVisible();
     await context.close();
   });
@@ -174,7 +281,8 @@ test.describe("página da atividade", () => {
     const activity = await seedActivity();
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     await page.goto(`/admin/atividades/${activity.id}`);
-    await expect(section(page, "Equipas").getByRole("button", { name: "Abrir" })).toHaveCount(0);
+    for (const name of ["Equipas", "Separadores da página"])
+      await expect(section(page, name).getByRole("button", { name: "Abrir" })).toHaveCount(0);
     await expect(section(page, "Responsáveis").getByRole("button", { name: "Abrir" })).toHaveCount(
       0,
     );

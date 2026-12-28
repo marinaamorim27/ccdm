@@ -37,6 +37,8 @@ describe("leituras públicas (só conteúdo publicado)", () => {
     expect(activity!.schedules[0]).toMatchObject({ start: "20:00", end: "21:30" });
     expect(activity!.teams.length).toBe(1);
     expect(activity!.staff.map((s) => s.name)).toEqual(["Responsável público (exemplo)"]);
+    const players = activity!.sections.find((s) => s.title === "Jogadores");
+    expect(players?.items.map((item) => item.title)).toEqual(["Jogador autorizado (exemplo)"]);
     expect(activity!.photo?.src).toContain("/media-public/exemplo/futebol-22.webp");
     expect(activity!.upcomingEvents.length).toBeGreaterThan(0);
   });

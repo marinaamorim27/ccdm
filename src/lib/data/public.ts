@@ -29,6 +29,7 @@ import type {
   Photo,
   Place,
 } from "@/lib/data/types";
+import type { SectionKind } from "@/lib/activities/sections";
 import { SITE_NAME } from "@/lib/site";
 
 /**
@@ -177,7 +178,7 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
     location: LocationRow;
   };
 
-  const [schedules, teams, staff, results, events, news] = await Promise.all([
+  const [schedules, teams, staff, results, events, news, sections] = await Promise.all([
     db
       .from("schedules")
       .select(
@@ -213,8 +214,8 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
       .lte("published_at", nowIso())
       .order("played_on", { ascending: false })
       .order("created_at", { ascending: false })
-      .limit(5),
-    queryEvents({ activityId: row.id, upcoming: true, limit: 3 }),
+      .limit(60),
+    queryEvents({ activityId: row.id, upcoming: true, limit: 20 }),
     db
       .from("news")
       .select(NEWS_SUMMARY)
@@ -222,13 +223,25 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
       .eq("status", "published")
       .lte("published_at", nowIso())
       .order("published_at", { ascending: false })
-      .limit(3),
+      .limit(6),
+    db
+      .from("activity_sections")
+      .select(
+        "kind, title, items:activity_section_items(title, detail, date_label, rating, is_next, is_public)",
+      )
+      .eq("activity_id", row.id)
+      .eq("is_visible", true)
+      .order("sort_order")
+      .order("created_at")
+      .order("sort_order", { referencedTable: "activity_section_items" })
+      .order("created_at", { referencedTable: "activity_section_items" }),
   ]);
   if (schedules.error) fail("os horários", schedules.error);
   if (teams.error) fail("as equipas", teams.error);
   if (staff.error) fail("os responsáveis", staff.error);
   if (results.error) fail("os resultados", results.error);
   if (news.error) fail("as notícias", news.error);
+  if (sections.error) fail("os separadores", sections.error);
 
   const today = lisbonDate(new Date());
   type ScheduleRow = {
@@ -298,6 +311,19 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
     })),
     upcomingEvents: events,
     latestNews: (news.data as unknown as NewsRow[]).map((row) => toNews(row)),
+    sections: sections.data.map((section) => ({
+      kind: section.kind as SectionKind,
+      title: section.title,
+      items: section.items
+        .filter((item) => item.is_public)
+        .map((item) => ({
+          title: item.title,
+          detail: item.detail,
+          date: item.date_label,
+          rating: item.rating,
+          isNext: item.is_next,
+        })),
+    })),
     seo: { title: row.seo_title, description: row.seo_description },
   };
 }

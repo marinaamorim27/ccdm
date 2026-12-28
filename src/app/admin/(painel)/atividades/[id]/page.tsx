@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ActivityForm } from "@/components/admin/activity-form";
 import { SchedulesSection, StaffSection, TeamsSection } from "@/components/admin/activity-sections";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { PageSections } from "@/components/admin/page-sections";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { deleteActivity } from "@/lib/admin/activities/actions";
 import { getActivityAdmin } from "@/lib/admin/activities/queries";
@@ -33,6 +34,8 @@ export default function EditActivityPage(props: PageProps<"/admin/atividades/[id
 const NOTICES: Record<string, { added: string; removed: string }> = {
   equipa: { added: "Equipa acrescentada.", removed: "Equipa eliminada." },
   horario: { added: "Horário acrescentado.", removed: "Horário eliminado." },
+  separador: { added: "Separador acrescentado.", removed: "Separador eliminado." },
+  elemento: { added: "Acrescentado à lista.", removed: "Eliminado da lista." },
   responsavel: { added: "Responsável acrescentado.", removed: "Responsável retirado." },
 };
 
@@ -111,6 +114,7 @@ async function Editor({
           }}
         />
       </div>
+      <PageSections activity={activity} openId={isUuid(query.aberto) ? query.aberto : null} />
       <TeamsSection activity={activity} />
       <SchedulesSection activity={activity} locations={locations} />
       <StaffSection activity={activity} people={people} />
@@ -131,7 +135,7 @@ async function Editor({
                 <p>
                   Também são apagados: {plural(counts.teams, "equipa", "equipas")},{" "}
                   {plural(counts.schedules, "horário", "horários")},{" "}
-                  {plural(counts.staff, "responsável", "responsáveis")}.
+                  {plural(counts.staff, "responsável", "responsáveis")} e os separadores da página.
                 </p>
               }
             />

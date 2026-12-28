@@ -12,8 +12,8 @@ const uuid = "00000000-0000-4000-8000-000000000001";
 const other = "00000000-0000-4000-8000-000000000002";
 
 describe("dicionário do histórico", () => {
-  it("tem as 18 tabelas com histórico, todas com nome", () => {
-    expect(AUDITED_TABLES).toHaveLength(18);
+  it("tem as 20 tabelas com histórico, todas com nome", () => {
+    expect(AUDITED_TABLES).toHaveLength(20);
     for (const table of AUDITED_TABLES) expect(TABLE_LABEL[table].noun).toBeTruthy();
   });
 

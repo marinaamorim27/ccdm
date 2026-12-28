@@ -90,7 +90,7 @@ afterAll(async () => {
 });
 
 describe("regras da estrutura", () => {
-  it("getActivity devolve no máximo 5 resultados publicados, do mais recente para o mais antigo", async () => {
+  it("getActivity devolve os resultados publicados, do mais recente para o mais antigo", async () => {
     const detail = await getActivity(activity.slug);
     expect(detail?.results.map((r) => r.opponent)).toEqual([
       "Adversário 6",
@@ -98,6 +98,7 @@ describe("regras da estrutura", () => {
       "Adversário 4",
       "Adversário 3",
       "Adversário 2",
+      "Adversário 1",
     ]);
     expect(detail?.results[0]).toMatchObject({ score: "6–0", team: `Seniores ${run}` });
   });

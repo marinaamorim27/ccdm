@@ -76,6 +76,16 @@ values
   ('00000000-0000-4000-c000-000000000001', '00000000-0000-4000-e000-000000000001', 'Treinador (exemplo)', 1),
   ('00000000-0000-4000-c000-000000000001', '00000000-0000-4000-e000-000000000002', 'Adjunto (exemplo)', 2);
 
+-- Separadores próprios (os outros são criados com cada atividade)
+insert into public.activity_sections (id, activity_id, kind, title, sort_order)
+values
+  ('00000000-0000-4000-f000-000000000001', '00000000-0000-4000-c000-000000000001', 'pessoas', 'Jogadores', 5);
+
+insert into public.activity_section_items (section_id, title, detail, is_public, sort_order)
+values
+  ('00000000-0000-4000-f000-000000000001', 'Jogador autorizado (exemplo)', 'Guarda-redes', true, 1),
+  ('00000000-0000-4000-f000-000000000001', 'Jogador sem autorização (exemplo)', 'Defesa', false, 2);
+
 insert into public.board_members (person_id, position, term_label, sort_order)
 values
   ('00000000-0000-4000-e000-000000000003', 'Presidente (exemplo)', 'Mandato (exemplo)', 1),

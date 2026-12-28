@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import { listContacts } from "@/lib/data/public";
+import { listActivities, listContacts } from "@/lib/data/public";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 
 /** Cabeçalho, ligação para saltar a navegação e rodapé de todas as páginas públicas. */
 export async function SiteChrome({ children }: { children: ReactNode }) {
-  const contacts = await listContacts();
+  const [contacts, activities] = await Promise.all([listContacts(), listActivities()]);
   return (
     <div className="flex min-h-full flex-1 flex-col bg-night">
       <a
@@ -14,7 +14,12 @@ export async function SiteChrome({ children }: { children: ReactNode }) {
       >
         Saltar para o conteúdo
       </a>
-      <SiteHeader />
+      <SiteHeader
+        activities={activities.map(({ slug, name }) => ({
+          href: `/atividades/${slug}`,
+          label: name,
+        }))}
+      />
       <div className="flex flex-1 flex-col bg-on-night text-ink">{children}</div>
       <SiteFooter contacts={contacts} />
     </div>

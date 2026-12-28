@@ -7,11 +7,14 @@ export function EventList({
   events,
   headingLevel = 3,
   showYear = false,
+  showActivity = true,
   className = "",
 }: {
   events: EventSummary[];
   /** Mostrar o ano (eventos passados). */
   showYear?: boolean;
+  /** Falso na página da própria atividade, onde o nome seria repetido. */
+  showActivity?: boolean;
   headingLevel?: 2 | 3;
   className?: string;
 }) {
@@ -39,7 +42,9 @@ export function EventList({
                   {event.title}
                 </Link>
               </Heading>
-              {event.activityName ? <p className="mt-1 text-muted">{event.activityName}</p> : null}
+              {showActivity && event.activityName ? (
+                <p className="mt-1 text-muted">{event.activityName}</p>
+              ) : null}
             </div>
             <p className="col-start-2 mt-2 text-muted md:col-start-3 md:mt-0">
               <span className="inline-block first-letter:uppercase">{date.weekday}</span>

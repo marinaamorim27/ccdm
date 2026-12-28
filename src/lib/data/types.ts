@@ -1,3 +1,4 @@
+import type { SectionKind } from "@/lib/activities/sections";
 import type { OperatingStatus } from "@/lib/activities/status";
 
 /**
@@ -78,6 +79,17 @@ export type ResultItem = {
   competition: string | null;
 };
 
+export type SectionItem = {
+  title: string;
+  detail: string | null;
+  date: string | null;
+  rating: number | null;
+  isNext: boolean;
+};
+
+/** Separador escolhido no painel para a página da atividade. */
+export type ActivitySection = { kind: SectionKind; title: string; items: SectionItem[] };
+
 export type ActivityDetail = ActivitySummary & {
   body: unknown;
   location: Place | null;
@@ -87,6 +99,7 @@ export type ActivityDetail = ActivitySummary & {
   results: ResultItem[];
   upcomingEvents: EventSummary[];
   latestNews: NewsSummary[];
+  sections: ActivitySection[];
   seo: Seo;
 };
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
 type Props = {
-  items: { href: string; label: string }[];
+  items: { href: string; label: string; children?: { href: string; label: string }[] }[];
   /** Classes do painel e dos botões, definidas por cada proposta. */
   buttonClassName: string;
   panelClassName: string;
@@ -51,6 +51,21 @@ export function MobileMenu({ items, buttonClassName, panelClassName, linkClassNa
               <Link href={item.href} className={linkClassName} onClick={() => setOpen(false)}>
                 {item.label}
               </Link>
+              {item.children?.length ? (
+                <ul className="pl-5">
+                  {item.children.map((child) => (
+                    <li key={child.href}>
+                      <Link
+                        href={child.href}
+                        className={linkClassName}
+                        onClick={() => setOpen(false)}
+                      >
+                        {child.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </li>
           ))}
         </ul>

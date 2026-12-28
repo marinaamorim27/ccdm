@@ -17,10 +17,10 @@ export async function refreshActivity(supabase: Db, activityId: string): Promise
   refreshTags("activities", ...(data ? [`activity:${data.slug}`] : []));
 }
 
-/** A que atividade pertence uma linha (equipa, horário ou responsável)? */
+/** A que atividade pertence uma linha (equipa, horário, responsável ou separador)? */
 export async function parentActivity(
   supabase: Db,
-  table: "teams" | "schedules" | "activity_staff",
+  table: "teams" | "schedules" | "activity_staff" | "activity_sections",
   id: string,
 ): Promise<string | null> {
   const { data } = await supabase.from(table).select("activity_id").eq("id", id).maybeSingle();
