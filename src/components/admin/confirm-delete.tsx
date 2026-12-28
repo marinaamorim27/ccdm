@@ -2,6 +2,7 @@
 
 import { useActionState, useRef, type ReactNode } from "react";
 import { useSaving } from "@/components/admin/saving";
+import { useReady } from "@/components/admin/use-ready";
 
 /** "saved": eliminado, ficando na mesma página (as outras ações mudam de página). */
 export type DeleteState =
@@ -46,6 +47,7 @@ export function ConfirmDelete({
     confirm: "Eliminar",
     pending: "A eliminar…",
   };
+  const ready = useReady();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [state, formAction, pending] = useActionState(
     useSaving(action, () => dialogRef.current?.close()),
@@ -56,6 +58,7 @@ export function ConfirmDelete({
     <>
       <button
         type="button"
+        disabled={!ready}
         onClick={() => dialogRef.current?.showModal()}
         aria-label={text.triggerAria}
         className="min-h-11 px-4 font-medium text-accent-ink underline underline-offset-4"

@@ -4,6 +4,7 @@ import { useId, useRef, useState, useTransition } from "react";
 import { PhotoUploader } from "@/components/admin/photo-uploader";
 import { searchPhotos } from "@/lib/admin/media/actions";
 import { photoLabel, type PhotoOption } from "@/lib/admin/media/options";
+import { useReady } from "@/components/admin/use-ready";
 
 function Thumb({ photo, className }: { photo: PhotoOption; className?: string }) {
   if (!photo.thumbUrl) {
@@ -44,6 +45,7 @@ export function PhotoPicker({
   round?: boolean;
 }) {
   const id = useId();
+  const ready = useReady();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState<PhotoOption | null>(initial);
   const [uploading, setUploading] = useState(false);
@@ -90,6 +92,7 @@ export function PhotoPicker({
       <div className="flex flex-wrap gap-3">
         <button
           type="button"
+          disabled={!ready}
           aria-expanded={uploading}
           aria-controls={`${id}-carregar`}
           onClick={() => setUploading((value) => !value)}
@@ -99,6 +102,7 @@ export function PhotoPicker({
         </button>
         <button
           type="button"
+          disabled={!ready}
           onClick={() => {
             dialogRef.current?.showModal();
             if (results === null) search("");

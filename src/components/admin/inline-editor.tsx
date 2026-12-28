@@ -1,32 +1,11 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { EditorContext } from "@/components/admin/saving";
+import { useReady } from "@/components/admin/use-ready";
 
 const OPEN_EVENT = "ccdm:abrir-editor";
-
-const noSubscription = () => () => {};
-
-/**
- * Falso enquanto a página ainda está a arrancar: um clique nessa altura
- * perdia-se, por isso os botões só ficam ativos depois.
- */
-function useReady(): boolean {
-  return useSyncExternalStore(
-    noSubscription,
-    () => true,
-    () => false,
-  );
-}
 
 /**
  * Uma linha de uma lista com "Editar", que abre o formulário no próprio

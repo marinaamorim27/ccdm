@@ -5,11 +5,13 @@ import { useId, useRef, useState, useTransition } from "react";
 import { addLibraryPhoto } from "@/lib/admin/galleries/actions";
 import { searchPhotos } from "@/lib/admin/media/actions";
 import { photoLabel, type PhotoOption } from "@/lib/admin/media/options";
+import { useReady } from "@/components/admin/use-ready";
 
 /** "Juntar da biblioteca": procura fotografias já carregadas e junta-as à galeria. */
 export function LibrarySearch({ galleryId }: { galleryId: string }) {
   const router = useRouter();
   const id = useId();
+  const ready = useReady();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PhotoOption[] | null>(null);
@@ -44,6 +46,7 @@ export function LibrarySearch({ galleryId }: { galleryId: string }) {
       <div>
         <button
           type="button"
+          disabled={!ready}
           onClick={() => {
             setError(null);
             setAdded(false);

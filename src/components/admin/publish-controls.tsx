@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import type { DisplayStatus } from "@/lib/admin/status";
+import { useReady } from "@/components/admin/use-ready";
 
 const secondary =
   "min-h-11 flex-1 border-2 border-ink bg-white px-3 font-medium disabled:opacity-60 sm:flex-none sm:px-4";
@@ -29,6 +30,7 @@ export function PublishControls({
   scheduleDefault?: { date: string; time: string };
 }) {
   const id = useId();
+  const ready = useReady();
   const [scheduling, setScheduling] = useState(false);
   const live = state === "publicado" || state === "agendado";
   const showSchedule = scheduling || Boolean(scheduleError);
@@ -114,7 +116,7 @@ export function PublishControls({
             <button
               type="button"
               onClick={() => setScheduling(true)}
-              disabled={pending}
+              disabled={pending || !ready}
               className={quiet}
             >
               Agendar…
