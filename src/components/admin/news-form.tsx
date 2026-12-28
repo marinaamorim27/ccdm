@@ -60,6 +60,14 @@ function NewsFormFields({
         defaultValue={values.title}
         error={errors.title}
       />
+      <SelectField
+        label="Atividade"
+        name="activity_id"
+        defaultValue={values.activity_id}
+        options={[{ value: "", label: "Nenhuma (notícia geral do CCDM)" }, ...activities]}
+        hint="A notícia aparece nas notícias gerais e também na página desta atividade."
+        error={errors.activity_id}
+      />
       <TextArea
         label="Resumo"
         name="excerpt"
@@ -74,14 +82,6 @@ function NewsFormFields({
       {errors.cover_media_id ? (
         <p className="text-sm font-medium text-accent-ink">{errors.cover_media_id}</p>
       ) : null}
-      <SelectField
-        label="Atividade"
-        name="activity_id"
-        defaultValue={values.activity_id}
-        options={[{ value: "", label: "Nenhuma" }, ...activities]}
-        hint="A notícia aparece também na página da atividade."
-        error={errors.activity_id}
-      />
       <details open={Boolean(errors.slug)} className="border border-ink/15 bg-white px-4 py-3">
         <summary className="min-h-11 cursor-pointer content-center font-medium">
           Mais opções

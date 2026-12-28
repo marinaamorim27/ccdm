@@ -117,6 +117,39 @@ test.describe("Notícias", () => {
     test.skip(testInfo.project.name !== "desktop", "Grava dados: corre só num projeto.");
   });
 
+  test("notícia associada a uma atividade aparece na lista e na página dessa atividade", async ({
+    browser,
+    baseURL,
+  }) => {
+    const { context, page } = await staffPage(browser, baseURL!, editorA!);
+    const title = uniqueTitle("Estreia");
+    const name = uniqueTitle("Grupo de dança");
+    const { data: activity, error } = await adminClient()
+      .from("activities")
+      .insert({
+        name,
+        slug: `teste-${randomUUID()}`,
+        category: "cultura",
+        status: "published",
+        published_at: new Date(Date.now() - 60_000).toISOString(),
+      })
+      .select("id, slug")
+      .single();
+    if (error) throw error;
+    await page.goto("/admin/noticias/nova");
+    await page.getByLabel("Título").fill(title);
+    await page.getByLabel("Atividade").selectOption({ label: name });
+    await page.getByRole("button", { name: "Publicar" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Publicado." })).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: title })).toContainText(name);
+
+    await page.goto(`/atividades/${activity.slug}`);
+    await page.getByRole("tab", { name: "Notícias" }).click();
+    await expect(page.getByRole("tabpanel", { name: "Notícias" })).toContainText(title);
+    await context.close();
+    await adminClient().from("activities").delete().eq("id", activity.id);
+  });
+
   test("editor cria rascunho, publica com fotografia e a notícia aparece em /noticias sem esperar", async ({
     browser,
     baseURL,

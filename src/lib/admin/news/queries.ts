@@ -17,9 +17,12 @@ export async function listNewsAdmin(
   const now = new Date();
   let query = supabase
     .from("news")
-    .select("id, title, status, published_at, author:profiles!news_created_by_fkey(full_name)", {
-      count: "exact",
-    })
+    .select(
+      "id, title, status, published_at, author:profiles!news_created_by_fkey(full_name), activity:activities!news_activity_id_fkey(name)",
+      {
+        count: "exact",
+      },
+    )
     .order("updated_at", { ascending: false })
     .range((page - 1) * ADMIN_PER_PAGE, page * ADMIN_PER_PAGE - 1);
   if (q) query = query.ilike("title", `%${escapeLike(q)}%`);
@@ -36,6 +39,7 @@ export async function listNewsAdmin(
       status: displayStatus(row.status, row.published_at, now),
       date: row.published_at ? formatNewsDate(row.published_at) : null,
       author: row.author?.full_name || null,
+      activity: row.activity?.name ?? null,
     })),
     totalPages: Math.max(1, Math.ceil((count ?? 0) / ADMIN_PER_PAGE)),
   };
