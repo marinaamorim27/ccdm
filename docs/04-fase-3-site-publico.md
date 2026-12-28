@@ -20,7 +20,7 @@
 
 | Endereço | Conteúdo |
 |---|---|
-| `/` | Título fixo com o nome do clube (desde 28/12/2026). Por baixo, um destaque com a seguinte ordem de prioridade: (1) o próximo evento; (2) se não houver, a última notícia; (3) se também não houver, o resumo e a fotografia da página `apresentacao`. Seguem-se as secções de atividades, agenda, notícias, ser sócio e contactos |
+| `/` | Destaque com a seguinte ordem de prioridade: (1) o próximo evento; (2) se não houver, a última notícia; (3) se também não houver, a página `apresentacao`; (4) por último, o nome do clube. Seguem-se as secções de atividades, agenda, notícias, ser sócio e contactos |
 | `/atividades`, `/atividades/[slug]` | Estado de funcionamento, texto, horários, equipas, responsáveis públicos, local, próximos eventos e notícias |
 | `/agenda`, `/agenda/[slug]` | Próximos eventos e, à parte, os passados. Um evento continua em "próximos" durante todo o dia em que acontece |
 | `/noticias`, `/noticias/[slug]` | Lista com 12 por página (`?pagina=N`) e cada notícia com o texto formatado do painel |

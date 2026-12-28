@@ -4,16 +4,16 @@ import type { HomeFeatured } from "@/lib/data/types";
 import { EventDateText } from "@/components/site/event-date";
 import { WholePhoto } from "@/components/site/whole-photo";
 import { formatNewsDate } from "@/lib/format/dates";
-import { SITE_NAME } from "@/lib/site";
 
 /**
- * Abertura em forma de cartaz de jogo. O título é sempre o nome do clube; o
- * próximo evento (ou a última notícia) vem por baixo, em segundo plano. Nos eventos e nas notícias a imagem
+ * Destaque em forma de cartaz de jogo: a fotografia sangra até à margem e a
+ * data do evento abre o título, a vermelho. Nos eventos e nas notícias a imagem
  * pode ser um cartaz: aparece inteira, sem cortes.
  */
 export function CartazHero({ featured }: { featured: HomeFeatured }) {
   const photo = featured.kind === "intro" ? featured.photo : featured.item.photo;
   const whole = featured.kind === "intro" ? undefined : photo;
+  const title = featured.kind === "intro" ? featured.title : featured.item.title;
 
   return (
     <section aria-labelledby="destaque" className="relative bg-night text-on-night">
@@ -32,49 +32,8 @@ export function CartazHero({ featured }: { featured: HomeFeatured }) {
         </div>
       ) : null}
       <div className="mx-auto max-w-6xl md:flex md:min-h-[40rem] md:items-end md:justify-between md:px-8">
-        <div className="relative z-10 px-5 pt-8 pb-8 md:w-[46%] md:px-0 md:pt-10 md:pr-8 md:pb-16">
-          <h1
-            id="destaque"
-            className="font-cartaz text-5xl leading-[0.92] font-black tracking-tight uppercase text-balance md:text-7xl"
-          >
-            {SITE_NAME}
-          </h1>
-          {featured.kind === "intro" ? (
-            featured.text ? (
-              <p className="mt-5 max-w-md text-lg text-on-night-muted">{featured.text}</p>
-            ) : null
-          ) : (
-            <div className="mt-8 max-w-md border-t-2 border-accent pt-4 text-lg text-on-night-muted">
-              <p>{featured.kind === "event" ? "Próximo evento" : "Última notícia"}</p>
-              <p className="mt-1 text-2xl leading-tight font-semibold text-balance text-on-night">
-                <Link
-                  href={`/${featured.kind === "event" ? "agenda" : "noticias"}/${featured.item.slug}`}
-                  className="hover:underline hover:underline-offset-4"
-                >
-                  {featured.item.title}
-                </Link>
-              </p>
-              {featured.kind === "event" ? (
-                <>
-                  <p className="mt-2 text-on-night">
-                    <EventDateText
-                      iso={featured.item.startsAt}
-                      allDay={featured.item.allDay}
-                      className="inline-block first-letter:uppercase"
-                    />
-                  </p>
-                  {featured.item.activityName ? <p>{featured.item.activityName}</p> : null}
-                  {featured.item.place ? <p>{featured.item.place}</p> : null}
-                </>
-              ) : (
-                <p className="mt-2 text-on-night">{formatNewsDate(featured.item.publishedAt)}</p>
-              )}
-              {featured.item.excerpt ? <p className="mt-2">{featured.item.excerpt}</p> : null}
-            </div>
-          )}
-        </div>
         {whole ? (
-          <div className="px-5 pb-12 md:w-1/2 md:px-0 md:py-16">
+          <div className="px-5 pt-8 md:order-last md:w-1/2 md:px-0 md:py-16">
             <WholePhoto
               photo={whole}
               sizes="(min-width: 768px) 34rem, 100vw"
@@ -83,6 +42,49 @@ export function CartazHero({ featured }: { featured: HomeFeatured }) {
             />
           </div>
         ) : null}
+        <div className="relative z-10 px-5 pt-8 pb-12 md:w-[46%] md:px-0 md:pt-10 md:pr-8 md:pb-16">
+          {featured.kind === "event" ? (
+            // Texto grande e a negrito: o vermelho sobre preto cumpre o contraste para texto grande.
+            <p className="text-xl font-bold text-accent">
+              <EventDateText
+                iso={featured.item.startsAt}
+                allDay={featured.item.allDay}
+                className="first-letter:uppercase inline-block"
+              />
+            </p>
+          ) : null}
+          <h1
+            id="destaque"
+            className="mt-4 font-cartaz text-5xl leading-[0.92] font-black tracking-tight uppercase text-balance md:text-7xl"
+          >
+            {featured.kind === "intro" ? (
+              title
+            ) : (
+              <Link
+                href={`/${featured.kind === "event" ? "agenda" : "noticias"}/${featured.item.slug}`}
+                className="hover:text-accent"
+              >
+                {title}
+              </Link>
+            )}
+          </h1>
+          {featured.kind === "event" ? (
+            <div className="mt-5 max-w-md space-y-1 text-lg text-on-night-muted">
+              {featured.item.activityName ? (
+                <p className="text-on-night">{featured.item.activityName}</p>
+              ) : null}
+              {featured.item.place ? <p>{featured.item.place}</p> : null}
+              {featured.item.excerpt ? <p className="pt-3">{featured.item.excerpt}</p> : null}
+            </div>
+          ) : featured.kind === "news" ? (
+            <p className="mt-5 max-w-md text-lg text-on-night-muted">
+              {formatNewsDate(featured.item.publishedAt)}
+              {featured.item.excerpt ? ` ${featured.item.excerpt}` : ""}
+            </p>
+          ) : featured.text ? (
+            <p className="mt-5 max-w-md text-lg text-on-night-muted">{featured.text}</p>
+          ) : null}
+        </div>
       </div>
     </section>
   );

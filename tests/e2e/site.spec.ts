@@ -6,18 +6,13 @@ import { expectNotFound } from "./support/not-found";
  * Supabase local): tudo o que aparece vem da base de dados.
  */
 test.describe("Página inicial", () => {
-  test("o título é sempre o nome do clube, o próximo evento vem em destaque e as secções seguem a ordem combinada", async ({
+  test("o destaque é o próximo evento publicado e as secções seguem a ordem combinada", async ({
     page,
   }) => {
     await page.goto("/");
     const h1 = page.getByRole("heading", { level: 1 });
     await expect(h1).toHaveCount(1);
-    await expect(h1).toHaveText("Centro Cultural e Desportivo de Macieira");
-    const hero = page.getByRole("region", { name: "Centro Cultural e Desportivo de Macieira" });
-    await expect(hero).toContainText("Próximo evento");
-    await expect(
-      hero.getByRole("link", { name: "CCDM recebe adversário a confirmar (exemplo)" }),
-    ).toHaveAttribute("href", /^\/agenda\//);
+    await expect(h1).toHaveText("CCDM recebe adversário a confirmar (exemplo)");
     const sections = await page.getByRole("heading", { level: 2 }).allTextContents();
     expect(sections.map((text) => text.trim())).toEqual([
       "Atividades",

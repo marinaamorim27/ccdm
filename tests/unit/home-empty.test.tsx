@@ -11,7 +11,7 @@ vi.mock("next/image", () => ({
 }));
 
 const empty: HomeContent = {
-  featured: { kind: "intro", text: null },
+  featured: { kind: "intro", title: SITE_NAME, text: null },
   activities: [],
   events: [],
   news: [],
