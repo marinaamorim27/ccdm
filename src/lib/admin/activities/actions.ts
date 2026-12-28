@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import type { DeleteState } from "@/components/admin/confirm-delete";
 import { parseActivityForm, type ActivityValues } from "@/lib/admin/activities/schema";
 import { refreshTags } from "@/lib/admin/cache";
-import { publicationPatch, SAVED_MESSAGE, type ContentFormState } from "@/lib/admin/content-form";
+import { publicationPatch, savedPath, type ContentFormState } from "@/lib/admin/content-form";
 import { CHECK_FIELDS, readUuid } from "@/lib/admin/fields";
 import { actionGuard } from "@/lib/admin/guard";
 import { syncMediaVisibility } from "@/lib/admin/media/visibility";
@@ -91,12 +91,7 @@ export async function saveActivity(_: ActivityFormState, fd: FormData): Promise<
   await syncMediaVisibility(supabase, [current?.cover_media_id, data.cover_media_id]);
   refreshTags("activities", `activity:${slug}`, ...(current ? [`activity:${current.slug}`] : []));
 
-  if (!id) redirect(`/admin/atividades/${result.data.id}?guardado=${parsed.intent}`);
-  return {
-    status: "saved",
-    message: SAVED_MESSAGE[parsed.intent],
-    values: { ...values, slug, schedule_date: "", schedule_time: "" },
-  };
+  redirect(savedPath("/admin/atividades", parsed.intent));
 }
 
 /** Elimina uma atividade sem resultados (só a direção). */

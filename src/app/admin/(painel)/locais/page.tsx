@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { SavedNotice } from "@/components/admin/saved-notice";
 import { listLocationsAdmin } from "@/lib/admin/locations/queries";
 import { requireStaff } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -41,6 +42,7 @@ async function List({
   ]);
   return (
     <>
+      <SavedNotice value={params.guardado} />
       {params.eliminado === "1" ? (
         <p role="status" className="mt-4 border-l-4 border-ink bg-white px-4 py-3">
           Local eliminado.

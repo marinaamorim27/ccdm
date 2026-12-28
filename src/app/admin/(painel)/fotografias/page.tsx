@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { SavedNotice } from "@/components/admin/saved-notice";
 import { Pagination } from "@/components/admin/content-list";
 import { PhotoUploader } from "@/components/admin/photo-uploader";
 import { listMediaAdmin } from "@/lib/admin/media/queries";
@@ -50,6 +51,7 @@ async function Library({
       <h2 id="biblioteca" className="text-xl font-semibold">
         Biblioteca
       </h2>
+      <SavedNotice value={params.guardado} />
       {params.eliminada === "1" ? (
         <p role="status" className="mt-3 border-l-4 border-ink bg-white px-4 py-3">
           Fotografia eliminada.

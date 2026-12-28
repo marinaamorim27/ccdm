@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { SavedNotice } from "@/components/admin/saved-notice";
 import { ListFilters, Pagination } from "@/components/admin/content-list";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { listGalleriesAdmin } from "@/lib/admin/galleries/queries";
@@ -47,6 +48,7 @@ async function List({
   });
   return (
     <>
+      <SavedNotice value={params.guardado} />
       {params.eliminada === "1" ? (
         <p role="status" className="mt-4 border-l-4 border-ink bg-white px-4 py-3">
           Galeria eliminada. As fotografias continuam na biblioteca.

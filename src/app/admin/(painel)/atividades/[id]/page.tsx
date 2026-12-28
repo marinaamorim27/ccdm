@@ -8,7 +8,6 @@ import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { deleteActivity } from "@/lib/admin/activities/actions";
 import { getActivityAdmin } from "@/lib/admin/activities/queries";
-import { SAVED_MESSAGE, parseIntent } from "@/lib/admin/content-form";
 import { locationOptions } from "@/lib/admin/events/queries";
 import { isUuid } from "@/lib/admin/fields";
 import { personOptions } from "@/lib/admin/people/queries";
@@ -59,12 +58,6 @@ async function Editor({
   const notice = NOTICES[String(query.acrescentado ?? query.eliminado ?? "")];
   const noticeText = notice ? (query.acrescentado ? notice.added : notice.removed) : null;
 
-  let savedMessage: string | undefined;
-  if (typeof query.guardado === "string") {
-    const fd = new FormData();
-    fd.set("intent", query.guardado);
-    savedMessage = `${SAVED_MESSAGE[parseIntent(fd)]}.`;
-  }
   const publishedLabel = activity.publishedAt
     ? `${formatNewsDate(activity.publishedAt)}, ${isoToLisbonInput(activity.publishedAt).time}`
     : null;
@@ -97,7 +90,6 @@ async function Editor({
         <ActivityForm
           canEdit={activity.canEdit}
           locations={locations}
-          savedMessage={savedMessage}
           initial={{
             id: activity.id,
             values: {

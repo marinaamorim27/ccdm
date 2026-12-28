@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { SavedNotice } from "@/components/admin/saved-notice";
 import { Pagination } from "@/components/admin/content-list";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { isUuid } from "@/lib/admin/fields";
@@ -51,6 +52,7 @@ async function List({
   ]);
   return (
     <>
+      <SavedNotice value={params.guardado} />
       {params.eliminado === "1" ? (
         <p role="status" className="mt-4 border-l-4 border-ink bg-white px-4 py-3">
           Resultado eliminado.

@@ -54,7 +54,7 @@ erro no próprio teste.
     - **Jogo:** adversário, Casa/Fora/Neutro e marcador;
     - **Classificação:** por exemplo «2.º lugar, 100 m»;
   - publica-se.
-- **Depois de gravar** aparece a ligação "Registar outro resultado".
+- **Depois de gravar** o painel volta à lista de resultados, com a confirmação no topo.
 - **Lista** filtrável por atividade.
 - **No site:** cada atividade ganha a secção "Últimos resultados", com os 5 resultados publicados mais
   recentes.

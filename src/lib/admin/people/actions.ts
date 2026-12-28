@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import type { DeleteState } from "@/components/admin/confirm-delete";
 import { refreshTags } from "@/lib/admin/cache";
+import { savedPath } from "@/lib/admin/content-form";
 import { CHECK_FIELDS, readUuid, type EntityFormState } from "@/lib/admin/fields";
 import { actionGuard } from "@/lib/admin/guard";
 import { syncMediaVisibility } from "@/lib/admin/media/visibility";
@@ -51,8 +52,7 @@ export async function savePerson(_: PersonFormState, fd: FormData): Promise<Pers
   await syncMediaVisibility(supabase, [previousPhoto, parsed.data.photo_media_id]);
   refreshTags("board", "activities");
 
-  if (!id) redirect(`/admin/pessoas/${result.data.id}?guardado=1`);
-  return { status: "saved", message: "Guardado.", values };
+  redirect(savedPath("/admin/pessoas", "save"));
 }
 
 /** Elimina uma pessoa; sai também da direção e dos responsáveis (só a direção). */

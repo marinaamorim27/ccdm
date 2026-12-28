@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "@/lib/zod";
 import { MEDIA_DEPENDENT_TAGS, refreshTags } from "@/lib/admin/cache";
 import type { DeleteState } from "@/components/admin/confirm-delete";
+import { savedPath } from "@/lib/admin/content-form";
 import { actionGuard } from "@/lib/admin/guard";
 import { ingestUpload } from "@/lib/admin/media/ingest";
 import type { PhotoOption } from "@/lib/admin/media/options";
@@ -122,7 +123,7 @@ export async function updateMedia(_: MediaFormState, fd: FormData): Promise<Medi
     .select("id");
   if (error || !data?.length) return { status: "error", message: SAVE_FAILED, fieldErrors: {} };
   refreshTags(...MEDIA_DEPENDENT_TAGS);
-  return { status: "ok", id: id.data };
+  redirect(savedPath("/admin/fotografias", "save"));
 }
 
 /** Elimina uma fotografia que não esteja a ser usada em lado nenhum. */

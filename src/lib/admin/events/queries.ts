@@ -24,6 +24,14 @@ export function eventListDate(iso: string, allDay: boolean): string {
   return allDay || !date.time ? day : `${day}, ${date.time}`;
 }
 
+/** O evento está no filtro «passados» da lista do painel (a mesma regra da pesquisa abaixo). */
+export function isPastEvent(
+  { starts_at, ends_at }: { starts_at: string; ends_at: string | null },
+  now: Date,
+): boolean {
+  return new Date(starts_at) < lisbonDayStart(now) && (!ends_at || new Date(ends_at) < now);
+}
+
 export async function listEventsAdmin(
   supabase: Db,
   {

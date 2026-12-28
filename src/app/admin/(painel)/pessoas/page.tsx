@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { SavedNotice } from "@/components/admin/saved-notice";
 import { textParam } from "@/lib/admin/list";
 import { listPeopleAdmin } from "@/lib/admin/people/queries";
 import { requireStaff } from "@/lib/auth/session";
@@ -41,6 +42,7 @@ async function List({
   const people = await listPeopleAdmin(await createClient(), q);
   return (
     <>
+      <SavedNotice value={params.guardado} />
       {params.eliminada === "1" ? (
         <p role="status" className="mt-4 border-l-4 border-ink bg-white px-4 py-3">
           Pessoa eliminada.

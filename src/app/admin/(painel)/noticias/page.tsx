@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { SavedNotice } from "@/components/admin/saved-notice";
 import { ContentList, ListFilters, Pagination } from "@/components/admin/content-list";
 import { pageParam, statusParam, textParam } from "@/lib/admin/list";
 import { listNewsAdmin } from "@/lib/admin/news/queries";
@@ -41,6 +42,7 @@ async function List({
   const { items, totalPages } = await listNewsAdmin(await createClient(), { q, status, page });
   return (
     <>
+      <SavedNotice value={params.guardado} />
       {params.eliminada === "1" ? (
         <p role="status" className="mt-4 border-l-4 border-ink bg-white px-4 py-3">
           Notícia eliminada.

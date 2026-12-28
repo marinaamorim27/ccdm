@@ -20,18 +20,15 @@ export default function EditLocationPage(props: PageProps<"/admin/locais/[id]">)
         Voltar aos locais
       </Link>
       <Suspense fallback={<p className="mt-8 text-muted">A carregar…</p>}>
-        <Editor params={props.params} searchParams={props.searchParams} />
+        <Editor params={props.params} />
       </Suspense>
     </main>
   );
 }
 
-async function Editor({
-  params,
-  searchParams,
-}: Pick<PageProps<"/admin/locais/[id]">, "params" | "searchParams">) {
+async function Editor({ params }: Pick<PageProps<"/admin/locais/[id]">, "params">) {
   const session = await requireStaff("editor");
-  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const { id } = await params;
   if (!isUuid(id)) notFound();
   const supabase = await createClient();
   const [location, uses] = await Promise.all([
@@ -46,7 +43,6 @@ async function Editor({
       <div className="mt-6">
         <LocationForm
           id={location.id}
-          savedMessage={query.guardado === "1" ? "Guardado." : undefined}
           initial={{
             name: location.name,
             address: location.address ?? "",

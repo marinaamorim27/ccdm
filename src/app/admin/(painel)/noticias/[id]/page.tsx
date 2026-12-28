@@ -6,7 +6,6 @@ import { Suspense } from "react";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { NewsForm } from "@/components/admin/news-form";
 import { StatusBadge } from "@/components/admin/status-badge";
-import { SAVED_MESSAGE, parseIntent } from "@/lib/admin/content-form";
 import { deleteNews } from "@/lib/admin/news/actions";
 import { activityOptions, getNewsAdmin } from "@/lib/admin/news/queries";
 import { requireStaff } from "@/lib/auth/session";
@@ -24,18 +23,15 @@ export default function EditNewsPage(props: PageProps<"/admin/noticias/[id]">) {
         Voltar às notícias
       </Link>
       <Suspense fallback={<p className="mt-8 text-muted">A carregar…</p>}>
-        <Editor params={props.params} searchParams={props.searchParams} />
+        <Editor params={props.params} />
       </Suspense>
     </main>
   );
 }
 
-async function Editor({
-  params,
-  searchParams,
-}: Pick<PageProps<"/admin/noticias/[id]">, "params" | "searchParams">) {
+async function Editor({ params }: Pick<PageProps<"/admin/noticias/[id]">, "params">) {
   const session = await requireStaff("editor");
-  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const { id } = await params;
   if (!UUID.test(id)) notFound();
   const supabase = await createClient();
   const [news, activities] = await Promise.all([
@@ -44,12 +40,6 @@ async function Editor({
   ]);
   if (!news) notFound();
 
-  let savedMessage: string | undefined;
-  if (typeof query.guardado === "string") {
-    const fd = new FormData();
-    fd.set("intent", query.guardado);
-    savedMessage = SAVED_MESSAGE[parseIntent(fd)];
-  }
   const publishedLabel = news.publishedAt
     ? `${formatNewsDate(news.publishedAt)}, ${isoToLisbonInput(news.publishedAt).time}`
     : null;
@@ -77,7 +67,6 @@ async function Editor({
       <div className="mt-6">
         <NewsForm
           activities={activities}
-          savedMessage={savedMessage}
           initial={{
             id: news.id,
             values: {

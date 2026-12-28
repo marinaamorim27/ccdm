@@ -1,7 +1,8 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { refreshTags } from "@/lib/admin/cache";
-import { publicationPatch, SAVED_MESSAGE, type ContentFormState } from "@/lib/admin/content-form";
+import { publicationPatch, savedPath, type ContentFormState } from "@/lib/admin/content-form";
 import { CHECK_FIELDS } from "@/lib/admin/fields";
 import { actionGuard } from "@/lib/admin/guard";
 import { syncMediaVisibility } from "@/lib/admin/media/visibility";
@@ -60,9 +61,5 @@ export async function savePage(_: PageFormState, fd: FormData): Promise<PageForm
 
   await syncMediaVisibility(supabase, [current?.cover_media_id, data.cover_media_id]);
   refreshTags("pages", `page:${key}`);
-  return {
-    status: "saved",
-    message: SAVED_MESSAGE[parsed.intent],
-    values: { ...values, schedule_date: "", schedule_time: "" },
-  };
+  redirect(savedPath("/admin/paginas", parsed.intent));
 }

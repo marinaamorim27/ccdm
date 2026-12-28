@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseIntent, publicationPatch } from "@/lib/admin/content-form";
+import { parseIntent, publicationPatch, savedNotice, savedPath } from "@/lib/admin/content-form";
 
 const now = new Date("2026-12-22T12:00:00Z");
 
@@ -75,5 +75,21 @@ describe("parseIntent", () => {
     expect(parseIntent(fd)).toBe("publish");
     fd.set("intent", "apagar-tudo");
     expect(parseIntent(fd)).toBe("save");
+  });
+});
+
+describe("voltar à lista depois de gravar", () => {
+  it("leva a confirmação no endereço e mantém os filtros pedidos", () => {
+    expect(savedPath("/admin/noticias", "publish")).toBe("/admin/noticias?guardado=publish");
+    expect(savedPath("/admin/eventos", "save", { quando: "passados" })).toBe(
+      "/admin/eventos?quando=passados&guardado=save",
+    );
+  });
+
+  it("só mostra mensagens conhecidas", () => {
+    expect(savedNotice("schedule")).toBe("Agendado.");
+    expect(savedNotice(undefined)).toBeNull();
+    expect(savedNotice("outra coisa")).toBeNull();
+    expect(savedNotice(["save", "publish"])).toBeNull();
   });
 });

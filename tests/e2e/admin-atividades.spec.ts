@@ -65,6 +65,9 @@ test.describe("atividades", () => {
     await expect(page.getByRole("radio", { name: /Planeada/ })).toBeChecked();
     await page.getByRole("button", { name: "Publicar" }).click();
     await expect(page.getByRole("status").first()).toHaveText("Publicado.");
+    await expect(page).toHaveURL(/\/admin\/atividades\?guardado=publish$/);
+    await page.getByRole("link", { name }).click();
+    await expect(page).toHaveURL(/\/admin\/atividades\/[0-9a-f-]{36}$/);
     const id = page.url().split("/").pop()!.split("?")[0];
     const row = await activityRow(id);
     expect(row?.status).toBe("published");

@@ -73,7 +73,8 @@ test.describe("resultados", () => {
     await fillGame(page, opponent);
     await page.getByRole("button", { name: "Publicar" }).click();
     await expect(page.getByText("Publicado.")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Registar outro resultado" })).toHaveAttribute(
+    await expect(page).toHaveURL(/\/admin\/resultados\?guardado=publish$/);
+    await expect(page.getByRole("link", { name: "Novo resultado" })).toHaveAttribute(
       "href",
       "/admin/resultados/novo",
     );
@@ -121,6 +122,7 @@ test.describe("resultados", () => {
     await fillGame(page, opponent);
     await page.getByRole("button", { name: "Publicar" }).click();
     await expect(page.getByText("Publicado.")).toBeVisible();
+    await page.getByRole("link").filter({ hasText: opponent }).first().click();
     await page.getByRole("button", { name: "Retirar do site" }).click();
     await expect(page.getByText("Retirado do site.")).toBeVisible();
 

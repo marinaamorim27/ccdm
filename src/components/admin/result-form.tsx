@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState, type ComponentProps } from "react";
 import { TextArea, TextField } from "@/components/admin/form-fields";
 import { FormMessages } from "@/components/admin/form-messages";
 import { RadioCards } from "@/components/admin/radio-cards";
@@ -10,6 +8,7 @@ import { saveResult, type ResultFormState } from "@/lib/admin/results/actions";
 import type { OptionGroup } from "@/lib/admin/results/queries";
 import type { ResultValues } from "@/lib/admin/results/schema";
 import type { ContentStatus } from "@/lib/admin/status";
+import { formKey } from "@/lib/admin/form-key";
 
 const KIND_OPTIONS = [
   { value: "jogo", label: "Jogo", help: "Adversário e marcador." },
@@ -29,44 +28,33 @@ const VENUE_OPTIONS = [
 const primary = "min-h-11 bg-ink px-5 font-semibold text-white disabled:opacity-60";
 const secondary = "min-h-11 border-2 border-ink bg-white px-4 font-medium disabled:opacity-60";
 
-export function ResultForm({
+export function ResultForm(props: ComponentProps<typeof ResultFormFields>) {
+  return <ResultFormFields key={formKey(props.initial, props.status)} {...props} />;
+}
+
+function ResultFormFields({
   id,
   initial,
   status,
   teams,
-  savedMessage,
 }: {
   id: string | null;
   initial: ResultValues;
   status: ContentStatus | null;
   teams: OptionGroup[];
-  savedMessage?: string;
 }) {
-  const router = useRouter();
   const [state, action, pending] = useActionState<ResultFormState, FormData>(saveResult, {
     status: "idle",
   });
   const values = state.status === "idle" ? initial : state.values;
   const errors = state.status === "error" ? state.fieldErrors : {};
   const [kind, setKind] = useState(values.kind || "jogo");
-  useEffect(() => {
-    if (state.status === "saved") router.refresh();
-  }, [state, router]);
   const live = status === "published";
-  const saved =
-    state.status === "saved" ? state.message : state.status === "idle" ? savedMessage : null;
 
   return (
     <form action={action} noValidate className="flex flex-col gap-6">
       {id ? <input type="hidden" name="id" value={id} /> : null}
-      <FormMessages saved={saved} error={state.status === "error" ? state.message : null} />
-      {saved && id ? (
-        <p>
-          <Link href="/admin/resultados/novo" className="font-medium underline underline-offset-4">
-            Registar outro resultado
-          </Link>
-        </p>
-      ) : null}
+      <FormMessages error={state.status === "error" ? state.message : null} />
       <div className="flex flex-col gap-1.5">
         <label htmlFor="team_id" className="font-medium">
           Equipa

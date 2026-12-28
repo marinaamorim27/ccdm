@@ -60,18 +60,13 @@ test.describe("locais", () => {
     await page.getByLabel("Ligação para o mapa (opcional)").fill("https://mapa.exemplo/campo");
     await page.getByRole("button", { name: "Criar local" }).click();
     await expect(page.getByRole("status")).toHaveText("Guardado.");
+    await expect(page).toHaveURL(/\/admin\/locais\?guardado=save$/);
+    await page.getByRole("link", { name }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 
     await page.getByLabel("Morada (opcional)").fill(`Rua do Campo ${tag}`);
     await page.getByRole("button", { name: "Guardar alterações" }).click();
-    // A mensagem "Guardado." da criação ainda está à vista: espera pela gravação.
-    await expect
-      .poll(async () => {
-        const { data } = await adminClient().from("locations").select("address").eq("name", name);
-        return data?.[0]?.address;
-      })
-      .toBe(`Rua do Campo ${tag}`);
-    await page.goto("/admin/locais");
+    await expect(page).toHaveURL(/\/admin\/locais\?guardado=save$/);
     await expect(page.getByText(`Rua do Campo ${tag}`)).toBeVisible();
     await context.close();
   });

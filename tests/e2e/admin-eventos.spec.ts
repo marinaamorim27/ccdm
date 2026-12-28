@@ -83,7 +83,7 @@ test.describe("Eventos", () => {
     await page.getByRole("textbox", { name: "Texto" }).click();
     await page.keyboard.type("Entrada livre.");
     await page.getByRole("button", { name: "Publicar" }).click();
-    await expect(page).toHaveURL(/\/admin\/eventos\/[0-9a-f-]{36}\?guardado=publish/);
+    await expect(page).toHaveURL(/\/admin\/eventos\?guardado=publish$/);
     await expect(page.getByRole("status").filter({ hasText: "Publicado." })).toBeVisible();
 
     const event = await eventByTitle(title);
@@ -135,6 +135,7 @@ test.describe("Eventos", () => {
     await page.getByLabel("Ou escreva o local").fill("Largo da feira");
     await page.getByRole("button", { name: "Publicar" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Publicado." })).toBeVisible();
+    await page.getByRole("link", { name: title }).click();
     await expect(page.getByLabel("Dia inteiro (sem hora marcada)")).toBeChecked();
 
     const event = await eventByTitle(title);
@@ -144,6 +145,17 @@ test.describe("Eventos", () => {
     const item = page.getByRole("listitem").filter({ hasText: title });
     await expect(item).toContainText("Largo da feira");
     await expect(item).not.toContainText(/\d{2}:\d{2}/);
+    await context.close();
+  });
+
+  test("gravar um evento passado volta à lista onde ele aparece", async ({ browser, baseURL }) => {
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    const title = uniqueTitle("Evento já realizado");
+    await fillBasics(page, title, inDays(-10));
+    await page.getByLabel("Hora de início").fill("18:00");
+    await page.getByRole("button", { name: "Guardar rascunho" }).click();
+    await expect(page).toHaveURL(/\/admin\/eventos\?quando=passados&guardado=save$/);
+    await expect(page.getByRole("link", { name: title })).toBeVisible();
     await context.close();
   });
 

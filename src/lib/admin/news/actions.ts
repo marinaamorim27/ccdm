@@ -7,7 +7,7 @@ import { refreshTags } from "@/lib/admin/cache";
 import {
   DELETE_DENIED,
   publicationPatch,
-  SAVED_MESSAGE,
+  savedPath,
   type ContentFormState,
 } from "@/lib/admin/content-form";
 import { actionGuard } from "@/lib/admin/guard";
@@ -93,12 +93,7 @@ export async function saveNews(_: NewsFormState, fd: FormData): Promise<NewsForm
   await syncMediaVisibility(supabase, [current?.cover_media_id, data.cover_media_id]);
   refreshTags("news", `news:${slug}`, ...(current ? [`news:${current.slug}`] : []));
 
-  if (!id) redirect(`/admin/noticias/${result.data.id}?guardado=${parsed.intent}`);
-  return {
-    status: "saved",
-    message: SAVED_MESSAGE[parsed.intent],
-    values: { ...values, slug, schedule_date: "", schedule_time: "" },
-  };
+  redirect(savedPath("/admin/noticias", parsed.intent));
 }
 
 /** Elimina uma notícia (o RLS só deixa o autor ou a direção). */

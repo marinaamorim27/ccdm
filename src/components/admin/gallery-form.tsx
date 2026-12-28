@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState, type ComponentProps } from "react";
 import { SelectField, SubmitButton, TextArea, TextField } from "@/components/admin/form-fields";
 import { FormMessages } from "@/components/admin/form-messages";
 import { PublishControls } from "@/components/admin/publish-controls";
@@ -14,6 +13,7 @@ import {
 } from "@/lib/admin/galleries/actions";
 import type { GalleryValues } from "@/lib/admin/galleries/schema";
 import type { DisplayStatus } from "@/lib/admin/status";
+import { formKey } from "@/lib/admin/form-key";
 
 type Option = { value: string; label: string };
 
@@ -27,7 +27,7 @@ export function NewGalleryForm({ today }: { today: string }) {
   const errors = state.status === "error" ? state.fieldErrors : {};
   return (
     <form action={action} noValidate className="flex flex-col gap-6">
-      <FormMessages saved={null} error={state.status === "error" ? state.message : null} />
+      <FormMessages error={state.status === "error" ? state.message : null} />
       <TextField
         label="Título"
         name="title"
@@ -62,14 +62,17 @@ export function NewGalleryForm({ today }: { today: string }) {
   );
 }
 
-export function GalleryForm({
+export function GalleryForm(props: ComponentProps<typeof GalleryFormFields>) {
+  return <GalleryFormFields key={formKey(props.initial, props.display)} {...props} />;
+}
+
+function GalleryFormFields({
   id,
   initial,
   display,
   publishedLabel,
   activities,
   events,
-  savedMessage,
 }: {
   id: string;
   initial: GalleryValues;
@@ -77,31 +80,19 @@ export function GalleryForm({
   publishedLabel: string | null;
   activities: Option[];
   events: Option[];
-  savedMessage?: string;
 }) {
-  const router = useRouter();
   const [state, action, pending] = useActionState<GalleryFormState, FormData>(saveGallery, {
     status: "idle",
   });
-  const [editedAt, setEditedAt] = useState<GalleryFormState | null>(null);
-  const dirty = editedAt !== null && (editedAt === state || state.status === "error");
-  const markDirty = () => setEditedAt(state);
+  const [dirty, setDirty] = useState(false);
+  const markDirty = () => setDirty(true);
   const values = state.status === "idle" ? initial : state.values;
   const errors = state.status === "error" ? state.fieldErrors : {};
-  const message =
-    state.status === "saved" ? state.message : state.status === "idle" ? savedMessage : null;
-
-  useEffect(() => {
-    if (state.status === "saved") router.refresh();
-  }, [state, router]);
 
   return (
     <form action={action} onInput={markDirty} noValidate className="flex flex-col gap-6">
       <input type="hidden" name="id" value={id} />
-      <FormMessages
-        saved={message ? `${message}.` : null}
-        error={state.status === "error" ? state.message : null}
-      />
+      <FormMessages error={state.status === "error" ? state.message : null} />
       <TextField
         label="Título"
         name="title"

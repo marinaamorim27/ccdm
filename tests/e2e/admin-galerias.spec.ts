@@ -308,6 +308,7 @@ test.describe("galerias", () => {
     ).toBeNull();
     await page.getByRole("button", { name: "Publicar" }).click();
     await expect(page.getByText("Publicado.")).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/galerias\?guardado=publish$/);
     const { data } = await adminClient()
       .from("galleries")
       .select("status, cover_media_id")

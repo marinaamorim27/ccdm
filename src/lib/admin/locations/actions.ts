@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import type { DeleteState } from "@/components/admin/confirm-delete";
 import { refreshTags } from "@/lib/admin/cache";
+import { savedPath } from "@/lib/admin/content-form";
 import { CHECK_FIELDS, readUuid, type EntityFormState } from "@/lib/admin/fields";
 import { actionGuard } from "@/lib/admin/guard";
 import { findLocationUses } from "@/lib/admin/locations/queries";
@@ -38,8 +39,7 @@ export async function saveLocation(_: LocationFormState, fd: FormData): Promise<
 
   // O nome do local aparece nas páginas das atividades e dos eventos.
   refreshTags("activities", "events");
-  if (!id) redirect(`/admin/locais/${result.data.id}?guardado=1`);
-  return { status: "saved", message: "Guardado.", values };
+  redirect(savedPath("/admin/locais", "save"));
 }
 
 /** Elimina um local que não esteja a ser usado (só a direção). */

@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState, type ComponentProps } from "react";
 import { CheckboxField, SelectField, TextArea, TextField } from "@/components/admin/form-fields";
 import { PhotoPicker } from "@/components/admin/photo-picker";
 import { PublishControls } from "@/components/admin/publish-controls";
@@ -11,6 +10,7 @@ import type { EventValues } from "@/lib/admin/events/schema";
 import type { PhotoOption } from "@/lib/admin/media/options";
 import type { DisplayStatus } from "@/lib/admin/status";
 import type { RichTextDoc } from "@/lib/richtext/schema";
+import { formKey } from "@/lib/admin/form-key";
 
 export type EventFormInitial = {
   id: string | null;
@@ -23,43 +23,32 @@ export type EventFormInitial = {
 
 type Option = { value: string; label: string };
 
-export function EventForm({
+export function EventForm(props: ComponentProps<typeof EventFormFields>) {
+  return <EventFormFields key={formKey(props.initial)} {...props} />;
+}
+
+function EventFormFields({
   initial,
   activities,
   locations,
-  savedMessage,
 }: {
   initial: EventFormInitial;
   activities: Option[];
   locations: Option[];
-  savedMessage?: string;
 }) {
-  const router = useRouter();
   const [state, action, pending] = useActionState<EventFormState, FormData>(saveEvent, {
     status: "idle",
   });
-  const [editedAt, setEditedAt] = useState<EventFormState | null>(null);
-  const dirty = editedAt !== null && (editedAt === state || state.status === "error");
-  const markDirty = () => setEditedAt(state);
+  const [dirty, setDirty] = useState(false);
+  const markDirty = () => setDirty(true);
   const values = state.status === "idle" ? initial.values : state.values;
   const errors = state.status === "error" ? state.fieldErrors : {};
-  const message =
-    state.status === "saved" ? state.message : state.status === "idle" ? savedMessage : null;
   // Mostrar ou esconder as horas; o valor enviado é o da caixa.
   const [allDay, setAllDay] = useState(values.all_day === "on");
-
-  useEffect(() => {
-    if (state.status === "saved") router.refresh();
-  }, [state, router]);
 
   return (
     <form action={action} onInput={markDirty} noValidate className="flex flex-col gap-6">
       {initial.id ? <input type="hidden" name="id" value={initial.id} /> : null}
-      {message ? (
-        <p role="status" className="border-l-4 border-ink bg-white px-4 py-3 font-medium">
-          {message}.
-        </p>
-      ) : null}
       {state.status === "error" ? (
         <p
           role="alert"

@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState, type ComponentProps } from "react";
 import { SelectField, TextArea, TextField } from "@/components/admin/form-fields";
 import { FormMessages } from "@/components/admin/form-messages";
 import { PhotoPicker } from "@/components/admin/photo-picker";
@@ -14,6 +13,7 @@ import type { PhotoOption } from "@/lib/admin/media/options";
 import type { DisplayStatus } from "@/lib/admin/status";
 import type { RichTextDoc } from "@/lib/richtext/schema";
 import { CATEGORY_LABEL } from "@/lib/site";
+import { formKey } from "@/lib/admin/form-key";
 
 export type ActivityFormInitial = {
   id: string | null;
@@ -29,38 +29,32 @@ const CATEGORY_OPTIONS = (["desporto", "cultura", "outro"] as const).map((value)
   label: CATEGORY_LABEL[value],
 }));
 
-export function ActivityForm({
+export function ActivityForm(props: ComponentProps<typeof ActivityFormFields>) {
+  return <ActivityFormFields key={formKey(props.initial)} {...props} />;
+}
+
+function ActivityFormFields({
   initial,
   locations,
   canEdit,
-  savedMessage,
 }: {
   initial: ActivityFormInitial;
   locations: { value: string; label: string }[];
   /** Falso para quem só pode ver (o editor): campos desativados e sem gravação. */
   canEdit: boolean;
-  savedMessage?: string;
 }) {
-  const router = useRouter();
   const [state, action, pending] = useActionState<ActivityFormState, FormData>(saveActivity, {
     status: "idle",
   });
-  const [editedAt, setEditedAt] = useState<ActivityFormState | null>(null);
-  const dirty = editedAt !== null && (editedAt === state || state.status === "error");
-  const markDirty = () => setEditedAt(state);
+  const [dirty, setDirty] = useState(false);
+  const markDirty = () => setDirty(true);
   const values = state.status === "idle" ? initial.values : state.values;
   const errors = state.status === "error" ? state.fieldErrors : {};
-  const message =
-    state.status === "saved" ? `${state.message}.` : state.status === "idle" ? savedMessage : null;
-
-  useEffect(() => {
-    if (state.status === "saved") router.refresh();
-  }, [state, router]);
 
   return (
     <form action={action} onInput={markDirty} noValidate className="flex flex-col gap-6">
       {initial.id ? <input type="hidden" name="id" value={initial.id} /> : null}
-      <FormMessages saved={message} error={state.status === "error" ? state.message : null} />
+      <FormMessages error={state.status === "error" ? state.message : null} />
       {canEdit ? null : (
         <p className="border-l-4 border-ink/40 bg-white px-4 py-3">
           Só a Direção altera os dados da atividade.

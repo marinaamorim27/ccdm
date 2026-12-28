@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState, type ComponentProps } from "react";
 import { SelectField, TextArea, TextField } from "@/components/admin/form-fields";
 import { PhotoPicker } from "@/components/admin/photo-picker";
 import { PublishControls } from "@/components/admin/publish-controls";
@@ -11,6 +10,7 @@ import { saveNews, type NewsFormState } from "@/lib/admin/news/actions";
 import type { NewsValues } from "@/lib/admin/news/schema";
 import type { DisplayStatus } from "@/lib/admin/status";
 import type { RichTextDoc } from "@/lib/richtext/schema";
+import { formKey } from "@/lib/admin/form-key";
 
 export type NewsFormInitial = {
   id: string | null;
@@ -22,42 +22,28 @@ export type NewsFormInitial = {
   publishedLabel: string | null;
 };
 
-export function NewsForm({
+export function NewsForm(props: ComponentProps<typeof NewsFormFields>) {
+  return <NewsFormFields key={formKey(props.initial)} {...props} />;
+}
+
+function NewsFormFields({
   initial,
   activities,
-  savedMessage,
 }: {
   initial: NewsFormInitial;
   activities: { value: string; label: string }[];
-  /** Mensagem a mostrar depois de criar (a página chega por redirecionamento). */
-  savedMessage?: string;
 }) {
-  const router = useRouter();
   const [state, action, pending] = useActionState<NewsFormState, FormData>(saveNews, {
     status: "idle",
   });
-  // Estado da ação no momento da última alteração: depois de gravar com
-  // sucesso deixa de haver alterações por guardar.
-  const [editedAt, setEditedAt] = useState<NewsFormState | null>(null);
-  const dirty = editedAt !== null && (editedAt === state || state.status === "error");
-  const markDirty = () => setEditedAt(state);
+  const [dirty, setDirty] = useState(false);
+  const markDirty = () => setDirty(true);
   const values = state.status === "idle" ? initial.values : state.values;
   const errors = state.status === "error" ? state.fieldErrors : {};
-  const message =
-    state.status === "saved" ? state.message : state.status === "idle" ? savedMessage : null;
-
-  useEffect(() => {
-    if (state.status === "saved") router.refresh();
-  }, [state, router]);
 
   return (
     <form action={action} onInput={markDirty} noValidate className="flex flex-col gap-6">
       {initial.id ? <input type="hidden" name="id" value={initial.id} /> : null}
-      {message ? (
-        <p role="status" className="border-l-4 border-ink bg-white px-4 py-3 font-medium">
-          {message}.
-        </p>
-      ) : null}
       {state.status === "error" ? (
         <p
           role="alert"

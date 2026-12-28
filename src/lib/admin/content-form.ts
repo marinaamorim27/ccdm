@@ -15,19 +15,26 @@ export function parseIntent(fd: FormData): Intent {
   return INTENTS.includes(value as Intent) ? (value as Intent) : "save";
 }
 
-export type SavedMessage = "Guardado" | "Publicado" | "Agendado" | "Retirado do site";
-export const SAVED_MESSAGE: Record<Intent, SavedMessage> = {
+const SAVED_MESSAGE: Record<Intent, string> = {
   save: "Guardado",
   publish: "Publicado",
   schedule: "Agendado",
   unpublish: "Retirado do site",
 };
 
+/** Endereço da lista para onde se volta depois de gravar, com a confirmação a mostrar. */
+export function savedPath(listPath: string, intent: Intent, query: Record<string, string> = {}) {
+  return `${listPath}?${new URLSearchParams({ ...query, guardado: intent })}`;
+}
+
+/** Confirmação a mostrar na lista, a partir de ?guardado=...; null se não houver. */
+export function savedNotice(value: string | string[] | undefined): string | null {
+  return INTENTS.includes(value as Intent) ? `${SAVED_MESSAGE[value as Intent]}.` : null;
+}
+
+// Quando grava com sucesso, a ação redireciona para a lista: não há estado "saved".
 export type ContentFormState<V> =
   | { status: "idle" }
-  // Os valores gravados voltam também no sucesso: o React repõe o formulário
-  // depois da ação e os campos ficariam com os valores de antes.
-  | { status: "saved"; message: SavedMessage; values: V }
   | { status: "error"; message: string; fieldErrors: Record<string, string>; values: V };
 
 type Publication = { status: ContentStatus; published_at: string | null };

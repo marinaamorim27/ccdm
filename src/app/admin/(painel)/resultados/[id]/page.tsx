@@ -14,12 +14,6 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Resultado", robots: { index: false, follow: false } };
 
-const SAVED: Record<string, string> = {
-  save: "Guardado.",
-  publish: "Publicado.",
-  unpublish: "Retirado do site.",
-};
-
 export default function EditResultPage(props: PageProps<"/admin/resultados/[id]">) {
   return (
     <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
@@ -27,18 +21,15 @@ export default function EditResultPage(props: PageProps<"/admin/resultados/[id]"
         Voltar aos resultados
       </Link>
       <Suspense fallback={<p className="mt-8 text-muted">A carregar…</p>}>
-        <Editor params={props.params} searchParams={props.searchParams} />
+        <Editor params={props.params} />
       </Suspense>
     </main>
   );
 }
 
-async function Editor({
-  params,
-  searchParams,
-}: Pick<PageProps<"/admin/resultados/[id]">, "params" | "searchParams">) {
+async function Editor({ params }: Pick<PageProps<"/admin/resultados/[id]">, "params">) {
   const session = await requireStaff("editor");
-  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const { id } = await params;
   if (!isUuid(id)) notFound();
   const supabase = await createClient();
   const [result, teams] = await Promise.all([
@@ -50,7 +41,6 @@ async function Editor({
     teams.flatMap((group) => group.options).find((option) => option.value === result.values.team_id)
       ?.label ?? "Resultado";
   const title = `${teamName}, ${formatNewsDate(`${result.values.played_on}T12:00:00Z`)}`;
-  const savedMessage = typeof query.guardado === "string" ? SAVED[query.guardado] : undefined;
 
   return (
     <>
@@ -59,13 +49,7 @@ async function Editor({
         <StatusBadge status={result.display} />
       </div>
       <div className="mt-6">
-        <ResultForm
-          id={result.id}
-          status={result.status}
-          teams={teams}
-          initial={result.values}
-          savedMessage={savedMessage}
-        />
+        <ResultForm id={result.id} status={result.status} teams={teams} initial={result.values} />
       </div>
       {result.canDelete ? (
         <section aria-labelledby="eliminar" className="mt-10 border-t border-ink/15 pt-6">

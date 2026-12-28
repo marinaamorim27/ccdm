@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import type { DeleteState } from "@/components/admin/confirm-delete";
 import { refreshActivity } from "@/lib/admin/activities/children";
-import { publicationPatch } from "@/lib/admin/content-form";
+import { publicationPatch, savedPath } from "@/lib/admin/content-form";
 import { CHECK_FIELDS, readUuid, type EntityFormState } from "@/lib/admin/fields";
 import { actionGuard } from "@/lib/admin/guard";
 import type { Db } from "@/lib/admin/media/types";
@@ -12,8 +12,6 @@ import { parseResultForm, type ResultValues } from "@/lib/admin/results/schema";
 import { createClient } from "@/lib/supabase/server";
 
 export type ResultFormState = EntityFormState<ResultValues>;
-
-const SAVED = { save: "Guardado.", publish: "Publicado.", unpublish: "Retirado do site." };
 
 async function teamActivity(supabase: Db, teamId: string): Promise<string | null> {
   const { data } = await supabase
@@ -70,8 +68,7 @@ export async function saveResult(_: ResultFormState, fd: FormData): Promise<Resu
     const previous = await teamActivity(supabase, current.team_id);
     if (previous && previous !== activityId) await refreshActivity(supabase, previous);
   }
-  if (!id) redirect(`/admin/resultados/${result.data.id}?guardado=${parsed.intent}`);
-  return { status: "saved", message: SAVED[parsed.intent], values };
+  redirect(savedPath("/admin/resultados", parsed.intent));
 }
 
 /** Elimina um resultado (o RLS só deixa o autor ou a direção). */

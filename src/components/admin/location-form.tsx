@@ -1,42 +1,28 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
+import { useActionState, type ComponentProps } from "react";
 import { TextArea, TextField } from "@/components/admin/form-fields";
 import { FormMessages } from "@/components/admin/form-messages";
 import { SubmitButton } from "@/components/admin/form-fields";
 import { saveLocation, type LocationFormState } from "@/lib/admin/locations/actions";
 import type { LocationValues } from "@/lib/admin/locations/schema";
+import { formKey } from "@/lib/admin/form-key";
 
-export function LocationForm({
-  id,
-  initial,
-  savedMessage,
-}: {
-  id: string | null;
-  initial: LocationValues;
-  savedMessage?: string;
-}) {
-  const router = useRouter();
+export function LocationForm(props: ComponentProps<typeof LocationFormFields>) {
+  return <LocationFormFields key={formKey(props.initial)} {...props} />;
+}
+
+function LocationFormFields({ id, initial }: { id: string | null; initial: LocationValues }) {
   const [state, action, pending] = useActionState<LocationFormState, FormData>(saveLocation, {
     status: "idle",
   });
   const values = state.status === "idle" ? initial : state.values;
   const errors = state.status === "error" ? state.fieldErrors : {};
 
-  useEffect(() => {
-    if (state.status === "saved") router.refresh();
-  }, [state, router]);
-
   return (
     <form action={action} noValidate className="flex flex-col gap-6">
       {id ? <input type="hidden" name="id" value={id} /> : null}
-      <FormMessages
-        saved={
-          state.status === "saved" ? state.message : state.status === "idle" ? savedMessage : null
-        }
-        error={state.status === "error" ? state.message : null}
-      />
+      <FormMessages error={state.status === "error" ? state.message : null} />
       <TextField
         label="Nome"
         name="name"

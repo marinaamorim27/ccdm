@@ -19,18 +19,15 @@ export default function EditPersonPage(props: PageProps<"/admin/pessoas/[id]">) 
         Voltar às pessoas
       </Link>
       <Suspense fallback={<p className="mt-8 text-muted">A carregar…</p>}>
-        <Editor params={props.params} searchParams={props.searchParams} />
+        <Editor params={props.params} />
       </Suspense>
     </main>
   );
 }
 
-async function Editor({
-  params,
-  searchParams,
-}: Pick<PageProps<"/admin/pessoas/[id]">, "params" | "searchParams">) {
+async function Editor({ params }: Pick<PageProps<"/admin/pessoas/[id]">, "params">) {
   await requireStaff("direcao");
-  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const { id } = await params;
   if (!isUuid(id)) notFound();
   const supabase = await createClient();
   const [person, roles] = await Promise.all([
@@ -46,7 +43,6 @@ async function Editor({
         <PersonForm
           id={person.id}
           photo={person.photo}
-          savedMessage={query.guardado === "1" ? "Guardado." : undefined}
           initial={{
             name: person.name,
             bio: person.bio,

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { SavedNotice } from "@/components/admin/saved-notice";
 import { MoveButtons } from "@/components/admin/move-buttons";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { ActivityStatus } from "@/components/site/activity-status";
@@ -52,6 +53,7 @@ async function List({
           ? "A ordem desta lista é a ordem da página «Atividades» do site."
           : "Abra uma atividade para gerir os seus horários."}
       </p>
+      <SavedNotice value={params.guardado} />
       {params.eliminada === "1" ? (
         <p role="status" className="mt-4 border-l-4 border-ink bg-white px-4 py-3">
           Atividade eliminada.

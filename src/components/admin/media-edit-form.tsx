@@ -1,10 +1,15 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, type ComponentProps } from "react";
 import { TextField } from "@/components/admin/form-fields";
 import { updateMedia, type MediaFormState } from "@/lib/admin/media/actions";
+import { formKey } from "@/lib/admin/form-key";
 
-export function MediaEditForm({
+export function MediaEditForm(props: ComponentProps<typeof MediaEditFormFields>) {
+  return <MediaEditFormFields key={formKey(props.alt, props.caption, props.credit)} {...props} />;
+}
+
+function MediaEditFormFields({
   id,
   alt,
   caption,
@@ -45,11 +50,6 @@ export function MediaEditForm({
         defaultValue={credit}
         error={errors.credit}
       />
-      {state.status === "ok" ? (
-        <p role="status" className="font-medium">
-          Guardado.
-        </p>
-      ) : null}
       {state.status === "error" ? (
         <p role="alert" className="font-medium text-accent-ink">
           {state.message}

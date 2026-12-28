@@ -8,7 +8,6 @@ import { GalleryForm } from "@/components/admin/gallery-form";
 import { GalleryGrid } from "@/components/admin/gallery-grid";
 import { GalleryUploader } from "@/components/admin/gallery-uploader";
 import { StatusBadge } from "@/components/admin/status-badge";
-import { SAVED_MESSAGE, parseIntent } from "@/lib/admin/content-form";
 import { eventOptions } from "@/lib/admin/events/queries";
 import { isUuid } from "@/lib/admin/fields";
 import { deleteGallery } from "@/lib/admin/galleries/actions";
@@ -47,13 +46,6 @@ async function Editor({
     eventOptions(supabase),
   ]);
   if (!gallery) notFound();
-
-  let savedMessage: string | undefined;
-  if (typeof query.guardado === "string") {
-    const fd = new FormData();
-    fd.set("intent", query.guardado);
-    savedMessage = SAVED_MESSAGE[parseIntent(fd)];
-  }
   const publishedLabel = gallery.publishedAt
     ? `${formatNewsDate(gallery.publishedAt)}, ${isoToLisbonInput(gallery.publishedAt).time}`
     : null;
@@ -95,7 +87,6 @@ async function Editor({
           publishedLabel={publishedLabel}
           activities={activities}
           events={events}
-          savedMessage={savedMessage}
         />
       </section>
       <section aria-labelledby="acrescentar" className="mt-12 max-w-3xl">

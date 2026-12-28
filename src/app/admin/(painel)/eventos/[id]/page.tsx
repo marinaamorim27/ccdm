@@ -6,7 +6,6 @@ import { Suspense } from "react";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { EventForm } from "@/components/admin/event-form";
 import { StatusBadge } from "@/components/admin/status-badge";
-import { SAVED_MESSAGE, parseIntent } from "@/lib/admin/content-form";
 import { deleteEvent } from "@/lib/admin/events/actions";
 import { getEventAdmin, locationOptions } from "@/lib/admin/events/queries";
 import { activityOptions } from "@/lib/admin/news/queries";
@@ -25,18 +24,15 @@ export default function EditEventPage(props: PageProps<"/admin/eventos/[id]">) {
         Voltar aos eventos
       </Link>
       <Suspense fallback={<p className="mt-8 text-muted">A carregar…</p>}>
-        <Editor params={props.params} searchParams={props.searchParams} />
+        <Editor params={props.params} />
       </Suspense>
     </main>
   );
 }
 
-async function Editor({
-  params,
-  searchParams,
-}: Pick<PageProps<"/admin/eventos/[id]">, "params" | "searchParams">) {
+async function Editor({ params }: Pick<PageProps<"/admin/eventos/[id]">, "params">) {
   const session = await requireStaff("editor");
-  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const { id } = await params;
   if (!UUID.test(id)) notFound();
   const supabase = await createClient();
   const [event, activities, locations] = await Promise.all([
@@ -46,12 +42,6 @@ async function Editor({
   ]);
   if (!event) notFound();
 
-  let savedMessage: string | undefined;
-  if (typeof query.guardado === "string") {
-    const fd = new FormData();
-    fd.set("intent", query.guardado);
-    savedMessage = SAVED_MESSAGE[parseIntent(fd)];
-  }
   const publishedLabel = event.publishedAt
     ? `${formatNewsDate(event.publishedAt)}, ${isoToLisbonInput(event.publishedAt).time}`
     : null;
@@ -80,7 +70,6 @@ async function Editor({
         <EventForm
           activities={activities}
           locations={locations}
-          savedMessage={savedMessage}
           initial={{
             id: event.id,
             values: {

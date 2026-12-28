@@ -63,6 +63,7 @@ test.describe.serial("página Instalações", () => {
     await page.keyboard.type(text);
     await page.getByRole("button", { name: "Publicar" }).click();
     await expect(page.getByRole("status").first()).toHaveText("Publicado.");
+    await expect(page).toHaveURL(/\/admin\/paginas\?guardado=publish$/);
     expect((await pageRow("instalacoes"))?.status).toBe("published");
 
     const site = await context.newPage();

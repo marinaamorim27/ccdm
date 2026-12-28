@@ -7,12 +7,13 @@ import { refreshTags } from "@/lib/admin/cache";
 import {
   DELETE_DENIED,
   publicationPatch,
-  SAVED_MESSAGE,
+  savedPath,
   type ContentFormState,
 } from "@/lib/admin/content-form";
 import { actionGuard } from "@/lib/admin/guard";
 import { syncMediaVisibility } from "@/lib/admin/media/visibility";
 import { SAVE_FAILED } from "@/lib/admin/messages";
+import { isPastEvent } from "@/lib/admin/events/queries";
 import { parseEventForm, type EventValues } from "@/lib/admin/events/schema";
 import { slugFromTitle, slugInUse } from "@/lib/admin/slug-db";
 import { createClient } from "@/lib/supabase/server";
@@ -98,12 +99,9 @@ export async function saveEvent(_: EventFormState, fd: FormData): Promise<EventF
   await syncMediaVisibility(supabase, [current?.cover_media_id, data.cover_media_id]);
   refreshTags("events", `event:${slug}`, ...(current ? [`event:${current.slug}`] : []));
 
-  if (!id) redirect(`/admin/eventos/${result.data.id}?guardado=${parsed.intent}`);
-  return {
-    status: "saved",
-    message: SAVED_MESSAGE[parsed.intent],
-    values: { ...values, slug, schedule_date: "", schedule_time: "" },
-  };
+  // A lista abre nos próximos eventos: um evento passado só aparece no outro filtro.
+  const query: Record<string, string> = isPastEvent(data, new Date()) ? { quando: "passados" } : {};
+  redirect(savedPath("/admin/eventos", parsed.intent, query));
 }
 
 /** Elimina um evento (o RLS só deixa o autor ou a direção). */

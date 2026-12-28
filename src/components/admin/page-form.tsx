@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState, type ComponentProps } from "react";
 import { TextArea, TextField } from "@/components/admin/form-fields";
 import { FormMessages } from "@/components/admin/form-messages";
 import { PhotoPicker } from "@/components/admin/photo-picker";
@@ -13,8 +12,13 @@ import type { PageKey } from "@/lib/admin/pages/catalog";
 import type { PageValues } from "@/lib/admin/pages/schema";
 import type { DisplayStatus } from "@/lib/admin/status";
 import type { RichTextDoc } from "@/lib/richtext/schema";
+import { formKey } from "@/lib/admin/form-key";
 
-export function PageForm({
+export function PageForm(props: ComponentProps<typeof PageFormFields>) {
+  return <PageFormFields key={formKey(props.initial, props.body, props.display)} {...props} />;
+}
+
+function PageFormFields({
   pageKey,
   initial,
   body,
@@ -30,27 +34,18 @@ export function PageForm({
   display: DisplayStatus | null;
   publishedLabel: string | null;
 }) {
-  const router = useRouter();
   const [state, action, pending] = useActionState<PageFormState, FormData>(savePage, {
     status: "idle",
   });
-  const [editedAt, setEditedAt] = useState<PageFormState | null>(null);
-  const dirty = editedAt !== null && (editedAt === state || state.status === "error");
-  const markDirty = () => setEditedAt(state);
+  const [dirty, setDirty] = useState(false);
+  const markDirty = () => setDirty(true);
   const values = state.status === "idle" ? initial : state.values;
   const errors = state.status === "error" ? state.fieldErrors : {};
-
-  useEffect(() => {
-    if (state.status === "saved") router.refresh();
-  }, [state, router]);
 
   return (
     <form action={action} onInput={markDirty} noValidate className="flex flex-col gap-6">
       <input type="hidden" name="key" value={pageKey} />
-      <FormMessages
-        saved={state.status === "saved" ? `${state.message}.` : null}
-        error={state.status === "error" ? state.message : null}
-      />
+      <FormMessages error={state.status === "error" ? state.message : null} />
       <TextField
         label="Título"
         name="title"

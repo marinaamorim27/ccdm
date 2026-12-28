@@ -9,7 +9,7 @@ import {
   firstErrors,
   publicationPatch,
   readFields,
-  SAVED_MESSAGE,
+  savedPath,
   titleField,
   type ContentFormState,
 } from "@/lib/admin/content-form";
@@ -146,11 +146,7 @@ export async function saveGallery(_: GalleryFormState, fd: FormData): Promise<Ga
 
   await syncMediaVisibility(supabase, [...mediaIds, current.cover_media_id, cover]);
   refreshTags("galleries", `gallery:${slug}`, `gallery:${current.slug}`);
-  return {
-    status: "saved",
-    message: SAVED_MESSAGE[parsed.intent],
-    values: { ...values, slug, schedule_date: "", schedule_time: "" },
-  };
+  redirect(savedPath("/admin/galerias", parsed.intent));
 }
 
 /** Elimina a galeria; as fotografias ficam na biblioteca (o RLS só deixa o autor ou a direção). */

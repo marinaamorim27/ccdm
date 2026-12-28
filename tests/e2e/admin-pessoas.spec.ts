@@ -57,6 +57,8 @@ test.describe("pessoas", () => {
     await page.goto("/admin/pessoas/nova");
     await page.getByLabel("Nome").fill(name);
     await page.getByRole("button", { name: "Criar pessoa" }).click();
+    await expect(page).toHaveURL(/\/admin\/pessoas\?guardado=save$/);
+    await page.getByRole("link", { name }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
     const id = page.url().split("/").pop()!.split("?")[0];
 
@@ -74,6 +76,8 @@ test.describe("pessoas", () => {
     await page.getByLabel("Autorizou aparecer no site").check();
     await page.getByRole("button", { name: "Guardar alterações" }).click();
     await expect.poll(async () => (await personRow(id))?.is_public).toBe(true);
+    await expect(page).toHaveURL(/\/admin\/pessoas\?guardado=save$/);
+    await page.getByRole("link", { name }).click();
     await expect(page.getByLabel("Autorizou aparecer no site")).toBeChecked();
 
     await site.goto("/sobre");

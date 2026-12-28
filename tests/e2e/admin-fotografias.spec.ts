@@ -116,7 +116,7 @@ test.describe("Fotografias", () => {
     await context.close();
   });
 
-  test("editar o texto alternativo guarda e mostra 'Guardado'", async ({ browser, baseURL }) => {
+  test("editar o texto alternativo guarda e volta à biblioteca", async ({ browser, baseURL }) => {
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     const alt = `Treino ${randomUUID().slice(0, 8)}`;
     await uploadPhoto(page, alt);
@@ -125,6 +125,7 @@ test.describe("Fotografias", () => {
     await page.getByLabel("Crédito").fill("Direção do CCDM");
     await page.getByRole("button", { name: "Guardar" }).click();
     await expect(page.getByRole("status")).toContainText("Guardado");
+    await expect(page).toHaveURL(/\/admin\/fotografias\?guardado=save$/);
     const { data } = await adminClient()
       .from("media")
       .select("alt_text, credit")

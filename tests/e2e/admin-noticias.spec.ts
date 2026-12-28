@@ -75,8 +75,14 @@ async function createDraft(page: Page, title: string) {
   await page.getByRole("textbox", { name: "Texto" }).click();
   await page.keyboard.type("Primeiro parágrafo da notícia.");
   await page.getByRole("button", { name: "Guardar rascunho" }).click();
-  await expect(page).toHaveURL(/\/admin\/noticias\/[0-9a-f-]{36}\?guardado=save/);
+  await expect(page).toHaveURL(/\/admin\/noticias\?guardado=save$/);
   await expect(page.getByRole("status").filter({ hasText: "Guardado." })).toBeVisible();
+}
+
+/** Gravar volta à lista: abre outra vez a notícia a partir daí. */
+async function openFromList(page: Page, title: string) {
+  await page.getByRole("link", { name: title }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Editar notícia" })).toBeVisible();
 }
 
 async function uploadCover(page: Page, alt: string) {
@@ -118,12 +124,15 @@ test.describe("Notícias", () => {
     const { context, page } = await staffPage(browser, baseURL!, editorA!);
     const title = uniqueTitle("Torneio de teste");
     await createDraft(page, title);
-    await expect(page.getByText("Rascunho", { exact: true })).toBeVisible();
+    await openFromList(page, title);
+    await expect(page.getByRole("main").getByText("Rascunho", { exact: true })).toBeVisible();
 
     await uploadCover(page, `Capa de ${title}`);
     await page.getByRole("button", { name: "Publicar" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Publicado." })).toBeVisible();
-    await expect(page.getByText("Publicado", { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/noticias\?guardado=publish$/);
+    await openFromList(page, title);
+    await expect(page.getByRole("main").getByText("Publicado", { exact: true })).toBeVisible();
 
     const [news] = await newsByTitle(title);
     expect(news.status).toBe("published");
@@ -135,6 +144,40 @@ test.describe("Notícias", () => {
     await page.goto(`/noticias/${news.slug}`);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     await expect(page.getByText("Primeiro parágrafo da notícia.")).toBeVisible();
+    await context.close();
+  });
+
+  test("depois de gravar, os formulários abrem limpos e com os dados novos", async ({
+    browser,
+    baseURL,
+  }) => {
+    const { context, page } = await staffPage(browser, baseURL!, editorA!);
+    const title = uniqueTitle("Primeira de duas");
+    // Pelos botões do painel, sem recarregar: o Next guarda as páginas já visitadas.
+    await page.goto("/admin/noticias");
+    await page.getByRole("link", { name: "Nova notícia" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Nova notícia" })).toBeVisible();
+    await page.getByRole("textbox", { name: "Título" }).fill(title);
+    await page.getByRole("textbox", { name: "Texto" }).click();
+    await page.keyboard.type("Texto da primeira.");
+    await uploadCover(page, `Capa de ${title}`);
+    await page.getByRole("button", { name: "Guardar rascunho" }).click();
+    await expect(page).toHaveURL(/\?guardado=save$/);
+
+    await page.getByRole("link", { name: "Nova notícia" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Nova notícia" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Título" })).toHaveValue("");
+    await expect(page.getByRole("textbox", { name: "Texto" })).toHaveText("");
+    await expect(page.getByText("Sem fotografia.").filter({ visible: true })).toHaveCount(1);
+
+    await page.getByRole("link", { name: "Voltar às notícias" }).click();
+    await openFromList(page, title);
+    await page.getByRole("textbox", { name: "Título" }).fill(`${title} alterada`);
+    await page.getByRole("button", { name: "Guardar rascunho" }).click();
+    await expect(page).toHaveURL(/\?guardado=save$/);
+    await openFromList(page, `${title} alterada`);
+    await expect(page.getByRole("textbox", { name: "Título" })).toHaveValue(`${title} alterada`);
+    await expect(page.getByRole("textbox", { name: "Texto" })).toHaveText("Texto da primeira.");
     await context.close();
   });
 
@@ -158,15 +201,18 @@ test.describe("Notícias", () => {
     const { context, page } = await staffPage(browser, baseURL!, editorA!);
     const title = uniqueTitle("Notícia a retirar");
     await createDraft(page, title);
+    await openFromList(page, title);
     await uploadCover(page, `Capa de ${title}`);
     await page.getByRole("button", { name: "Publicar" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Publicado." })).toBeVisible();
     const [published] = await newsByTitle(title);
     expect(await publicPhotoStatus(published.cover_media_id!)).toBe(200);
 
+    await openFromList(page, title);
     await page.getByRole("button", { name: "Retirar do site" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Retirado do site." })).toBeVisible();
-    await expect(page.getByText("Retirado", { exact: true })).toBeVisible();
+    await openFromList(page, title);
+    await expect(page.getByRole("main").getByText("Retirado", { exact: true })).toBeVisible();
 
     const [withdrawn] = await newsByTitle(title);
     expect(withdrawn.status).toBe("draft");
@@ -186,6 +232,7 @@ test.describe("Notícias", () => {
     const { context, page } = await staffPage(browser, baseURL!, editorA!);
     const title = uniqueTitle("Notícia agendada");
     await createDraft(page, title);
+    await openFromList(page, title);
     const tomorrow = new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 10);
     await page.getByRole("button", { name: "Agendar…" }).click();
     await expect(
@@ -195,7 +242,8 @@ test.describe("Notícias", () => {
     await page.getByLabel("Hora", { exact: true }).fill("10:00");
     await page.getByRole("button", { name: "Agendar", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Agendado." })).toBeVisible();
-    await expect(page.getByText("Agendado", { exact: true })).toBeVisible();
+    await openFromList(page, title);
+    await expect(page.getByRole("main").getByText("Agendado", { exact: true })).toBeVisible();
 
     const [news] = await newsByTitle(title);
     expect(news.status).toBe("published");
