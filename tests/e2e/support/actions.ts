@@ -57,7 +57,27 @@ export async function clickAndSave(page: Page, button: Locator): Promise<void> {
       candidate.request().method() === "POST" &&
       Boolean(candidate.request().headers()["next-action"]),
   );
+  const log: string[] = [];
+  const start = Date.now();
+  const note = (text: string) => log.push(`${Date.now() - start} ${text}`);
+  page.on("framenavigated", (frame) => note(`navegou ${frame.url()}`));
+  page.on("console", (message) =>
+    note(`consola ${message.type()} ${message.text().slice(0, 600)}`),
+  );
+  page.on("pageerror", (error) => note(`erro ${error.message.slice(0, 600)}`));
+  page.on("request", (request) => {
+    if (request.isNavigationRequest() || request.method() === "POST")
+      note(`pedido ${request.method()} ${request.url()}`);
+  });
+  page.on("requestfailed", (request) =>
+    note(`falhou ${request.method()} ${request.url()} ${request.failure()?.errorText}`),
+  );
+  page.on("response", (response) => {
+    if (response.status() >= 300) note(`${response.status()} ${response.url()}`);
+  });
+  await page.evaluate(() => Object.assign(window, { marca: true }));
   await button.click();
+  note("clique");
   const answer = await response;
   const ended = await Promise.race([
     answer.finished().then(() => true),
@@ -81,6 +101,6 @@ export async function clickAndSave(page: Page, button: Locator): Promise<void> {
       }),
   );
   throw new Error(
-    `DIAGNÓSTICO: ${answer.status()} ${JSON.stringify(answer.headers())}\n${body}\n${entries.join("\n")}`,
+    `DIAGNÓSTICO: marca=${await page.evaluate(() => "marca" in window)} ${body}\n${log.join("\n")}\n${entries.join("\n")}`,
   );
 }
