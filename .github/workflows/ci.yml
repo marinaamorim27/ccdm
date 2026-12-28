@@ -77,7 +77,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Testes end-to-end
-        run: npx playwright test --project=desktop --repeat-each=5 --retries=0 admin-contactos admin-galerias admin-atividades admin-direcao admin-atividade-detalhe
+        run: npm run test:e2e
         env:
           E2E_SKIP_BUILD: "1"
 
