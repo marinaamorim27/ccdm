@@ -63,6 +63,7 @@ export default async function EventPage({ params }: PageProps<"/agenda/[slug]">)
         size="medium"
         intro={event.excerpt}
         photo={event.photo}
+        photoFit="whole"
         kicker={
           <EventDateText
             iso={event.startsAt}

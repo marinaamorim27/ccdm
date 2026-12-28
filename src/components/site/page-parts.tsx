@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import type { Photo } from "@/lib/data/types";
+import { WholePhoto } from "@/components/site/whole-photo";
 import { RichTextView, hasRichText } from "@/lib/richtext/render";
 
 export const container = "mx-auto w-full max-w-6xl px-5 md:px-8";
@@ -10,13 +11,15 @@ export const displayTitle =
 /**
  * Faixa escura no topo de cada página: título grande, linha de contexto e,
  * se houver, uma fotografia que sangra até à margem direita (como na página
- * inicial).
+ * inicial). Com photoFit="whole", a fotografia aparece inteira e mais pequena,
+ * dentro da coluna: é o caso das notícias e dos eventos, que usam cartazes.
  */
 export function PageHero({
   title,
   kicker,
   intro,
   photo,
+  photoFit = "bleed",
   size = "large",
   children,
 }: {
@@ -26,11 +29,13 @@ export function PageHero({
   kicker?: ReactNode;
   intro?: string | null;
   photo?: Photo;
+  photoFit?: "bleed" | "whole";
   children?: ReactNode;
 }) {
+  const whole = photoFit === "whole" ? photo : undefined;
   return (
     <header className="relative bg-night text-on-night">
-      {photo ? (
+      {photo && !whole ? (
         <div className="relative aspect-[3/2] md:absolute md:inset-y-0 md:right-0 md:aspect-auto md:w-[42%]">
           <Image
             src={photo.src}
@@ -44,7 +49,19 @@ export function PageHero({
           />
         </div>
       ) : null}
-      <div className={`${container} ${photo ? "md:flex md:min-h-[22rem] md:items-end" : ""}`}>
+      <div
+        className={`${container} ${photo ? "md:flex md:min-h-[22rem] md:items-end" : ""} ${whole ? "md:justify-between" : ""}`}
+      >
+        {whole ? (
+          <div className="pt-8 md:order-last md:w-[40%] md:py-10">
+            <WholePhoto
+              photo={whole}
+              sizes="(min-width: 768px) 28rem, 100vw"
+              priority
+              className="[--altura:18rem] md:ml-auto md:[--altura:22rem]"
+            />
+          </div>
+        ) : null}
         <div
           className={`relative z-10 pt-10 pb-10 md:pt-14 md:pb-12 ${photo ? "md:w-[54%] md:pr-8" : ""}`}
         >

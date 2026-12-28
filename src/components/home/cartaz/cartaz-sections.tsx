@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ActivityList } from "@/components/site/activity-list";
 import { EventList } from "@/components/site/event-list";
+import { WholePhoto } from "@/components/site/whole-photo";
 import type { HomeContent } from "@/lib/data/types";
 import { MEMBERSHIP, PENDING_TEXT } from "@/lib/site";
 import { formatNewsDate } from "@/lib/format/dates";
@@ -58,15 +58,11 @@ export function CartazNews({ news }: Pick<HomeContent, "news">) {
           <div className="mt-10 grid gap-10 md:grid-cols-12">
             <article className="md:col-span-7">
               {lead.photo ? (
-                <div className="relative aspect-[4/3]">
-                  <Image
-                    src={lead.photo.src}
-                    alt={lead.photo.alt}
-                    fill
-                    sizes="(min-width: 768px) 58vw, 100vw"
-                    className="object-cover"
-                  />
-                </div>
+                <WholePhoto
+                  photo={lead.photo}
+                  sizes="(min-width: 768px) 40rem, 100vw"
+                  className="[--altura:20rem] md:[--altura:24rem]"
+                />
               ) : null}
               <p className="mt-5 text-sm text-muted">{formatNewsDate(lead.publishedAt)}</p>
               <h3 className="mt-2 text-3xl leading-tight font-semibold text-balance">

@@ -58,6 +58,7 @@ export default async function NewsPage({ params }: PageProps<"/noticias/[slug]">
         size="medium"
         intro={news.excerpt}
         photo={news.photo}
+        photoFit="whole"
         kicker={<time dateTime={news.publishedAt}>{formatNewsDate(news.publishedAt)}</time>}
       />
       <article className={`${container} py-12 md:py-16`}>
