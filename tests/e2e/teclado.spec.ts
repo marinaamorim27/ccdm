@@ -134,6 +134,8 @@ test.describe("painel", () => {
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     await page.goto(`/admin/noticias/${newsId}`);
     const open = page.getByRole("button", { name: "Eliminar", exact: true });
+    // Só aceita o foco depois de a página estar pronta.
+    await expect(open).toBeEnabled();
     await open.focus();
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog");
