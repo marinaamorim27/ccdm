@@ -88,7 +88,22 @@ export type SectionItem = {
 };
 
 /** Separador escolhido no painel para a página da atividade. */
-export type ActivitySection = { kind: SectionKind; title: string; items: SectionItem[] };
+export type ActivitySection = {
+  kind: SectionKind;
+  title: string;
+  items: SectionItem[];
+  /** Só no separador da classificação, quando o lugar está preenchido. */
+  standing: Standing | null;
+};
+
+export type Standing = {
+  position: number;
+  points: number | null;
+  played: number | null;
+  competition: string | null;
+  url: string | null;
+  updatedOn: string | null;
+};
 
 export type ActivityDetail = ActivitySummary & {
   body: unknown;

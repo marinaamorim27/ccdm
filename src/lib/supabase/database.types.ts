@@ -95,14 +95,14 @@ isOneToOne: false
                   ]
                 },"activity_sections": {
                   Row: {
-                    "activity_id": string,"created_at": string,"created_by": string | null,"id": string,"is_visible": boolean,"kind": string,"sort_order": number,"title": string,"updated_at": string,"updated_by": string | null
+                    "activity_id": string,"created_at": string,"created_by": string | null,"id": string,"is_visible": boolean,"kind": string,"league_name": string | null,"league_played": number | null,"league_points": number | null,"league_position": number | null,"league_updated_on": string | null,"league_url": string | null,"sort_order": number,"title": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "activity_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_visible"?: boolean,"kind": string,"sort_order"?: number,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                    "activity_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_visible"?: boolean,"kind": string,"league_name"?: string | null,"league_played"?: number | null,"league_points"?: number | null,"league_position"?: number | null,"league_updated_on"?: string | null,"league_url"?: string | null,"sort_order"?: number,"title": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "activity_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_visible"?: boolean,"kind"?: string,"sort_order"?: number,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "activity_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"is_visible"?: boolean,"kind"?: string,"league_name"?: string | null,"league_played"?: number | null,"league_points"?: number | null,"league_position"?: number | null,"league_updated_on"?: string | null,"league_url"?: string | null,"sort_order"?: number,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {

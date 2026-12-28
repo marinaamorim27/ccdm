@@ -8,7 +8,7 @@ import { ActivityTabs, type ActivityTab } from "@/components/site/activity-tabs"
 import { EventList } from "@/components/site/event-list";
 import { NewsList } from "@/components/site/news-list";
 import { ResultList } from "@/components/site/result-list";
-import { BookList, PeopleList, SimpleList } from "@/components/site/section-lists";
+import { BookList, PeopleList, SimpleList, StandingView } from "@/components/site/section-lists";
 import {
   EmptyNote,
   PageHero,
@@ -93,7 +93,10 @@ function activityTabs(activity: ActivityDetail): ActivityTab[] {
   return tabs;
 }
 
-function sectionContent({ kind, items }: ActivitySection, activity: ActivityDetail): ReactNode {
+function sectionContent(
+  { kind, items, standing }: ActivitySection,
+  activity: ActivityDetail,
+): ReactNode {
   switch (kind) {
     case "pessoas":
       return items.length > 0 ? <PeopleList items={items} /> : null;
@@ -101,6 +104,8 @@ function sectionContent({ kind, items }: ActivitySection, activity: ActivityDeta
       return items.length > 0 ? <BookList items={items} /> : null;
     case "lista":
       return items.length > 0 ? <SimpleList items={items} /> : null;
+    case "classificacao":
+      return standing ? <StandingView standing={standing} /> : null;
     case "resultados":
       return activity.results.length > 0 ? (
         <div className="max-w-3xl">

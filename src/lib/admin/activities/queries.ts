@@ -86,6 +86,11 @@ export type PageSectionAdmin = {
   kind: SectionKind;
   title: string;
   isVisible: boolean;
+  /** Campos da classificação, prontos para o formulário. */
+  league: Record<
+    "league_name" | "league_position" | "league_points" | "league_played" | "league_url",
+    string
+  >;
   items: SectionItemAdmin[];
 };
 
@@ -157,7 +162,7 @@ export async function getActivityAdmin(
     supabase
       .from("activity_sections")
       .select(
-        "id, kind, title, is_visible, items:activity_section_items(id, title, detail, date_label, rating, is_next, is_public)",
+        "id, kind, title, is_visible, league_name, league_position, league_points, league_played, league_url, items:activity_section_items(id, title, detail, date_label, rating, is_next, is_public)",
       )
       .eq("activity_id", id)
       .order("sort_order")
@@ -256,6 +261,13 @@ export async function getActivityAdmin(
       kind: row.kind as SectionKind,
       title: row.title,
       isVisible: row.is_visible,
+      league: {
+        league_name: row.league_name ?? "",
+        league_position: String(row.league_position ?? ""),
+        league_points: String(row.league_points ?? ""),
+        league_played: String(row.league_played ?? ""),
+        league_url: row.league_url ?? "",
+      },
       items: row.items.map((item) => ({
         id: item.id,
         title: item.title,

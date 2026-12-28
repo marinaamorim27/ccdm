@@ -8,10 +8,17 @@ create table public.activity_sections (
   activity_id uuid not null references public.activities (id) on delete cascade,
   kind text not null check (kind in (
     'resultados', 'agenda', 'noticias', 'equipas', 'responsaveis', 'horarios',
-    'pessoas', 'livros', 'lista'
+    'classificacao', 'pessoas', 'livros', 'lista'
   )),
   title text not null check (char_length(btrim(title)) between 1 and 40),
   is_visible boolean not null default true,
+  -- Só no separador da classificação: o lugar do clube, escrito à mão.
+  league_name text check (char_length(league_name) <= 150),
+  league_position smallint check (league_position between 1 and 99),
+  league_points smallint check (league_points between 0 and 999),
+  league_played smallint check (league_played between 0 and 99),
+  league_url text check (league_url ~ '^https://' and char_length(league_url) <= 500),
+  league_updated_on date,
   sort_order integer not null default 0,
   created_by uuid references public.profiles (id) on delete set null,
   updated_by uuid references public.profiles (id) on delete set null,
@@ -22,7 +29,7 @@ comment on table public.activity_sections is 'Separadores da página de cada ati
 
 create index activity_sections_activity_idx
   on public.activity_sections (activity_id, sort_order);
--- As secções que mostram dados de outro sítio só podem existir uma vez por atividade.
+-- As secções sem lista própria só podem existir uma vez por atividade.
 create unique index activity_sections_automaticas_idx
   on public.activity_sections (activity_id, kind)
   where kind not in ('pessoas', 'livros', 'lista');

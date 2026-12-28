@@ -76,6 +76,61 @@ export function SectionForm({
         error={errors.title}
         hint="Por exemplo, Jogadores, Peças ou Livros lidos."
       />
+      {id && initial.kind === "classificacao" ? (
+        <>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <TextField
+              label="Lugar"
+              name="league_position"
+              id={`${idPrefix}-lugar`}
+              inputMode="numeric"
+              maxLength={2}
+              defaultValue={values.league_position}
+              error={errors.league_position}
+            />
+            <TextField
+              label="Pontos"
+              name="league_points"
+              id={`${idPrefix}-pontos`}
+              inputMode="numeric"
+              maxLength={3}
+              defaultValue={values.league_points}
+              error={errors.league_points}
+            />
+            <TextField
+              label="Jogos"
+              name="league_played"
+              id={`${idPrefix}-jogos`}
+              inputMode="numeric"
+              maxLength={2}
+              defaultValue={values.league_played}
+              error={errors.league_played}
+            />
+          </div>
+          <TextField
+            label="Campeonato"
+            name="league_name"
+            id={`${idPrefix}-campeonato`}
+            maxLength={150}
+            defaultValue={values.league_name}
+            error={errors.league_name}
+          />
+          <TextField
+            label="Ligação para a tabela completa"
+            name="league_url"
+            id={`${idPrefix}-tabela`}
+            type="url"
+            maxLength={500}
+            defaultValue={values.league_url}
+            error={errors.league_url}
+            hint="A página da classificação no site da associação."
+          />
+          <p className="text-sm text-muted">
+            Sem o lugar preenchido, o separador não aparece. Ao guardar, o site mostra a data de
+            hoje como data de atualização.
+          </p>
+        </>
+      ) : null}
       <CheckboxField
         key={`${idPrefix}-${values.is_visible}`}
         label="Mostrar no site"

@@ -227,7 +227,7 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
     db
       .from("activity_sections")
       .select(
-        "kind, title, items:activity_section_items(title, detail, date_label, rating, is_next, is_public)",
+        "kind, title, league_name, league_position, league_points, league_played, league_url, league_updated_on, items:activity_section_items(title, detail, date_label, rating, is_next, is_public)",
       )
       .eq("activity_id", row.id)
       .eq("is_visible", true)
@@ -314,6 +314,19 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
     sections: sections.data.map((section) => ({
       kind: section.kind as SectionKind,
       title: section.title,
+      standing:
+        section.league_position === null
+          ? null
+          : {
+              position: section.league_position,
+              points: section.league_points,
+              played: section.league_played,
+              competition: section.league_name,
+              url: section.league_url,
+              updatedOn: section.league_updated_on
+                ? formatNewsDate(`${section.league_updated_on}T12:00:00Z`)
+                : null,
+            },
       items: section.items
         .filter((item) => item.is_public)
         .map((item) => ({

@@ -10,14 +10,38 @@ function form(values: Record<string, string>) {
 
 describe("parseSectionForm", () => {
   it("aceita um tipo conhecido e recusa os outros", () => {
-    expect(parseSectionForm(form({ kind: "livros", title: "Livros", is_visible: "on" }))).toEqual(
-      expect.objectContaining({
-        ok: true,
-        data: { kind: "livros", title: "Livros", is_visible: true },
-      }),
-    );
+    expect(
+      parseSectionForm(form({ kind: "livros", title: "Livros", is_visible: "on" })),
+    ).toMatchObject({
+      ok: true,
+      data: { kind: "livros", title: "Livros", is_visible: true, league_position: null },
+    });
     expect(parseSectionForm(form({ kind: "outro", title: "X" })).ok).toBe(false);
     expect(parseSectionForm(form({ kind: "livros", title: " " })).ok).toBe(false);
+  });
+});
+
+describe("classificação", () => {
+  const parse = (values: Record<string, string>) =>
+    parseSectionForm(form({ kind: "classificacao", title: "Classificação", ...values }));
+
+  it("aceita o lugar, os pontos e uma ligação segura", () => {
+    expect(
+      parse({ league_position: "7", league_points: "0", league_url: "https://exemplo.pt" }),
+    ).toMatchObject({
+      ok: true,
+      data: { league_position: 7, league_points: 0, league_url: "https://exemplo.pt" },
+    });
+  });
+
+  it.each<Record<string, string>>([
+    { league_position: "0" },
+    { league_position: "7.º" },
+    { league_points: "-3" },
+    { league_url: "http://exemplo.pt" },
+    { league_url: "javascript:alert(1)" },
+  ])("recusa %o", (values) => {
+    expect(parse(values).ok).toBe(false);
   });
 });
 

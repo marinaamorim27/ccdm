@@ -161,8 +161,7 @@ test.describe("página da atividade", () => {
     const row = region
       .getByRole("listitem")
       .filter({ has: page.getByRole("button", { name: "Subir «Livros»" }) });
-    await row.getByRole("button", { name: "Editar" }).click();
-    // A caixa fica aberta depois de acrescentar, para escrever vários seguidos.
+    // O separador novo já vem aberto, pronto a preencher. A caixa fica aberta depois de acrescentar, para escrever vários seguidos.
     await row.getByRole("button", { name: "Abrir" }).click();
     const addBook = async (values: { title: string; rating?: string; next?: boolean }) => {
       const form = row.locator("form").filter({ hasText: "Acrescentar livro" });
@@ -193,6 +192,46 @@ test.describe("página da atividade", () => {
     await expect(books.first()).toContainText("Próximo livro");
     await expect(books.first()).toContainText("Livro seguinte");
     await expect(books.last()).toContainText("7,5/10");
+    await context.close();
+  });
+
+  test("a direção escreve o lugar na classificação e ele aparece no site", async ({
+    browser,
+    baseURL,
+  }) => {
+    const activity = await seedActivity();
+    const { context, page } = await staffPage(browser, baseURL!, direcao!);
+    await page.goto(`/admin/atividades/${activity.id}`);
+    const region = section(page, "Separadores da página");
+    await region.getByRole("button", { name: "Abrir" }).click();
+    await region
+      .getByLabel("O que mostrar")
+      .selectOption({ label: "O nosso lugar na classificação" });
+    await region.getByLabel("Nome do separador").last().fill("Classificação");
+    await region.getByRole("button", { name: "Acrescentar separador" }).click();
+
+    const row = region
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("button", { name: "Subir «Classificação»" }) });
+    await row.getByLabel("Lugar").fill("sétimo");
+    await row.getByRole("button", { name: "Guardar separador" }).click();
+    await expect(row.getByText("Escreva só o número do lugar, por exemplo 7.")).toBeVisible();
+    await row.getByLabel("Lugar").fill("7");
+    await row.getByLabel("Pontos").fill("29");
+    await row.getByLabel("Ligação para a tabela completa").fill("https://exemplo.pt/tabela");
+    await row.getByRole("button", { name: "Guardar separador" }).click();
+    await expect(row.getByText("Guardado.")).toBeVisible();
+
+    const site = await context.newPage();
+    await site.goto(`/atividades/${activity.slug}`);
+    await site.getByRole("tab", { name: "Classificação" }).click();
+    const panel = site.getByRole("tabpanel", { name: "Classificação" });
+    await expect(panel).toContainText("7.º");
+    await expect(panel).toContainText("29");
+    await expect(panel.getByRole("link", { name: "Ver a classificação completa" })).toHaveAttribute(
+      "href",
+      "https://exemplo.pt/tabela",
+    );
     await context.close();
   });
 

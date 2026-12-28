@@ -82,6 +82,7 @@ export function PageSections({
                       kind: section.kind,
                       title: section.title,
                       is_visible: section.isVisible ? "on" : "",
+                      ...section.league,
                     }}
                   />
                   <div className="mt-4">
@@ -114,7 +115,16 @@ export function PageSections({
             activityId={activity.id}
             idPrefix="novo-separador"
             kinds={kinds}
-            initial={{ kind: "", title: "", is_visible: "on" }}
+            initial={{
+              kind: "",
+              title: "",
+              is_visible: "on",
+              league_name: "",
+              league_position: "",
+              league_points: "",
+              league_played: "",
+              league_url: "",
+            }}
           />
         </AddBox>
       ) : null}

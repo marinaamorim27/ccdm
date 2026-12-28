@@ -16,6 +16,7 @@ import {
   type ItemValues,
   type SectionValues,
 } from "@/lib/admin/sections/schema";
+import { lisbonDate } from "@/lib/format/dates";
 import { requireStaff } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -42,26 +43,32 @@ export async function saveSection(_: SectionFormState, fd: FormData): Promise<Se
   if ((fd.get("id") && !id) || (!id && !activityId)) return fail(SAVE_FAILED);
 
   const supabase = await createClient();
-  const { kind, title, is_visible } = parsed.data;
+  const { kind, title, is_visible, ...league } = parsed.data;
   if (id) {
-    const parent = await parentActivity(supabase, "activity_sections", id);
-    if (!parent) return fail("Este separador já não existe.");
+    const section = await readSection(supabase, id);
+    if (!section) return fail("Este separador já não existe.");
+    const standing =
+      section.kind === "classificacao"
+        ? { ...league, league_updated_on: lisbonDate(new Date()) }
+        : {};
     const { data, error } = await supabase
       .from("activity_sections")
-      .update({ title, is_visible })
+      .update({ title, is_visible, ...standing })
       .eq("id", id)
       .select("id");
     if (error || !data?.length) return fail(SAVE_FAILED);
-    await refreshActivity(supabase, parent);
+    await refreshActivity(supabase, section.activityId);
     return { status: "saved", message: "Guardado.", values };
   }
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("activity_sections")
-    .insert({ kind, title, is_visible, activity_id: activityId!, sort_order: 1_000_000 });
+    .insert({ kind, title, is_visible, activity_id: activityId!, sort_order: 1_000_000 })
+    .select("id")
+    .single();
   if (error?.code === "23505") return fail(DUPLICATE, { kind: DUPLICATE });
   if (error) return fail(SAVE_FAILED);
   await refreshActivity(supabase, activityId!);
-  redirect(`${activityPath(activityId!)}?acrescentado=separador#separadores`);
+  redirect(`${activityPath(activityId!)}?acrescentado=separador&aberto=${data.id}#separadores`);
 }
 
 /** Elimina um separador e a sua lista; os dados de outros sítios ficam (só a direção). */

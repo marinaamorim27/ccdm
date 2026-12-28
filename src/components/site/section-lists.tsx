@@ -1,5 +1,5 @@
 import { formatRating } from "@/lib/activities/sections";
-import type { SectionItem } from "@/lib/data/types";
+import type { SectionItem, Standing } from "@/lib/data/types";
 
 /** Jogadores, equipa técnica ou membros: nome e função, em colunas. */
 export function PeopleList({ items }: { items: SectionItem[] }) {
@@ -79,6 +79,45 @@ export function BookList({ items }: { items: SectionItem[] }) {
             ))}
           </ul>
         </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** O lugar do clube na tabela, com ligação para a classificação completa. */
+export function StandingView({ standing }: { standing: Standing }) {
+  const { position, points, played, competition, url, updatedOn } = standing;
+  const facts = [
+    { label: "Pontos", value: points },
+    { label: "Jogos", value: played },
+  ].filter((fact) => fact.value !== null);
+  return (
+    <div>
+      {competition ? <p className="text-lg font-semibold">{competition}</p> : null}
+      <dl className="mt-4 flex flex-wrap items-end gap-x-12 gap-y-6">
+        <div className="flex flex-col-reverse">
+          <dt className="text-muted">Lugar</dt>
+          <dd className="font-cartaz text-7xl leading-none font-black text-accent-ink">
+            {position}.º
+          </dd>
+        </div>
+        {facts.map((fact) => (
+          <div key={fact.label} className="flex flex-col-reverse">
+            <dt className="text-muted">{fact.label}</dt>
+            <dd className="font-cartaz text-5xl leading-none font-black">{fact.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {updatedOn ? <p className="mt-6 text-muted">Atualizado a {updatedOn}.</p> : null}
+      {url ? (
+        <a
+          href={url}
+          rel="noopener noreferrer"
+          target="_blank"
+          className="mt-2 inline-block font-semibold underline underline-offset-4"
+        >
+          Ver a classificação completa
+        </a>
       ) : null}
     </div>
   );

@@ -3,6 +3,7 @@ export const SECTION_KINDS = [
   "pessoas",
   "livros",
   "lista",
+  "classificacao",
   "resultados",
   "agenda",
   "noticias",
@@ -12,7 +13,7 @@ export const SECTION_KINDS = [
 ] as const;
 export type SectionKind = (typeof SECTION_KINDS)[number];
 
-/** Separadores com uma lista própria; os outros mostram dados de outro sítio do painel. */
+/** Separadores com uma lista própria; os outros existem uma só vez por atividade. */
 export const LIST_KINDS = ["pessoas", "livros", "lista"] as const;
 export type ListKind = (typeof LIST_KINDS)[number];
 
@@ -24,6 +25,7 @@ export const SECTION_KIND_LABEL: Record<SectionKind, string> = {
   pessoas: "Lista de pessoas (equipa técnica, jogadores, membros)",
   livros: "Livros lidos, com nota",
   lista: "Lista simples (peças, prémios…)",
+  classificacao: "O nosso lugar na classificação",
   resultados: "Resultados",
   agenda: "Agenda desta atividade",
   noticias: "Notícias desta atividade",
@@ -37,6 +39,7 @@ export const SECTION_SOURCE: Record<SectionKind, string> = {
   pessoas: "As pessoas escrevem-se aqui. Só aparece no site quem autorizou.",
   livros: "Os livros escrevem-se aqui.",
   lista: "A lista escreve-se aqui.",
+  classificacao: "O lugar e os pontos escrevem-se aqui, depois de cada jornada.",
   resultados: "Vem de Resultados, no menu do painel.",
   agenda: "Vem de Eventos: mostra os que têm esta atividade escolhida.",
   noticias: "Vem de Notícias: mostra as que têm esta atividade escolhida.",
