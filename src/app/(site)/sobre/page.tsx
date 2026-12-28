@@ -3,7 +3,7 @@ import { pageMetadata } from "@/lib/seo/metadata";
 import {
   EmptyNote,
   PageHero,
-  PhotoCredit,
+  PhotoCaption,
   RichText,
   Section,
   container,
@@ -30,7 +30,7 @@ function PageText({ page }: { page: PageDetail | null }) {
     <>
       {page.summary ? <p className="mb-5 max-w-prose text-xl">{page.summary}</p> : null}
       <RichText doc={page.body} />
-      <PhotoCredit photo={page.photo} />
+      <PhotoCaption photo={page.photo} />
     </>
   );
 }

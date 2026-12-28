@@ -1,13 +1,13 @@
 import "server-only";
 import { ADMIN_PER_PAGE, displayStatusFilter, escapeLike } from "@/lib/admin/list";
-import { toOptions, type MediaRow } from "@/lib/admin/media/queries";
+import { captionOrAlt, toOptions, type MediaRow } from "@/lib/admin/media/queries";
 import type { Db } from "@/lib/admin/media/types";
 import type { GalleryValues } from "@/lib/admin/galleries/schema";
 import { displayStatus, type ContentStatus, type DisplayStatus } from "@/lib/admin/status";
 import { hasMinRole } from "@/lib/auth/roles";
 import type { StaffSession } from "@/lib/auth/session";
 
-const MEDIA_COLUMNS = "id, alt_text, bucket, storage_path, variants";
+const MEDIA_COLUMNS = "id, alt_text, caption, bucket, storage_path, variants";
 
 export type GalleryListItem = {
   id: string;
@@ -174,8 +174,8 @@ export async function getGalleryAdmin(
     items: rows.map((row, index) => ({
       mediaId: row.media.id,
       thumbUrl: options[index]?.thumbUrl ?? null,
-      alt: row.media.alt_text,
-      caption: row.caption ?? "",
+      alt: row.caption || captionOrAlt(row.media),
+      caption: row.caption || (row.media.caption ?? ""),
       position: row.position,
     })),
   };

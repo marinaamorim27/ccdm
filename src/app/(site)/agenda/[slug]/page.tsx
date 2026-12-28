@@ -11,7 +11,7 @@ import { EventDateText } from "@/components/site/event-date";
 import {
   EmptyNote,
   PageHero,
-  PhotoCredit,
+  PhotoCaption,
   RichText,
   Section,
   container,
@@ -74,7 +74,7 @@ export default async function EventPage({ params }: PageProps<"/agenda/[slug]">)
       />
       <div className={`${container} grid gap-12 py-12 md:grid-cols-12 md:py-16`}>
         <div className="md:col-span-7">
-          <PhotoCredit photo={event.photo} />
+          <PhotoCaption photo={event.photo} />
           {hasRichText(event.body) ? (
             <RichText doc={event.body} />
           ) : (

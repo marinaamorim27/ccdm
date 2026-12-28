@@ -10,7 +10,7 @@ import { PRIVATE_BUCKET } from "@/lib/admin/media/visibility";
 
 const UPLOAD_PATH = /^envios\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-export type IngestInput = { uploadPath: string; alt: string; caption?: string; credit?: string };
+export type IngestInput = { uploadPath: string; caption?: string };
 
 /**
  * Transforma um envio (ficheiro tal como veio do browser) numa fotografia da
@@ -20,7 +20,6 @@ export type IngestInput = { uploadPath: string; alt: string; caption?: string; c
 export async function ingestUpload(supabase: Db, input: IngestInput): Promise<{ id: string }> {
   if (!UPLOAD_PATH.test(input.uploadPath))
     throw new MediaError("Envio inválido. Volte a carregar a fotografia.");
-  const alt = input.alt.trim();
 
   const bucket = supabase.storage.from(PRIVATE_BUCKET);
   try {
@@ -52,9 +51,7 @@ export async function ingestUpload(supabase: Db, input: IngestInput): Promise<{ 
         width: image.width,
         height: image.height,
         size_bytes: image.data.byteLength,
-        alt_text: alt,
         caption: input.caption?.trim() || null,
-        credit: input.credit?.trim() || null,
         variants: { thumb },
       })
       .select("id")

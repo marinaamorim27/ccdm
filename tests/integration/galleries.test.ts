@@ -25,7 +25,7 @@ async function photo(alt: string) {
     .from("media-private")
     .upload(path, body, { contentType: "image/jpeg" });
   if (error) throw error;
-  const { id } = await ingestUpload(direcao, { uploadPath: path, alt });
+  const { id } = await ingestUpload(direcao, { uploadPath: path, caption: alt });
   createdMedia.push(id);
   return id;
 }

@@ -27,7 +27,7 @@ async function uploadPhoto(page: Page, alt: string) {
   await page
     .getByLabel("Escolher ou tirar fotografia")
     .setInputFiles({ name: "capa.jpg", mimeType: "image/jpeg", buffer: await jpeg() });
-  await page.getByLabel("Texto alternativo (opcional)").fill(alt);
+  await page.getByLabel("Legenda (opcional)").fill(alt);
   await page.getByRole("button", { name: "Carregar" }).click();
   await expect(page.getByRole("status")).toContainText("Fotografia carregada");
 }
@@ -47,7 +47,7 @@ test.beforeAll(async ({ browser, baseURL }, testInfo) => {
   const { data: media } = await admin
     .from("media")
     .select("id, storage_path, bucket")
-    .eq("alt_text", alt)
+    .eq("caption", alt)
     .single();
   expect(media!.bucket).toBe("media-private");
   coverPath = media!.storage_path;

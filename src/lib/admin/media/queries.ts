@@ -18,6 +18,7 @@ const SIGNED_SECONDS = 600;
 export type MediaRow = {
   id: string;
   alt_text: string;
+  caption: string | null;
   bucket: string;
   storage_path: string;
   variants: unknown;
@@ -27,6 +28,10 @@ function thumbPath(row: MediaRow): string | null {
   const thumb = (row.variants as { thumb?: unknown } | null)?.thumb;
   return typeof thumb === "string" ? thumb : null;
 }
+
+/** A legenda; fotografias antigas podem ter só o texto alternativo, que já não se edita. */
+export const captionOrAlt = (row: { caption: string | null; alt_text: string }) =>
+  row.caption?.trim() || row.alt_text;
 
 /**
  * Miniaturas por URL assinado de curta duração (o bucket privado não é
@@ -47,7 +52,7 @@ export async function toOptions(supabase: Db, rows: MediaRow[]): Promise<PhotoOp
   return rows.map((row) => {
     const path = privatePath(row);
     const thumbUrl = path ? (urls.get(path) ?? null) : publicMediaUrl(row.storage_path);
-    return { id: row.id, alt: row.alt_text, thumbUrl };
+    return { id: row.id, alt: captionOrAlt(row), thumbUrl };
   });
 }
 
@@ -57,10 +62,14 @@ export async function listMediaAdmin(
 ): Promise<{ items: PhotoOption[]; totalPages: number }> {
   let query = supabase
     .from("media")
-    .select("id, alt_text, bucket, storage_path, variants", { count: "exact" })
+    .select("id, alt_text, caption, bucket, storage_path, variants", { count: "exact" })
     .order("created_at", { ascending: false })
     .range((page - 1) * perPage, page * perPage - 1);
-  if (q) query = query.ilike("alt_text", `%${escapeLike(q)}%`);
+  if (q) {
+    // Entre aspas, para vírgulas e parênteses não partirem o filtro.
+    const pattern = `"${`%${escapeLike(q)}%`.replace(/[\\"]/g, "\\$&")}"`;
+    query = query.or(`caption.ilike.${pattern},alt_text.ilike.${pattern}`);
+  }
   const { data, count, error } = await query;
   if (error) {
     // Página para lá do fim: lista vazia.
@@ -77,7 +86,6 @@ export type MediaDetail = {
   id: string;
   alt: string;
   caption: string;
-  credit: string;
   width: number | null;
   height: number | null;
   isPublic: boolean;
@@ -93,9 +101,7 @@ export async function getMediaAdmin(
 ): Promise<MediaDetail | null> {
   const { data: row } = await supabase
     .from("media")
-    .select(
-      "id, alt_text, caption, credit, width, height, bucket, storage_path, is_public, created_by",
-    )
+    .select("id, alt_text, caption, width, height, bucket, storage_path, is_public, created_by")
     .eq("id", id)
     .maybeSingle();
   if (!row) return null;
@@ -109,9 +115,8 @@ export async function getMediaAdmin(
   }
   return {
     id: row.id,
-    alt: row.alt_text,
+    alt: captionOrAlt(row),
     caption: row.caption ?? "",
-    credit: row.credit ?? "",
     width: row.width,
     height: row.height,
     isPublic: row.is_public,

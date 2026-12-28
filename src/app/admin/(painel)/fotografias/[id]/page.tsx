@@ -56,12 +56,7 @@ async function Detail({ params }: { params: PageProps<"/admin/fotografias/[id]">
           </p>
         </div>
         <div className="flex flex-col gap-8">
-          <MediaEditForm
-            id={photo.id}
-            alt={photo.alt}
-            caption={photo.caption}
-            credit={photo.credit}
-          />
+          <MediaEditForm id={photo.id} caption={photo.caption} />
           <section aria-labelledby="usos">
             <h2 id="usos" className="font-semibold">
               Onde está a ser usada

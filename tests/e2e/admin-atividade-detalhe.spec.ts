@@ -300,7 +300,7 @@ test.describe("página da atividade", () => {
     await form
       .getByLabel("Escolher ou tirar fotografia")
       .setInputFiles({ name: "retrato.jpg", mimeType: "image/jpeg", buffer });
-    await form.getByLabel("Texto alternativo (opcional)").fill(alt);
+    await form.getByLabel("Legenda (opcional)").fill(alt);
     await form.getByRole("button", { name: "Carregar", exact: true }).click();
     await expect(form.getByRole("img", { name: alt })).toBeVisible();
     await form.getByRole("button", { name: "Acrescentar jogador" }).click();
@@ -310,7 +310,7 @@ test.describe("página da atividade", () => {
       const { data } = await adminClient()
         .from("media")
         .select("id, is_public, storage_path, variants")
-        .eq("alt_text", alt)
+        .eq("caption", alt)
         .single();
       return data!;
     };

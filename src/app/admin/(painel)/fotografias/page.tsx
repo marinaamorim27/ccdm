@@ -60,14 +60,14 @@ async function Library({
       ) : null}
       <form method="get" role="search" className="mt-4 flex gap-2">
         <label htmlFor="pesquisa-fotos" className="sr-only">
-          Pesquisar pelo texto alternativo
+          Pesquisar pela legenda
         </label>
         <input
           id="pesquisa-fotos"
           name="q"
           type="search"
           defaultValue={q}
-          placeholder="Pesquisar pelo texto alternativo"
+          placeholder="Pesquisar pela legenda"
           className="h-11 min-w-0 flex-1 border border-ink/30 bg-white px-3 text-base"
         />
         <button type="submit" className="h-11 border-2 border-ink px-4 font-medium">

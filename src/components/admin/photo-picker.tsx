@@ -137,13 +137,13 @@ export function PhotoPicker({
         </div>
         <div className="mt-3 flex gap-2">
           <label htmlFor={`${id}-pesquisa`} className="sr-only">
-            Pesquisar pelo texto alternativo
+            Pesquisar pela legenda
           </label>
           <input
             id={`${id}-pesquisa`}
             type="search"
             form="nenhum"
-            placeholder="Pesquisar pelo texto alternativo"
+            placeholder="Pesquisar pela legenda"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {

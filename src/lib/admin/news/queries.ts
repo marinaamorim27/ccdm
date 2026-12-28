@@ -63,7 +63,7 @@ export async function getNewsAdmin(
   const { data, error } = await supabase
     .from("news")
     .select(
-      "id, title, excerpt, body, slug, activity_id, status, published_at, created_by, cover:media!news_cover_media_id_fkey(id, alt_text, bucket, storage_path, variants)",
+      "id, title, excerpt, body, slug, activity_id, status, published_at, created_by, cover:media!news_cover_media_id_fkey(id, alt_text, caption, bucket, storage_path, variants)",
     )
     .eq("id", id)
     .maybeSingle();

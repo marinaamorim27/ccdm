@@ -10,7 +10,7 @@ export type Photo = {
   alt: string;
   width: number;
   height: number;
-  credit?: string;
+  caption?: string;
   /** Fotografia privada vista na pré-visualização (URL assinado): não passa pelo otimizador de imagens. */
   unoptimized?: boolean;
 };
@@ -143,7 +143,7 @@ export type GallerySummary = {
 };
 
 export type GalleryDetail = GallerySummary & {
-  items: (Photo & { caption: string | null })[];
+  items: Photo[];
   seo: Seo;
 };
 

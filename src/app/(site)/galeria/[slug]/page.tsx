@@ -85,12 +85,8 @@ export default async function GalleryPage({ params }: PageProps<"/galeria/[slug]
                       className="h-auto w-full"
                     />
                   </a>
-                  {photo.caption || photo.credit ? (
-                    <figcaption className="mt-2 text-sm text-muted">
-                      {photo.caption}
-                      {photo.caption && photo.credit ? " " : ""}
-                      {photo.credit ? `Fotografia: ${photo.credit}` : ""}
-                    </figcaption>
+                  {photo.caption ? (
+                    <figcaption className="mt-2 text-sm text-muted">{photo.caption}</figcaption>
                   ) : null}
                 </figure>
               </li>

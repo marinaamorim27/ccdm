@@ -3,23 +3,14 @@
 import { useActionState, type ComponentProps } from "react";
 import { TextField } from "@/components/admin/form-fields";
 import { updateMedia, type MediaFormState } from "@/lib/admin/media/actions";
+import { CAPTION_HINT } from "@/lib/admin/media/options";
 import { formKey } from "@/lib/admin/form-key";
 
 export function MediaEditForm(props: ComponentProps<typeof MediaEditFormFields>) {
-  return <MediaEditFormFields key={formKey(props.alt, props.caption, props.credit)} {...props} />;
+  return <MediaEditFormFields key={formKey(props.caption)} {...props} />;
 }
 
-function MediaEditFormFields({
-  id,
-  alt,
-  caption,
-  credit,
-}: {
-  id: string;
-  alt: string;
-  caption: string;
-  credit: string;
-}) {
+function MediaEditFormFields({ id, caption }: { id: string; caption: string }) {
   const [state, action, pending] = useActionState<MediaFormState, FormData>(updateMedia, {
     status: "idle",
   });
@@ -28,26 +19,12 @@ function MediaEditFormFields({
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="id" value={id} />
       <TextField
-        label="Texto alternativo"
-        name="alt"
-        maxLength={300}
-        defaultValue={alt}
-        hint="Descreva o que se vê, para quem não pode ver a imagem."
-        error={errors.alt}
-      />
-      <TextField
         label="Legenda"
         name="caption"
         maxLength={500}
         defaultValue={caption}
+        hint={CAPTION_HINT}
         error={errors.caption}
-      />
-      <TextField
-        label="Crédito"
-        name="credit"
-        maxLength={150}
-        defaultValue={credit}
-        error={errors.credit}
       />
       {state.status === "error" ? (
         <p role="alert" className="font-medium text-accent-ink">

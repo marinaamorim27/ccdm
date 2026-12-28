@@ -74,7 +74,7 @@ export async function getPersonAdmin(supabase: Db, id: string): Promise<PersonEd
   const { data, error } = await supabase
     .from("people")
     .select(
-      "id, name, bio, is_public, photo:media!people_photo_media_id_fkey(id, alt_text, bucket, storage_path, variants)",
+      "id, name, bio, is_public, photo:media!people_photo_media_id_fkey(id, alt_text, caption, bucket, storage_path, variants)",
     )
     .eq("id", id)
     .maybeSingle();

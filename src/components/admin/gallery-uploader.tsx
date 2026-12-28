@@ -10,14 +10,14 @@ import { checkUploadFile } from "@/lib/admin/media/file-check";
 import { resizeForUpload } from "@/lib/admin/media/resize-client";
 import { createClient } from "@/lib/supabase/client";
 
-const ALT_HINT =
-  "Descreva o que se vê, por exemplo «Jogo CCDM contra Adversário, 13 de dezembro». Depois pode melhorar o texto de cada fotografia.";
+const CAPTION_HINT =
+  "Opcional. Por exemplo «Jogo CCDM contra Adversário, 13 de dezembro». Depois pode mudar a de cada fotografia.";
 const MINORS_NOTICE = "Fotografias de menores precisam de autorização dos pais.";
 
 type Failure = { file: File; error: string };
 
 /** Envia uma fotografia para o bucket privado e junta-a à galeria. */
-async function uploadOne(galleryId: string, file: File, alt: string): Promise<string | null> {
+async function uploadOne(galleryId: string, file: File, caption: string): Promise<string | null> {
   const invalid = checkUploadFile(file);
   if (invalid) return invalid;
   const blob = await resizeForUpload(file);
@@ -29,12 +29,12 @@ async function uploadOne(galleryId: string, file: File, alt: string): Promise<st
       contentType: blob.type || "image/jpeg",
     });
   if (error) return `«${file.name}» não foi aceite. Use uma fotografia JPEG, PNG ou WebP.`;
-  const result = await addUploadToGallery(galleryId, ticket.path, alt);
+  const result = await addUploadToGallery(galleryId, ticket.path, caption);
   return result.ok ? null : result.error;
 }
 
 /**
- * Carregar várias fotografias de uma vez, com um texto alternativo comum.
+ * Carregar várias fotografias de uma vez, com uma legenda comum.
  * Cada fotografia sobe por si (duas de cada vez): as que falham não impedem
  * as outras e podem ser reenviadas com "Tentar de novo".
  */
@@ -43,7 +43,7 @@ export function GalleryUploader({ galleryId }: { galleryId: string }) {
   const id = useId();
   const fileRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]);
-  const [alt, setAlt] = useState("");
+  const [caption, setCaption] = useState("");
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [result, setResult] = useState<{ summary: string; failed: Failure[] } | null>(null);
   const running = progress !== null;
@@ -61,7 +61,7 @@ export function GalleryUploader({ galleryId }: { galleryId: string }) {
     setProgress({ done: 0, total: list.length });
     const failed = await runUploads(
       list,
-      (file) => uploadOne(galleryId, file, alt),
+      (file) => uploadOne(galleryId, file, caption),
       2,
       (done) => setProgress({ done, total: list.length }),
     );
@@ -113,13 +113,13 @@ export function GalleryUploader({ galleryId }: { galleryId: string }) {
         </p>
       </div>
       <TextField
-        label="Texto alternativo para estas fotografias"
-        name="alt"
-        id={`${id}-alt`}
-        maxLength={300}
-        hint={ALT_HINT}
-        value={alt}
-        onChange={(event) => setAlt(event.target.value)}
+        label="Legenda para estas fotografias"
+        name="caption"
+        id={`${id}-legenda`}
+        maxLength={500}
+        hint={CAPTION_HINT}
+        value={caption}
+        onChange={(event) => setCaption(event.target.value)}
         disabled={running}
       />
       <p className="border-l-4 border-ink/30 bg-white px-4 py-2 text-sm">{MINORS_NOTICE}</p>

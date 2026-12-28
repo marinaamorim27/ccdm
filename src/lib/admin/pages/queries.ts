@@ -43,7 +43,7 @@ export async function getPageAdmin(supabase: Db, key: PageKey): Promise<PageEdit
   const { data, error } = await supabase
     .from("pages")
     .select(
-      "title, summary, body, seo_title, seo_description, status, published_at, cover:media!pages_cover_media_id_fkey(id, alt_text, bucket, storage_path, variants)",
+      "title, summary, body, seo_title, seo_description, status, published_at, cover:media!pages_cover_media_id_fkey(id, alt_text, caption, bucket, storage_path, variants)",
     )
     .eq("key", key)
     .maybeSingle();

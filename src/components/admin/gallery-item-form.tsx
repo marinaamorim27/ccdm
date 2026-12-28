@@ -10,7 +10,7 @@ import {
   type GalleryItemValues,
 } from "@/lib/admin/galleries/actions";
 
-/** Legenda (só nesta galeria) e texto alternativo (em todo o site) de uma fotografia. */
+/** Legenda de uma fotografia da galeria (a mesma em todo o site). */
 export function GalleryItemForm({
   galleryId,
   mediaId,
@@ -46,16 +46,7 @@ export function GalleryItemForm({
         maxLength={500}
         defaultValue={values.caption}
         error={errors.caption}
-        hint="Aparece por baixo da fotografia, só nesta galeria."
-      />
-      <TextField
-        label="Texto alternativo"
-        name="alt"
-        id={field("alt")}
-        maxLength={300}
-        defaultValue={values.alt}
-        error={errors.alt}
-        hint="Muda o texto desta fotografia em todo o site."
+        hint="Aparece por baixo da fotografia. É a mesma em todo o site."
       />
       <div>
         <SubmitButton pending={pending}>Guardar</SubmitButton>

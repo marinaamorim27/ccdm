@@ -43,7 +43,7 @@ async function upload(body: Buffer) {
 async function ingest() {
   const { id } = await ingestUpload(editor, {
     uploadPath: await upload(await gpsJpeg()),
-    alt: "Fotografia de teste",
+    caption: "Fotografia de teste",
   });
   createdMedia.push(id);
   return id;
@@ -112,8 +112,7 @@ describe("envio e processamento", () => {
     const uploadPath = await upload(await gpsJpeg());
     const { id } = await ingestUpload(editor, {
       uploadPath,
-      alt: "Equipa em campo",
-      credit: "CCDM",
+      caption: "Equipa em campo",
     });
     createdMedia.push(id);
 
@@ -158,7 +157,7 @@ describe("envio e processamento", () => {
       .from("media")
       .select("id", { count: "exact", head: true });
     const uploadPath = await upload(Buffer.from("isto não é uma fotografia"));
-    await expect(ingestUpload(editor, { uploadPath, alt: "x" })).rejects.toThrow(MediaError);
+    await expect(ingestUpload(editor, { uploadPath, caption: "x" })).rejects.toThrow(MediaError);
     const { count: after } = await adminClient()
       .from("media")
       .select("id", { count: "exact", head: true });
@@ -171,10 +170,10 @@ describe("envio e processamento", () => {
 
   it("recusa caminhos fora de envios/ e envios que não existem", async () => {
     await expect(
-      ingestUpload(editor, { uploadPath: "exemplo/futebol-22.webp", alt: "x" }),
+      ingestUpload(editor, { uploadPath: "exemplo/futebol-22.webp", caption: "x" }),
     ).rejects.toThrow(MediaError);
     await expect(
-      ingestUpload(editor, { uploadPath: `envios/${randomUUID()}`, alt: "   " }),
+      ingestUpload(editor, { uploadPath: `envios/${randomUUID()}`, caption: "   " }),
     ).rejects.toThrow(MediaError);
   });
 });

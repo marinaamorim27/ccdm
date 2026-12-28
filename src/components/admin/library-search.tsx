@@ -85,12 +85,12 @@ export function LibrarySearch({ galleryId }: { galleryId: string }) {
           }}
         >
           <label htmlFor={`${id}-pesquisa`} className="sr-only">
-            Pesquisar pelo texto alternativo
+            Pesquisar pela legenda
           </label>
           <input
             id={`${id}-pesquisa`}
             type="search"
-            placeholder="Pesquisar pelo texto alternativo"
+            placeholder="Pesquisar pela legenda"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             className="h-11 min-w-0 flex-1 border border-ink/30 px-3 text-base"

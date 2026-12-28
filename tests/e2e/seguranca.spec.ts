@@ -165,7 +165,7 @@ test("um editor não consegue usar a ação de convidar do administrador", async
 async function uploadFile(page: Page, file: { name: string; mimeType: string; buffer: Buffer }) {
   await page.goto("/admin/fotografias");
   await page.getByLabel("Escolher ou tirar fotografia").setInputFiles(file);
-  await page.getByLabel("Texto alternativo (opcional)").fill(`Ficheiro falso ${file.name}`);
+  await page.getByLabel("Legenda (opcional)").fill(`Ficheiro falso ${file.name}`);
   await page.getByRole("button", { name: "Carregar" }).click();
 }
 
@@ -204,7 +204,7 @@ test("ficheiros que não são imagens são recusados, mesmo com extensão .jpg",
   const { count } = await adminClient()
     .from("media")
     .select("id", { count: "exact", head: true })
-    .like("alt_text", "Ficheiro falso %");
+    .like("caption", "Ficheiro falso %");
   expect(count).toBe(0);
 });
 

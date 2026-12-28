@@ -108,7 +108,7 @@ export async function getEventAdmin(
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id, title, excerpt, body, slug, activity_id, location_id, location_note, all_day, is_featured, starts_at, ends_at, status, published_at, created_by, cover:media!events_cover_media_id_fkey(id, alt_text, bucket, storage_path, variants)",
+      "id, title, excerpt, body, slug, activity_id, location_id, location_note, all_day, is_featured, starts_at, ends_at, status, published_at, created_by, cover:media!events_cover_media_id_fkey(id, alt_text, caption, bucket, storage_path, variants)",
     )
     .eq("id", id)
     .maybeSingle();

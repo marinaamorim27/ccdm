@@ -168,9 +168,7 @@ export async function deleteGallery(_: DeleteState, fd: FormData): Promise<Delet
 const uploadInput = z.object({
   galleryId: z.uuid(),
   uploadPath: z.string().min(1).max(200),
-  alt: z.string().trim().max(300, {
-    error: "O texto alternativo tem no máximo 300 caracteres.",
-  }),
+  caption: z.string().trim().max(500, { error: "A legenda tem no máximo 500 caracteres." }),
 });
 
 /** Posição seguinte à maior que já existe na galeria (10 para a primeira fotografia). */
@@ -189,11 +187,11 @@ async function nextPosition(supabase: Db, galleryId: string): Promise<number> {
 export async function addUploadToGallery(
   galleryId: string,
   uploadPath: string,
-  alt: string,
+  caption: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const guard = await actionGuard("editor");
   if (!guard.ok) return { ok: false, error: guard.message };
-  const input = uploadInput.safeParse({ galleryId, uploadPath, alt });
+  const input = uploadInput.safeParse({ galleryId, uploadPath, caption });
   if (!input.success) return { ok: false, error: input.error.issues[0]?.message ?? SAVE_FAILED };
 
   const supabase = await createClient();
@@ -208,7 +206,7 @@ export async function addUploadToGallery(
   try {
     ({ id: mediaId } = await ingestUpload(supabase, {
       uploadPath: input.data.uploadPath,
-      alt: input.data.alt,
+      caption: input.data.caption,
     }));
   } catch (error) {
     if (error instanceof MediaError) return { ok: false, error: error.message };
@@ -300,19 +298,18 @@ export async function setGalleryCover(fd: FormData): Promise<void> {
   if (!error) await afterItemsChange(supabase, gallery, [mediaId, gallery.cover_media_id]);
 }
 
-const ITEM_FIELDS = ["caption", "alt"] as const;
+const ITEM_FIELDS = ["caption"] as const;
 export type GalleryItemValues = Record<(typeof ITEM_FIELDS)[number], string>;
 export type GalleryItemState = EntityFormState<GalleryItemValues>;
 
 const itemSchema = z.object({
   caption: optionalText(500, "A legenda tem no máximo 500 caracteres."),
-  alt: z.string().trim().max(300, { error: "O texto alternativo tem no máximo 300 caracteres." }),
 });
 
 /** Código do Postgres quando a fotografia já não está na galeria. */
 const NOT_FOUND = "P0002";
 
-/** Legenda nesta galeria e texto alternativo da fotografia (em todo o site). */
+/** Legenda de uma fotografia da galeria (a mesma em todo o site). */
 export async function saveGalleryItem(
   _: GalleryItemState,
   fd: FormData,
@@ -335,22 +332,28 @@ export async function saveGalleryItem(
   const supabase = await createClient();
   const gallery = await readGallery(supabase, galleryId);
   if (!gallery) return fail("Esta galeria já não existe.");
-  // Legenda e texto alternativo numa só transação: ou ficam os dois, ou nenhum.
-  const { error } = await supabase.rpc("save_gallery_item", {
-    p_gallery_id: galleryId,
-    p_media_id: mediaId,
-    p_caption: parsed.data.caption ?? "",
-    p_alt_text: parsed.data.alt,
-  });
-  if (error?.code === NOT_FOUND) return fail("Esta fotografia já não está na galeria.");
-  if (error) return fail(SAVE_FAILED);
+  if (!(await galleryItemIds(supabase, galleryId)).includes(mediaId))
+    return fail("Esta fotografia já não está na galeria.");
+  const { data, error } = await supabase
+    .from("media")
+    .update({ caption: parsed.data.caption })
+    .eq("id", mediaId)
+    .select("id");
+  if (error || !data?.length) return fail(SAVE_FAILED);
+  // Uma legenda antiga, só desta galeria, deixa de se sobrepor à da fotografia.
+  const { error: itemError } = await supabase
+    .from("gallery_items")
+    .update({ caption: null })
+    .eq("gallery_id", galleryId)
+    .eq("media_id", mediaId);
+  if (itemError) return fail(SAVE_FAILED);
 
-  // O texto alternativo aparece em todo o site, não só nesta galeria.
+  // A legenda aparece em todo o site, não só nesta galeria.
   refreshTags(...MEDIA_DEPENDENT_TAGS, `gallery:${gallery.slug}`);
   return {
     status: "saved",
     message: "Guardado.",
-    values: { caption: parsed.data.caption ?? "", alt: parsed.data.alt },
+    values: { caption: parsed.data.caption ?? "" },
   };
 }
 

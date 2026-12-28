@@ -115,8 +115,8 @@ export function EmptyNote({ children }: { children: ReactNode }) {
   return <p className="text-lg text-muted">{children}</p>;
 }
 
-/** Linha "Fotografia: …" quando a imagem tem crédito. */
-export function PhotoCredit({ photo }: { photo?: Photo }) {
-  if (!photo?.credit) return null;
-  return <p className="mt-2 text-sm text-muted">Fotografia: {photo.credit}</p>;
+/** Legenda da fotografia de capa, quando existe. */
+export function PhotoCaption({ photo }: { photo?: Photo }) {
+  if (!photo?.caption) return null;
+  return <p className="mt-2 text-sm text-muted">Fotografia: {photo.caption}</p>;
 }

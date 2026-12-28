@@ -67,7 +67,7 @@ export function GalleryGrid({
                   <GalleryItemForm
                     galleryId={galleryId}
                     mediaId={item.mediaId}
-                    initial={{ caption: item.caption, alt: item.alt }}
+                    initial={{ caption: item.caption }}
                   />
                 </InlineEditor>
                 {isCover ? null : (

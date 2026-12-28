@@ -51,14 +51,14 @@ async function uploadPhoto(page: Page, alt: string) {
   await page
     .getByLabel("Escolher ou tirar fotografia")
     .setInputFiles({ name: "jogo.jpg", mimeType: "image/jpeg", buffer: await jpeg() });
-  await page.getByLabel("Texto alternativo (opcional)").fill(alt);
+  await page.getByLabel("Legenda (opcional)").fill(alt);
   await page.getByRole("button", { name: "Carregar" }).click();
   await expect(page.getByRole("status")).toContainText("Fotografia carregada");
   await expect(page.getByRole("link", { name: alt })).toBeVisible();
 }
 
 async function mediaIdByAlt(alt: string) {
-  const { data } = await adminClient().from("media").select("id").eq("alt_text", alt).single();
+  const { data } = await adminClient().from("media").select("id").eq("caption", alt).single();
   return data!.id as string;
 }
 
@@ -67,7 +67,7 @@ test.describe("Fotografias", () => {
     test.skip(testInfo.project.name !== "desktop", "Grava dados: corre só num projeto.");
   });
 
-  test("o editor carrega uma fotografia com texto alternativo e vê-a na biblioteca", async ({
+  test("o editor carrega uma fotografia com legenda e vê-a na biblioteca", async ({
     browser,
     baseURL,
   }) => {
@@ -77,7 +77,7 @@ test.describe("Fotografias", () => {
     const { data } = await adminClient()
       .from("media")
       .select("bucket, mime_type, is_public")
-      .eq("alt_text", alt)
+      .eq("caption", alt)
       .single();
     expect(data).toMatchObject({
       bucket: "media-private",
@@ -87,7 +87,7 @@ test.describe("Fotografias", () => {
     await context.close();
   });
 
-  test("sem texto alternativo, a fotografia grava, serve de capa e aparece no site", async ({
+  test("sem legenda, a fotografia grava, serve de capa e aparece no site", async ({
     browser,
     baseURL,
   }) => {
@@ -99,9 +99,9 @@ test.describe("Fotografias", () => {
     await page
       .getByLabel("Escolher ou tirar fotografia")
       .setInputFiles({ name: "jogo.jpg", mimeType: "image/jpeg", buffer: await jpeg() });
-    await expect(page.getByLabel("Texto alternativo (opcional)")).toBeVisible();
+    await expect(page.getByLabel("Legenda (opcional)")).toBeVisible();
     await page.getByRole("button", { name: "Carregar", exact: true }).click();
-    await expect(page.getByRole("img", { name: "Fotografia sem texto alternativo" })).toBeVisible();
+    await expect(page.getByRole("img", { name: "Fotografia sem legenda" })).toBeVisible();
     await page.getByRole("button", { name: "Publicar" }).click();
     await expect(page).toHaveURL(/\/admin\/noticias\?guardado=publish$/);
 
@@ -119,29 +119,33 @@ test.describe("Fotografias", () => {
 
     // A biblioteca continua a abrir a fotografia, e gravar sem texto é aceite.
     await page.goto(`/admin/fotografias/${news!.cover_media_id}`);
-    await page.getByLabel("Crédito").fill("Direção");
     await page.getByRole("button", { name: "Guardar" }).click();
     await expect(page).toHaveURL(/\/admin\/fotografias\?guardado=save$/);
     await adminClient().from("news").delete().eq("id", news!.id);
     await context.close();
   });
 
-  test("editar o texto alternativo guarda e volta à biblioteca", async ({ browser, baseURL }) => {
+  test("editar a legenda guarda e volta à biblioteca", async ({ browser, baseURL }) => {
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     const alt = `Treino ${randomUUID().slice(0, 8)}`;
     await uploadPhoto(page, alt);
     await page.getByRole("link", { name: alt }).click();
-    await page.getByLabel("Texto alternativo (opcional)").fill(`${alt} ao fim da tarde`);
-    await page.getByLabel("Crédito").fill("Direção do CCDM");
+    await page.getByLabel("Legenda (opcional)").fill(`${alt} ao fim da tarde`);
+    await expect(page.getByLabel(/Crédito|Texto alternativo/)).toHaveCount(0);
     await page.getByRole("button", { name: "Guardar" }).click();
     await expect(page.getByText("Guardado.", { exact: true })).toBeVisible();
     await expect(page).toHaveURL(/\/admin\/fotografias\?guardado=save$/);
     const { data } = await adminClient()
       .from("media")
-      .select("alt_text, credit")
-      .eq("alt_text", `${alt} ao fim da tarde`)
-      .single();
-    expect(data).toMatchObject({ credit: "Direção do CCDM" });
+      .select("caption")
+      .eq("caption", `${alt} ao fim da tarde`);
+    expect(data).toHaveLength(1);
+    // A pesquisa aceita vírgulas, aspas e parênteses.
+    await page.goto(`/admin/fotografias?q=${encodeURIComponent(`${alt} ao fim`)}`);
+    await expect(page.getByRole("link", { name: alt })).toHaveCount(1);
+    await page.goto(`/admin/fotografias?q=${encodeURIComponent('a, b) "c" %')}`);
+    await expect(page.getByRole("heading", { level: 1, name: "Fotografias" })).toBeVisible();
+    await expect(page.getByRole("link", { name: alt })).toHaveCount(0);
     await context.close();
   });
 
@@ -184,7 +188,7 @@ test.describe("Fotografias", () => {
     const { count } = await adminClient()
       .from("media")
       .select("id", { count: "exact", head: true })
-      .eq("alt_text", alt);
+      .eq("caption", alt);
     expect(count).toBe(0);
     await context.close();
   });
@@ -205,7 +209,7 @@ test("no telemóvel (360 px) a biblioteca e o carregador não têm deslocação 
   await page
     .getByLabel("Escolher ou tirar fotografia")
     .setInputFiles({ name: "jogo.jpg", mimeType: "image/jpeg", buffer: await jpeg() });
-  await expect(page.getByLabel("Texto alternativo (opcional)")).toBeVisible();
+  await expect(page.getByLabel("Legenda (opcional)")).toBeVisible();
   expect(await hasNoHorizontalScroll(page)).toBe(true);
   await context.close();
 });

@@ -4,15 +4,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { TextField } from "@/components/admin/form-fields";
 import { finishUpload, requestUpload, type MediaFormState } from "@/lib/admin/media/actions";
-import type { PhotoOption } from "@/lib/admin/media/options";
+import { CAPTION_HINT, type PhotoOption } from "@/lib/admin/media/options";
 import { resizeForUpload } from "@/lib/admin/media/resize-client";
 import { createClient } from "@/lib/supabase/client";
 
-const ALT_HINT = "Descreva o que se vê, para quem não pode ver a imagem.";
-
 /**
- * Carregar uma fotografia: escolher (ou tirar com a câmara), escrever o texto
- * alternativo e enviar. O ficheiro vai do browser diretamente para o bucket
+ * Carregar uma fotografia: escolher (ou tirar com a câmara), escrever a
+ * legenda (opcional) e enviar. O ficheiro vai do browser diretamente para o bucket
  * privado; o servidor valida, limpa os metadados e acrescenta à biblioteca.
  */
 export function PhotoUploader({
@@ -27,7 +25,7 @@ export function PhotoUploader({
   const fileRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [texts, setTexts] = useState({ alt: "", caption: "", credit: "" });
+  const [caption, setCaption] = useState("");
   const [state, setState] = useState<MediaFormState>({ status: "idle" });
   const [pending, startTransition] = useTransition();
 
@@ -59,9 +57,7 @@ export function PhotoUploader({
   function submit() {
     if (!file) return fail("Escolha uma fotografia.");
     const fd = new FormData();
-    fd.set("alt", texts.alt);
-    fd.set("caption", texts.caption);
-    fd.set("credit", texts.credit);
+    fd.set("caption", caption);
 
     startTransition(async () => {
       const blob = await resizeForUpload(file);
@@ -81,7 +77,7 @@ export function PhotoUploader({
         if (preview) URL.revokeObjectURL(preview);
         setFile(null);
         setPreview(null);
-        setTexts({ alt: "", caption: "", credit: "" });
+        setCaption("");
         if (result.photo) onUploaded?.(result.photo);
         if (refreshAfter) router.refresh();
       }
@@ -131,34 +127,14 @@ export function PhotoUploader({
             className="max-h-60 w-auto max-w-full self-start border border-ink/15"
           />
           <TextField
-            label="Texto alternativo"
-            name="alt"
-            id={`${formId}-alt`}
-            maxLength={300}
-            hint={ALT_HINT}
-            error={errors.alt}
-            value={texts.alt}
-            onChange={(e) => setTexts({ ...texts, alt: e.target.value })}
-            form="nenhum"
-          />
-          <TextField
             label="Legenda"
             name="caption"
             id={`${formId}-legenda`}
             maxLength={500}
             error={errors.caption}
-            value={texts.caption}
-            onChange={(e) => setTexts({ ...texts, caption: e.target.value })}
-            form="nenhum"
-          />
-          <TextField
-            label="Crédito"
-            name="credit"
-            id={`${formId}-credito`}
-            maxLength={150}
-            error={errors.credit}
-            value={texts.credit}
-            onChange={(e) => setTexts({ ...texts, credit: e.target.value })}
+            hint={CAPTION_HINT}
+            value={caption}
+            onChange={(e) => setCaption(e.target.value)}
             form="nenhum"
           />
         </>
@@ -168,7 +144,7 @@ export function PhotoUploader({
           Fotografia carregada.
         </p>
       ) : null}
-      {state.status === "error" && !errors.file && !errors.alt ? (
+      {state.status === "error" && !errors.file && !errors.caption ? (
         <p role="alert" className="font-medium text-accent-ink">
           {state.message}
         </p>

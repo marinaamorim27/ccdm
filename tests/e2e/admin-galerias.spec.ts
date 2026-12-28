@@ -30,11 +30,11 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   const admin = adminClient();
   await admin.from("galleries").delete().like("title", `%${tag}%`);
-  // As fotografias deste ficheiro têm o marcador no texto alternativo.
+  // As fotografias deste ficheiro têm o marcador na legenda.
   const { data: media } = await admin
     .from("media")
     .select("id, storage_path, variants")
-    .like("alt_text", `%${tag}%`);
+    .like("caption", `%${tag}%`);
   const paths = (media ?? []).flatMap((row) => {
     const thumb = (row.variants as { thumb?: string } | null)?.thumb;
     return [row.storage_path, ...(thumb ? [thumb] : [])];
@@ -90,8 +90,8 @@ async function chooseFiles(
 type Seeded = { mediaId: string; alt: string; storagePath: string };
 
 /**
- * Carrega `count` fotografias pela página da galeria e dá a cada uma um texto
- * alternativo próprio (A, B, C…), pela ordem da galeria.
+ * Carrega `count` fotografias pela página da galeria e dá a cada uma uma
+ * legenda própria (A, B, C…), pela ordem da galeria.
  */
 async function seedPhotos(page: Page, galleryId: string, count: number): Promise<Seeded[]> {
   await page.goto(`/admin/galerias/${galleryId}`);
@@ -106,7 +106,7 @@ async function seedPhotos(page: Page, galleryId: string, count: number): Promise
       })),
     ),
   );
-  await page.getByLabel("Texto alternativo para estas fotografias").fill(`Foto ${tag}`);
+  await page.getByLabel("Legenda para estas fotografias").fill(`Foto ${tag}`);
   await page.getByRole("button", { name: /^Carregar \d+ fotografias?$/ }).click();
   await expect(page.getByText(/acrescentadas?\.$/)).toBeVisible({ timeout: 30_000 });
   const admin = adminClient();
@@ -119,7 +119,7 @@ async function seedPhotos(page: Page, galleryId: string, count: number): Promise
   const seeded: Seeded[] = [];
   for (const [index, row] of (data ?? []).entries()) {
     const alt = `${"ABCD"[index]} ${tag}-${randomUUID().slice(0, 4)}`;
-    await admin.from("media").update({ alt_text: alt }).eq("id", row.media_id);
+    await admin.from("media").update({ caption: alt }).eq("id", row.media_id);
     seeded.push({
       mediaId: row.media_id,
       alt,
@@ -174,16 +174,16 @@ test.describe("galerias", () => {
       { name: "b.jpg", mimeType: "image/jpeg", buffer: await jpeg("#00aa00") },
       { name: "c.jpg", mimeType: "image/jpeg", buffer: await jpeg("#0000aa") },
     ]);
-    await page.getByLabel("Texto alternativo para estas fotografias").fill(alt);
+    await page.getByLabel("Legenda para estas fotografias").fill(alt);
     await page.getByRole("button", { name: "Carregar 3 fotografias" }).click();
     await expect(page.getByText("3 fotografias acrescentadas.")).toBeVisible({ timeout: 30_000 });
     const grid = page.getByRole("region", { name: "Fotografias", exact: true });
     await expect(grid.getByRole("img")).toHaveCount(3);
     const { data } = await adminClient()
       .from("gallery_items")
-      .select("media:media!gallery_items_media_id_fkey(alt_text)")
+      .select("media:media!gallery_items_media_id_fkey(caption)")
       .eq("gallery_id", id);
-    expect(data?.map((row) => (row.media as unknown as { alt_text: string }).alt_text)).toEqual([
+    expect(data?.map((row) => (row.media as unknown as { caption: string }).caption)).toEqual([
       alt,
       alt,
       alt,
@@ -204,7 +204,7 @@ test.describe("galerias", () => {
       { name: "notas.txt", mimeType: "text/plain", buffer: Buffer.from("isto não é uma imagem") },
       { name: "b.jpg", mimeType: "image/jpeg", buffer: await jpeg("#00aa00") },
     ]);
-    await page.getByLabel("Texto alternativo para estas fotografias").fill(`Festa ${tag}`);
+    await page.getByLabel("Legenda para estas fotografias").fill(`Festa ${tag}`);
     await page.getByRole("button", { name: "Carregar 3 fotografias" }).click();
     await expect(page.getByText("2 acrescentadas; 1 falhou:")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("«notas.txt» não é uma imagem.")).toBeVisible();
@@ -214,10 +214,7 @@ test.describe("galerias", () => {
     await context.close();
   });
 
-  test("carregar sem texto alternativo é aceite e aparece no site", async ({
-    browser,
-    baseURL,
-  }) => {
+  test("carregar sem legenda é aceite e aparece no site", async ({ browser, baseURL }) => {
     const gallery = await seedGallery(unique("Sem texto"), editor!.id, true);
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     await page.goto(`/admin/galerias/${gallery.id}`);
@@ -236,7 +233,7 @@ test.describe("galerias", () => {
       .single();
     await adminClient()
       .from("media")
-      .update({ alt_text: `Limpar ${tag}` })
+      .update({ caption: `Limpar ${tag}` })
       .eq("id", data!.media_id);
     await context.close();
   });
@@ -357,7 +354,8 @@ test.describe("galerias", () => {
     await item.getByRole("button", { name: "Editar" }).click();
     await item.getByLabel("Legenda (opcional)").fill(caption);
     await item.getByRole("button", { name: "Guardar" }).click();
-    await expect(item.getByText(caption)).toBeVisible();
+    // A legenda também é o nome da fotografia no painel.
+    await expect(page.getByRole("img", { name: caption })).toBeVisible();
     await page.goto(`/galeria/${gallery.slug}`);
     await expect(page.getByRole("main").getByText(caption)).toBeVisible();
     await context.close();
@@ -375,7 +373,7 @@ test.describe("galerias", () => {
     const join = async () => {
       await page.getByRole("button", { name: "Juntar da biblioteca" }).click();
       const dialog = page.getByRole("dialog");
-      await dialog.getByLabel("Pesquisar pelo texto alternativo").fill(a!.alt);
+      await dialog.getByLabel("Pesquisar pela legenda").fill(a!.alt);
       await dialog.getByRole("button", { name: "Pesquisar" }).click();
       await dialog.getByRole("button", { name: `Juntar «${a!.alt}»` }).click();
     };

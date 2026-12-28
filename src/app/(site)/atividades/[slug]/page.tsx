@@ -12,7 +12,7 @@ import { BookList, PeopleList, SimpleList, StandingView } from "@/components/sit
 import {
   EmptyNote,
   PageHero,
-  PhotoCredit,
+  PhotoCaption,
   RichText,
   container,
 } from "@/components/site/page-parts";
@@ -153,7 +153,7 @@ function About({ activity }: { activity: ActivityDetail }) {
         ) : (
           <EmptyNote>{PENDING_TEXT}</EmptyNote>
         )}
-        <PhotoCredit photo={activity.photo} />
+        <PhotoCaption photo={activity.photo} />
       </div>
       {location ? (
         <div className="md:col-span-5">

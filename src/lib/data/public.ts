@@ -47,11 +47,11 @@ export type MediaRow = {
   alt_text: string;
   width: number | null;
   height: number | null;
-  credit: string | null;
+  caption: string | null;
   is_public: boolean;
 } | null;
 
-const MEDIA = "storage_path, bucket, alt_text, width, height, credit, is_public";
+const MEDIA = "storage_path, bucket, alt_text, width, height, caption, is_public";
 
 /** Endereço de uma fotografia, ou null quando não pode ser mostrada. */
 export type PhotoUrl = (row: NonNullable<MediaRow>) => string | null;
@@ -64,13 +64,15 @@ function toPhoto(row: MediaRow, url: PhotoUrl = publicPhotoUrl): Photo | undefin
   if (!row || !row.width || !row.height) return undefined;
   const src = url(row);
   if (!src) return undefined;
+  const caption = row.caption?.trim();
   return {
     src,
-    // Sem texto alternativo, a imagem é tratada como decorativa (alt vazio).
-    alt: row.alt_text.trim(),
+    // A legenda serve de texto para quem não vê a imagem (as fotografias antigas
+    // podem ter só alt_text). Sem nenhum, a imagem conta como decorativa.
+    alt: caption || row.alt_text.trim(),
     width: row.width,
     height: row.height,
-    ...(row.credit ? { credit: row.credit } : {}),
+    ...(caption ? { caption } : {}),
     ...(row.is_public && row.bucket === PUBLIC_BUCKET ? {} : { unoptimized: true }),
   };
 }
@@ -682,7 +684,7 @@ export async function readGallery(reader: Reader, slug: string): Promise<Gallery
     ...toGallery({ ...row, cover }, url),
     items: list.flatMap((item) => {
       const photo = toPhoto(item.media, url);
-      return photo ? [{ ...photo, caption: item.caption }] : [];
+      return photo ? [{ ...photo, caption: item.caption ?? photo.caption }] : [];
     }),
     seo: { title: row.seo_title, description: row.seo_description },
   };

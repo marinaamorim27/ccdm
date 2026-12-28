@@ -127,7 +127,7 @@ export async function getActivityAdmin(
   const { data, error } = await supabase
     .from("activities")
     .select(
-      "id, name, category, operating_status, summary, body, location_id, slug, status, published_at, cover:media!activities_cover_media_id_fkey(id, alt_text, bucket, storage_path, variants)",
+      "id, name, category, operating_status, summary, body, location_id, slug, status, published_at, cover:media!activities_cover_media_id_fkey(id, alt_text, caption, bucket, storage_path, variants)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -163,7 +163,7 @@ export async function getActivityAdmin(
     supabase
       .from("activity_sections")
       .select(
-        "id, kind, title, is_visible, league_name, league_position, league_points, league_played, league_url, items:activity_section_items(id, title, detail, date_label, rating, is_next, is_public, photo:media!activity_section_items_photo_media_id_fkey(id, alt_text, bucket, storage_path, variants))",
+        "id, kind, title, is_visible, league_name, league_position, league_points, league_played, league_url, items:activity_section_items(id, title, detail, date_label, rating, is_next, is_public, photo:media!activity_section_items_photo_media_id_fkey(id, alt_text, caption, bucket, storage_path, variants))",
       )
       .eq("activity_id", id)
       .order("sort_order")

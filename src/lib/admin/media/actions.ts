@@ -15,24 +15,19 @@ import { findMediaUses, PRIVATE_BUCKET, PUBLIC_BUCKET } from "@/lib/admin/media/
 import { DELETE_DENIED, SAVE_FAILED } from "@/lib/admin/messages";
 import { createClient } from "@/lib/supabase/server";
 
-type MediaField = "alt" | "caption" | "credit" | "file";
+type MediaField = "caption" | "file";
 export type MediaFormState =
   | { status: "idle" }
   | { status: "ok"; id: string; photo?: PhotoOption }
   | { status: "error"; message: string; fieldErrors: Partial<Record<MediaField, string>> };
 
 const textsSchema = z.object({
-  alt: z.string().trim().max(300, { error: "O texto alternativo tem no máximo 300 caracteres." }),
   caption: z.string().trim().max(500, { error: "A legenda tem no máximo 500 caracteres." }),
-  credit: z.string().trim().max(150, { error: "O crédito tem no máximo 150 caracteres." }),
 });
 
 function readTexts(fd: FormData) {
-  const get = (name: string) => {
-    const value = fd.get(name);
-    return typeof value === "string" ? value : "";
-  };
-  return textsSchema.safeParse({ alt: get("alt"), caption: get("caption"), credit: get("credit") });
+  const caption = fd.get("caption");
+  return textsSchema.safeParse({ caption: typeof caption === "string" ? caption : "" });
 }
 
 function fieldErrors(error: z.ZodError) {
@@ -81,7 +76,7 @@ export async function finishUpload(_: MediaFormState, fd: FormData): Promise<Med
     const { id } = await ingestUpload(supabase, { uploadPath: path, ...texts.data });
     const { data: row } = await supabase
       .from("media")
-      .select("id, alt_text, bucket, storage_path, variants")
+      .select("id, alt_text, caption, bucket, storage_path, variants")
       .eq("id", id)
       .single();
     const [photo] = row ? await toOptions(supabase, [row]) : [];
@@ -93,7 +88,7 @@ export async function finishUpload(_: MediaFormState, fd: FormData): Promise<Med
   }
 }
 
-/** Atualiza o texto alternativo, a legenda e o crédito. */
+/** Atualiza a legenda. */
 export async function updateMedia(_: MediaFormState, fd: FormData): Promise<MediaFormState> {
   const guard = await actionGuard("editor");
   if (!guard.ok) return { status: "error", message: guard.message, fieldErrors: {} };
@@ -110,11 +105,7 @@ export async function updateMedia(_: MediaFormState, fd: FormData): Promise<Medi
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("media")
-    .update({
-      alt_text: texts.data.alt,
-      caption: texts.data.caption || null,
-      credit: texts.data.credit || null,
-    })
+    .update({ caption: texts.data.caption || null })
     .eq("id", id.data)
     .select("id");
   if (error || !data?.length) return { status: "error", message: SAVE_FAILED, fieldErrors: {} };
@@ -154,7 +145,7 @@ export async function deleteMedia(_: DeleteState, fd: FormData): Promise<DeleteS
   redirect("/admin/fotografias?eliminada=1");
 }
 
-/** Fotografias para escolher como capa (pesquisa pelo texto alternativo). */
+/** Fotografias para escolher como capa (pesquisa pela legenda). */
 export async function searchPhotos(q: string): Promise<PhotoOption[]> {
   const guard = await actionGuard("editor");
   if (!guard.ok) return [];
