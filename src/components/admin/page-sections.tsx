@@ -188,7 +188,9 @@ function Items({ section, kind }: { section: PageSectionAdmin; kind: ListKind })
                   rating: item.rating === null ? "" : formatRating(item.rating),
                   is_next: item.isNext ? "on" : "",
                   is_public: item.isPublic ? "on" : "",
+                  photo_media_id: item.photo?.id ?? "",
                 }}
+                photo={item.photo}
               />
               <div className="mt-4">
                 <ConfirmDelete title={item.title} id={item.id} action={deleteSectionItem} />
@@ -211,7 +213,9 @@ function Items({ section, kind }: { section: PageSectionAdmin; kind: ListKind })
             rating: "",
             is_next: "",
             is_public: "",
+            photo_media_id: "",
           }}
+          photo={null}
         />
       </AddBox>
     </div>

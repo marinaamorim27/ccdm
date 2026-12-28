@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { adminClient } from "../support/supabase";
+import sharp from "sharp";
+import { adminClient, supabaseUrl } from "../support/supabase";
 import { captureAction, replayAction } from "./support/actions";
 import {
   createStaff,
@@ -272,6 +273,71 @@ test.describe("página da atividade", () => {
     await expect(panel).toContainText("Jogador com autorização");
     expect(await site.content()).not.toContain("Jogador por autorizar");
     await context.close();
+  });
+
+  test("a fotografia de um jogador só é pública enquanto houver autorização", async ({
+    browser,
+    baseURL,
+  }) => {
+    const activity = await seedActivity();
+    const alt = `Retrato ${tag}`;
+    const { context, page } = await staffPage(browser, baseURL!, direcao!);
+    await page.goto(`/admin/atividades/${activity.id}`);
+    await page.getByRole("link", { name: "Acrescentar ou alterar jogadores" }).click();
+    const row = section(page, "Separadores da página")
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("button", { name: "Subir «Equipa»" }) });
+    await row.getByRole("button", { name: "Abrir" }).click();
+    const form = row.locator("form").filter({ hasText: "Acrescentar jogador" });
+    await form.getByLabel("Nome do jogador").fill("Jogador com fotografia");
+    await form.getByLabel("Autorizou aparecer no site").check();
+    await form.getByRole("button", { name: "Carregar fotografia" }).click();
+    const buffer = await sharp({
+      create: { width: 900, height: 1200, channels: 3, background: "#7a1f1f" },
+    })
+      .jpeg()
+      .toBuffer();
+    await form
+      .getByLabel("Escolher ou tirar fotografia")
+      .setInputFiles({ name: "retrato.jpg", mimeType: "image/jpeg", buffer });
+    await form.getByLabel("Texto alternativo (opcional)").fill(alt);
+    await form.getByRole("button", { name: "Carregar", exact: true }).click();
+    await expect(form.getByRole("img", { name: alt })).toBeVisible();
+    await form.getByRole("button", { name: "Acrescentar jogador" }).click();
+    await expect(row.getByText("Jogador com fotografia", { exact: true })).toBeVisible();
+
+    const media = async () => {
+      const { data } = await adminClient()
+        .from("media")
+        .select("id, is_public, storage_path, variants")
+        .eq("alt_text", alt)
+        .single();
+      return data!;
+    };
+    const { id, storage_path, variants } = await media();
+    const file = `${supabaseUrl()}/storage/v1/object/public/media-public/${storage_path}`;
+    expect((await fetch(file)).status).toBe(200);
+
+    const site = await context.newPage();
+    await site.goto(`/atividades/${activity.slug}`);
+    await site.getByRole("tab", { name: "Equipa" }).click();
+    const photo = site.getByRole("tabpanel", { name: "Equipa" }).locator("img");
+    await expect(photo).toBeVisible();
+    const box = (await photo.boundingBox())!;
+    expect(Math.round(box.width)).toBe(Math.round(box.height));
+
+    // Sem autorização, a fotografia deixa de estar acessível.
+    const item = row.getByRole("listitem").filter({ hasText: "Jogador com fotografia" });
+    await item.getByRole("button", { name: "Editar" }).click();
+    await item.getByLabel("Autorizou aparecer no site").uncheck();
+    await item.getByRole("button", { name: "Guardar alterações" }).click();
+    await expect(item.getByText("Guardado.")).toBeVisible();
+    expect((await media()).is_public).toBe(false);
+    expect((await fetch(file)).status).not.toBe(200);
+    await context.close();
+    await adminClient().from("media").delete().eq("id", id);
+    const { thumb } = variants as { thumb: string };
+    await adminClient().storage.from("media-private").remove([storage_path, thumb]);
   });
 
   test("uma pessoa sem autorização fica no painel e não aparece no site", async ({

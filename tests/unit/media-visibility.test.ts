@@ -17,6 +17,7 @@ describe("MEDIA_REFERENCES", () => {
   it("cobre todas as colunas da base de dados que apontam para media", () => {
     expect(MEDIA_REFERENCES.map((r) => `${r.table}.${r.column}`).sort()).toEqual(
       [
+        "activity_section_items.photo_media_id",
         "activities.cover_media_id",
         "events.cover_media_id",
         "galleries.cover_media_id",

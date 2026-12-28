@@ -9,6 +9,8 @@ import {
   TextField,
 } from "@/components/admin/form-fields";
 import { FormMessages } from "@/components/admin/form-messages";
+import { PhotoPicker } from "@/components/admin/photo-picker";
+import type { PhotoOption } from "@/lib/admin/media/options";
 import { needsConsent, type ListKind } from "@/lib/activities/sections";
 import {
   saveSection,
@@ -186,12 +188,14 @@ export function SectionItemForm({
   sectionId,
   kind,
   initial,
+  photo,
   idPrefix,
 }: {
   id: string | null;
   sectionId: string;
   kind: ListKind;
   initial: ItemValues;
+  photo: PhotoOption | null;
   idPrefix: string;
 }) {
   const router = useRouter();
@@ -272,8 +276,14 @@ export function SectionItemForm({
           name="is_public"
           id={field("autorizou")}
           defaultChecked={values.is_public === "on"}
-          hint="Sem autorização, o nome fica só no painel. No caso de menores, a autorização é dos pais."
+          hint="Sem autorização, o nome e a fotografia ficam só no painel. No caso de menores, a autorização é dos pais."
         />
+      ) : null}
+      {needsConsent(kind) ? (
+        <PhotoPicker name="photo_media_id" label="Fotografia" initial={photo} round />
+      ) : null}
+      {errors.photo_media_id ? (
+        <p className="text-sm font-medium text-accent-ink">{errors.photo_media_id}</p>
       ) : null}
       <div>
         <SubmitButton pending={pending}>{id ? "Guardar alterações" : text.add}</SubmitButton>

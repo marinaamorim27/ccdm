@@ -128,12 +128,13 @@ function sectionContent(
     case "responsaveis":
       return activity.staff.length > 0 ? (
         <PeopleList
-          items={activity.staff.map(({ name, role }) => ({
+          items={activity.staff.map(({ name, role, photo }) => ({
             title: name,
             detail: role,
             date: null,
             rating: null,
             isNext: false,
+            photo,
           }))}
         />
       ) : null;

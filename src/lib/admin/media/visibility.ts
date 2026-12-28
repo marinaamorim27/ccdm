@@ -11,7 +11,8 @@ type Table =
   | "galleries"
   | "pages"
   | "people"
-  | "gallery_items";
+  | "gallery_items"
+  | "activity_section_items";
 
 /** Todas as colunas da base de dados que apontam para uma fotografia. */
 export const MEDIA_REFERENCES: { table: Table; column: string; label: string }[] = [
@@ -23,6 +24,7 @@ export const MEDIA_REFERENCES: { table: Table; column: string; label: string }[]
   { table: "pages", column: "cover_media_id", label: "Página" },
   { table: "people", column: "photo_media_id", label: "Pessoa" },
   { table: "gallery_items", column: "media_id", label: "Galeria" },
+  { table: "activity_section_items", column: "photo_media_id", label: "Atividade" },
 ];
 
 const ADMIN_PATH: Partial<Record<Table, string>> = {
@@ -61,6 +63,7 @@ type Row = {
   status?: string;
   is_public?: boolean;
   key?: string;
+  section?: { activity_id: string } | null;
   galleries?: { title: string; status: string } | null;
 };
 
@@ -72,6 +75,8 @@ export async function findMediaUses(supabase: Db, mediaId: string): Promise<Medi
     if (ref.table === "people") select = "id, name, is_public";
     if (ref.table === "pages") select = "id, key, title, status";
     if (ref.table === "gallery_items") select = "gallery_id, galleries!inner(title, status)";
+    if (ref.table === "activity_section_items")
+      select = "id, title, is_public, section:activity_sections!inner(activity_id)";
     const { data, error } = await supabase.from(ref.table).select(select).eq(ref.column, mediaId);
     if (error)
       throw new Error(`Não foi possível verificar onde a fotografia é usada (${ref.table}).`);
@@ -79,7 +84,7 @@ export async function findMediaUses(supabase: Db, mediaId: string): Promise<Medi
       const id = (row.id ?? row.gallery_id) as string;
       const title = row.title ?? row.name ?? row.galleries?.title ?? "";
       const published =
-        ref.table === "people"
+        ref.table === "people" || ref.table === "activity_section_items"
           ? row.is_public === true
           : (row.status ?? row.galleries?.status) === "published";
       const base = ADMIN_PATH[ref.table];
@@ -88,7 +93,11 @@ export async function findMediaUses(supabase: Db, mediaId: string): Promise<Medi
         id,
         label: `${ref.label}: ${title}`,
         published,
-        href: base ? `${base}/${row.key ?? id}` : null,
+        href: row.section
+          ? `/admin/atividades/${row.section.activity_id}`
+          : base
+            ? `${base}/${row.key ?? id}`
+            : null,
       };
     });
   });

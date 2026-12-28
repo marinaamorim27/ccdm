@@ -148,7 +148,9 @@ export async function listActivities(): Promise<ActivitySummary[]> {
     .eq("status", "published")
     .lte("published_at", nowIso())
     .order("sort_order")
-    .order("name");
+    // O mesmo desempate do painel, para a ordem ser igual nos dois lados.
+    .order("created_at")
+    .order("id");
   if (error) fail("as atividades", error);
   return (data as unknown as ActivityRow[]).map(toActivity);
 }
@@ -197,12 +199,18 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
       .eq("activity_id", row.id)
       .eq("is_active", true)
       .order("sort_order")
-      .order("name"),
+      .order("created_at")
+      .order("id"),
     db
       .from("activity_staff")
-      .select("role_label, person:people!activity_staff_person_id_fkey(name, is_public)")
+      .select(
+        `role_label, person:people!activity_staff_person_id_fkey(name, is_public,
+         photo:media!people_photo_media_id_fkey(${MEDIA}))`,
+      )
       .eq("activity_id", row.id)
-      .order("sort_order"),
+      .order("sort_order")
+      .order("created_at")
+      .order("id"),
     db
       .from("results")
       .select(
@@ -227,14 +235,17 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
     db
       .from("activity_sections")
       .select(
-        "kind, title, league_name, league_position, league_points, league_played, league_url, league_updated_on, items:activity_section_items(title, detail, date_label, rating, is_next, is_public)",
+        `kind, title, league_name, league_position, league_points, league_played, league_url,
+         league_updated_on, items:activity_section_items(title, detail, date_label, rating, is_next,
+         is_public, photo:media!activity_section_items_photo_media_id_fkey(${MEDIA}))`,
       )
       .eq("activity_id", row.id)
       .eq("is_visible", true)
       .order("sort_order")
       .order("created_at")
       .order("sort_order", { referencedTable: "activity_section_items" })
-      .order("created_at", { referencedTable: "activity_section_items" }),
+      .order("created_at", { referencedTable: "activity_section_items" })
+      .order("id", { referencedTable: "activity_section_items" }),
   ]);
   if (schedules.error) fail("os horários", schedules.error);
   if (teams.error) fail("as equipas", teams.error);
@@ -262,7 +273,10 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
     competition: string | null;
     team: { name: string };
   };
-  type StaffRow = { role_label: string; person: { name: string; is_public: boolean } | null };
+  type StaffRow = {
+    role_label: string;
+    person: { name: string; is_public: boolean; photo: MediaRow } | null;
+  };
 
   return {
     ...toActivity(row),
@@ -296,7 +310,11 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
     })),
     staff: (staff.data as unknown as StaffRow[])
       .filter((s) => s.person?.is_public)
-      .map((s) => ({ name: s.person!.name, role: s.role_label })),
+      .map((s) => ({
+        name: s.person!.name,
+        role: s.role_label,
+        photo: toPhoto(s.person!.photo) ?? null,
+      })),
     results: (results.data as unknown as ResultRow[]).map((r) => ({
       playedOn: formatNewsDate(`${r.played_on}T12:00:00Z`),
       team: r.team.name,
@@ -335,6 +353,7 @@ export async function getActivity(slug: string): Promise<ActivityDetail | null> 
           date: item.date_label,
           rating: item.rating,
           isNext: item.is_next,
+          photo: toPhoto(item.photo) ?? null,
         })),
     })),
     seo: { title: row.seo_title, description: row.seo_description },
@@ -738,7 +757,9 @@ export async function listBoard(): Promise<BoardMember[]> {
   const { data, error } = await createPublicClient()
     .from("board_members")
     .select("position, term_label, person:people!board_members_person_id_fkey(name, is_public)")
-    .order("sort_order");
+    .order("sort_order")
+    .order("created_at")
+    .order("id");
   if (error) fail("a direção", error);
   type Row = {
     position: string;

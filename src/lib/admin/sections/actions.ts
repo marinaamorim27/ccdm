@@ -6,6 +6,7 @@ import { needsConsent, type SectionKind } from "@/lib/activities/sections";
 import { activityPath, parentActivity, refreshActivity } from "@/lib/admin/activities/children";
 import { CHECK_FIELDS, readUuid, type EntityFormState } from "@/lib/admin/fields";
 import { actionGuard } from "@/lib/admin/guard";
+import { syncMediaVisibility } from "@/lib/admin/media/visibility";
 import type { Db } from "@/lib/admin/media/types";
 import { DELETE_DENIED, SAVE_FAILED } from "@/lib/admin/messages";
 import { parseDirection } from "@/lib/admin/order";
@@ -79,12 +80,14 @@ export async function deleteSection(_: DeleteState, fd: FormData): Promise<Delet
   if (!id) return { status: "error", message: SAVE_FAILED };
   const supabase = await createClient();
   const parent = await parentActivity(supabase, "activity_sections", id);
+  const photos = await itemPhotos(supabase, "section_id", id);
   const { data, error } = await supabase
     .from("activity_sections")
     .delete()
     .eq("id", id)
     .select("id");
   if (error || !data?.length || !parent) return { status: "error", message: DELETE_DENIED };
+  await syncMediaVisibility(supabase, photos);
   await refreshActivity(supabase, parent);
   redirect(`${activityPath(parent)}?eliminado=separador#separadores`);
 }
@@ -130,6 +133,20 @@ async function sectionOfItem(supabase: Db, itemId: string): Promise<SectionRef |
   return data ? readSection(supabase, data.section_id) : null;
 }
 
+/** Fotografias usadas por um elemento ou por toda a lista de um separador. */
+async function itemPhotos(
+  supabase: Db,
+  column: "id" | "section_id",
+  value: string,
+): Promise<(string | null)[]> {
+  const { data, error } = await supabase
+    .from("activity_section_items")
+    .select("photo_media_id")
+    .eq(column, value);
+  if (error) throw new Error("Não foi possível ler as fotografias da lista.");
+  return data.map((row) => row.photo_media_id);
+}
+
 /** Acrescenta ou altera um elemento de uma lista: pessoa, livro ou outro (só a direção). */
 export async function saveSectionItem(_: ItemFormState, fd: FormData): Promise<ItemFormState> {
   const parsed = parseItemForm(fd);
@@ -151,20 +168,25 @@ export async function saveSectionItem(_: ItemFormState, fd: FormData): Promise<I
   const section = id ? await sectionOfItem(supabase, id) : await readSection(supabase, sectionId!);
   if (!section) return fail("Este conteúdo já não existe.");
   const books = section.kind === "livros";
+  const people = needsConsent(section.kind);
   const row = {
     ...parsed.data,
     rating: books ? parsed.data.rating : null,
     is_next: books && parsed.data.is_next,
     // Só as pessoas precisam de autorização para aparecer no site.
-    is_public: needsConsent(section.kind) ? parsed.data.is_public : true,
+    is_public: people ? parsed.data.is_public : true,
+    photo_media_id: people ? parsed.data.photo_media_id : null,
   };
   if (id) {
+    const previous = await itemPhotos(supabase, "id", id);
     const { data, error } = await supabase
       .from("activity_section_items")
       .update(row)
       .eq("id", id)
       .select("id");
     if (error || !data?.length) return fail(SAVE_FAILED);
+    // A fotografia é pública só enquanto a pessoa autorizar aparecer no site.
+    await syncMediaVisibility(supabase, [...previous, row.photo_media_id]);
     await refreshActivity(supabase, section.activityId);
     return { status: "saved", message: "Guardado.", values };
   }
@@ -172,6 +194,7 @@ export async function saveSectionItem(_: ItemFormState, fd: FormData): Promise<I
     .from("activity_section_items")
     .insert({ ...row, section_id: section.id, sort_order: 1_000_000 });
   if (error) return fail(SAVE_FAILED);
+  await syncMediaVisibility(supabase, [row.photo_media_id]);
   await refreshActivity(supabase, section.activityId);
   redirect(
     `${activityPath(section.activityId)}?acrescentado=elemento&aberto=${section.id}#separadores`,
@@ -185,12 +208,14 @@ export async function deleteSectionItem(_: DeleteState, fd: FormData): Promise<D
   if (!id) return { status: "error", message: SAVE_FAILED };
   const supabase = await createClient();
   const section = await sectionOfItem(supabase, id);
+  const photos = await itemPhotos(supabase, "id", id);
   const { data, error } = await supabase
     .from("activity_section_items")
     .delete()
     .eq("id", id)
     .select("id");
   if (error || !data?.length || !section) return { status: "error", message: DELETE_DENIED };
+  await syncMediaVisibility(supabase, photos);
   await refreshActivity(supabase, section.activityId);
   redirect(
     `${activityPath(section.activityId)}?eliminado=elemento&aberto=${section.id}#separadores`,

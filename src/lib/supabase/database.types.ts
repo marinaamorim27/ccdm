@@ -63,14 +63,14 @@ isOneToOne: false
                   ]
                 },"activity_section_items": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"date_label": string | null,"detail": string | null,"id": string,"is_next": boolean,"is_public": boolean,"rating": number | null,"section_id": string,"sort_order": number,"title": string,"updated_at": string,"updated_by": string | null
+                    "created_at": string,"created_by": string | null,"date_label": string | null,"detail": string | null,"id": string,"is_next": boolean,"is_public": boolean,"photo_media_id": string | null,"rating": number | null,"section_id": string,"sort_order": number,"title": string,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"date_label"?: string | null,"detail"?: string | null,"id"?: string,"is_next"?: boolean,"is_public"?: boolean,"rating"?: number | null,"section_id": string,"sort_order"?: number,"title": string,"updated_at"?: string,"updated_by"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"date_label"?: string | null,"detail"?: string | null,"id"?: string,"is_next"?: boolean,"is_public"?: boolean,"photo_media_id"?: string | null,"rating"?: number | null,"section_id": string,"sort_order"?: number,"title": string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"date_label"?: string | null,"detail"?: string | null,"id"?: string,"is_next"?: boolean,"is_public"?: boolean,"rating"?: number | null,"section_id"?: string,"sort_order"?: number,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "created_at"?: string,"created_by"?: string | null,"date_label"?: string | null,"detail"?: string | null,"id"?: string,"is_next"?: boolean,"is_public"?: boolean,"photo_media_id"?: string | null,"rating"?: number | null,"section_id"?: string,"sort_order"?: number,"title"?: string,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -78,6 +78,12 @@ isOneToOne: false
       columns: ["created_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "activity_section_items_photo_media_id_fkey"
+      columns: ["photo_media_id"]
+isOneToOne: false
+      referencedRelation: "media"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "activity_section_items_section_id_fkey"

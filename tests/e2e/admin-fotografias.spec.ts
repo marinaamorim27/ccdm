@@ -134,7 +134,7 @@ test.describe("Fotografias", () => {
     await page.getByLabel("Texto alternativo (opcional)").fill(`${alt} ao fim da tarde`);
     await page.getByLabel("Crédito").fill("Direção do CCDM");
     await page.getByRole("button", { name: "Guardar" }).click();
-    await expect(page.getByRole("status")).toContainText("Guardado");
+    await expect(page.getByText("Guardado.", { exact: true })).toBeVisible();
     await expect(page).toHaveURL(/\/admin\/fotografias\?guardado=save$/);
     const { data } = await adminClient()
       .from("media")

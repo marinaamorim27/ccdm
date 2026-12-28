@@ -79,6 +79,7 @@ export type SectionItemAdmin = {
   rating: number | null;
   isNext: boolean;
   isPublic: boolean;
+  photo: PhotoOption | null;
 };
 
 export type PageSectionAdmin = {
@@ -162,7 +163,7 @@ export async function getActivityAdmin(
     supabase
       .from("activity_sections")
       .select(
-        "id, kind, title, is_visible, league_name, league_position, league_points, league_played, league_url, items:activity_section_items(id, title, detail, date_label, rating, is_next, is_public)",
+        "id, kind, title, is_visible, league_name, league_position, league_points, league_played, league_url, items:activity_section_items(id, title, detail, date_label, rating, is_next, is_public, photo:media!activity_section_items_photo_media_id_fkey(id, alt_text, bucket, storage_path, variants))",
       )
       .eq("activity_id", id)
       .order("sort_order")
@@ -174,6 +175,10 @@ export async function getActivityAdmin(
   ]);
   if (teams.error || schedules.error || staff.error || sections.error)
     throw new Error("Não foi possível ler os dados da atividade.");
+  const photos = await toOptions(
+    supabase,
+    sections.data.flatMap((row) => row.items.flatMap((item) => (item.photo ? [item.photo] : []))),
+  );
 
   const now = new Date();
   const isDirecao = hasMinRole(session.role, "direcao");
@@ -276,6 +281,7 @@ export async function getActivityAdmin(
         rating: item.rating,
         isNext: item.is_next,
         isPublic: item.is_public,
+        photo: photos.find((photo) => photo.id === item.photo?.id) ?? null,
       })),
     })),
   };

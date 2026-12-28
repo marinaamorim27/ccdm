@@ -34,11 +34,14 @@ export function PhotoPicker({
   label = "Fotografia de capa",
   initial,
   onChange,
+  round = false,
 }: {
   name: string;
   label?: string;
   initial: PhotoOption | null;
   onChange?: () => void;
+  /** Mostra a fotografia como sai no site: pequena e redonda. */
+  round?: boolean;
 }) {
   const id = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -65,7 +68,14 @@ export function PhotoPicker({
       <input type="hidden" name={name} value={selected?.id ?? ""} />
       {selected ? (
         <div className="flex flex-wrap items-end gap-4">
-          <Thumb photo={selected} className="h-32 w-48 max-w-full border border-ink/15" />
+          <Thumb
+            photo={selected}
+            className={
+              round
+                ? "size-20 rounded-full object-[50%_25%]"
+                : "h-32 w-48 max-w-full border border-ink/15"
+            }
+          />
           <button
             type="button"
             onClick={() => pick(null)}

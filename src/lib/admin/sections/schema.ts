@@ -1,5 +1,6 @@
 import { z } from "@/lib/zod";
 import { SECTION_KINDS } from "@/lib/activities/sections";
+import { optionalId } from "@/lib/admin/content-form";
 import { checkbox, optionalText, parseWith, requiredText } from "@/lib/admin/fields";
 
 const title = requiredText(
@@ -57,6 +58,7 @@ export const ITEM_FIELDS = [
   "rating",
   "is_next",
   "is_public",
+  "photo_media_id",
 ] as const;
 export type ItemValues = Record<(typeof ITEM_FIELDS)[number], string>;
 
@@ -73,6 +75,7 @@ export const itemSchema = z.object({
     .transform((value) => (value ? Number(value.replace(",", ".")) : null)),
   is_next: checkbox,
   is_public: checkbox,
+  photo_media_id: optionalId("Escolha outra fotografia."),
 });
 
 export function parseItemForm(fd: FormData) {

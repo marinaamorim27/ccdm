@@ -120,6 +120,38 @@ test.describe("atividades", () => {
     await Promise.all([editorSession.context.close(), direcaoSession.context.close()]);
   });
 
+  test("sem ordem escolhida, o site segue a mesma ordem do painel", async ({
+    browser,
+    baseURL,
+  }) => {
+    // Criadas pela ordem contrária à alfabética, com a ordem que o painel dá às novas.
+    const names = [unique("Zumba"), unique("Aeróbica")];
+    const extra = {
+      operating_status: "ativa",
+      status: "published",
+      published_at: new Date(Date.now() - 60_000).toISOString(),
+      sort_order: 1_000_000,
+    };
+    const { id } = await seedActivity(names[0], extra);
+    await seedActivity(names[1], extra);
+    const { context, page } = await staffPage(browser, baseURL!, direcao!);
+    // Gravar (sem mexer na ordem) atualiza logo a lista do site.
+    await page.goto(`/admin/atividades/${id}`);
+    await page.getByLabel("Resumo").fill("Resumo de teste.");
+    await page.getByRole("button", { name: "Guardar alterações" }).first().click();
+    await expect(page).toHaveURL(/guardado=/);
+    for (const path of ["/admin/atividades", "/atividades"]) {
+      await page.goto(path);
+      await expect(page.locator("main").getByText(names[1]).first()).toBeVisible();
+      const links = await page.locator("main").getByRole("link").allInnerTexts();
+      const position = (name: string) =>
+        links.findIndex((text) => text.toLowerCase().includes(name.toLowerCase()));
+      expect(position(names[0]), path).toBeGreaterThanOrEqual(0);
+      expect(position(names[0]), path).toBeLessThan(position(names[1]));
+    }
+    await context.close();
+  });
+
   test("Subir na lista troca a ordem", async ({ browser, baseURL }) => {
     const first = unique("Primeira");
     const second = unique("Segunda");

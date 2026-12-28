@@ -85,6 +85,8 @@ export type SectionItem = {
   date: string | null;
   rating: number | null;
   isNext: boolean;
+  /** Só nas pessoas, e só com autorização. */
+  photo: Photo | null;
 };
 
 /** Separador escolhido no painel para a página da atividade. */
@@ -110,7 +112,7 @@ export type ActivityDetail = ActivitySummary & {
   location: Place | null;
   schedules: ScheduleItem[];
   teams: TeamItem[];
-  staff: { name: string; role: string }[];
+  staff: { name: string; role: string; photo: Photo | null }[];
   results: ResultItem[];
   upcomingEvents: EventSummary[];
   latestNews: NewsSummary[];

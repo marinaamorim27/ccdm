@@ -1,14 +1,43 @@
+import Image from "next/image";
 import { formatRating } from "@/lib/activities/sections";
 import type { SectionItem, Standing } from "@/lib/data/types";
 
-/** Jogadores, equipa técnica ou membros: nome e função, em colunas. */
+/** Fotografia redonda; quem não tem fica com a inicial, para os nomes alinharem. */
+function Portrait({ item }: { item: SectionItem }) {
+  if (!item.photo)
+    return (
+      <span
+        aria-hidden="true"
+        className="flex size-16 shrink-0 items-center justify-center rounded-full bg-paper-deep text-2xl font-bold text-muted"
+      >
+        {item.title.trim().charAt(0).toUpperCase()}
+      </span>
+    );
+  return (
+    <Image
+      src={item.photo.src}
+      // O nome está escrito ao lado.
+      alt=""
+      width={item.photo.width}
+      height={item.photo.height}
+      sizes="128px"
+      className="size-16 shrink-0 rounded-full object-cover object-[50%_25%]"
+    />
+  );
+}
+
+/** Jogadores, equipa técnica ou membros: fotografia, nome e função, em colunas. */
 export function PeopleList({ items }: { items: SectionItem[] }) {
+  const portraits = items.some((item) => item.photo);
   return (
     <ul className="grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((item, index) => (
-        <li key={index} className="border-b border-rule py-3">
-          <p className="text-lg font-semibold">{item.title}</p>
-          {item.detail ? <p className="text-muted">{item.detail}</p> : null}
+        <li key={index} className="flex items-center gap-4 border-b border-rule py-3">
+          {portraits ? <Portrait item={item} /> : null}
+          <div className="min-w-0">
+            <p className="text-lg font-semibold break-words">{item.title}</p>
+            {item.detail ? <p className="text-muted">{item.detail}</p> : null}
+          </div>
         </li>
       ))}
     </ul>

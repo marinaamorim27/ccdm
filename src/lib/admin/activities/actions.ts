@@ -109,10 +109,18 @@ export async function deleteActivity(_: DeleteState, fd: FormData): Promise<Dele
     .select("slug, cover_media_id")
     .eq("id", id)
     .maybeSingle();
+  const { data: people } = await supabase
+    .from("activity_section_items")
+    .select("photo_media_id, section:activity_sections!inner(activity_id)")
+    .eq("section.activity_id", id)
+    .not("photo_media_id", "is", null);
   const { data, error } = await supabase.from("activities").delete().eq("id", id).select("id");
   if (error || !data?.length) return { status: "error", message: DELETE_DENIED };
 
-  await syncMediaVisibility(supabase, [before?.cover_media_id]);
+  await syncMediaVisibility(supabase, [
+    before?.cover_media_id,
+    ...(people ?? []).map((row) => row.photo_media_id),
+  ]);
   refreshTags("activities", ...(before ? [`activity:${before.slug}`] : []));
   redirect("/admin/atividades?eliminada=1");
 }
