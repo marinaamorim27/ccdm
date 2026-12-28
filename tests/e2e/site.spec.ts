@@ -52,6 +52,15 @@ test.describe("Página inicial", () => {
     }
   });
 
+  test("o cabeçalho continua visível no topo ao percorrer a página", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    const header = page.getByRole("banner");
+    await expect(header).toBeInViewport({ ratio: 1 });
+    expect((await header.boundingBox())!.y).toBe(0);
+  });
+
   test("as propostas visuais já não existem", async ({ page }) => {
     await expectNotFound(page, "/propostas");
   });

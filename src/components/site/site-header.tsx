@@ -6,10 +6,14 @@ import { NAV_ITEMS, SITE_NAME, SITE_SHORT_NAME } from "@/lib/site";
 /**
  * Cabeçalho do site, sempre escuro: emblema na versão invertida (figura
  * clara, para se ver no fundo escuro), sigla, nome completo e navegação.
+ * Fica fixo no topo ao percorrer a página (ver scroll-padding em globals.css).
  */
 export function SiteHeader() {
   return (
-    <header className="bg-night text-on-night">
+    <header
+      data-cabecalho-fixo
+      className="sticky top-0 z-40 border-b border-on-night-muted/30 bg-night text-on-night"
+    >
       <div className="relative mx-auto flex max-w-6xl items-center justify-between gap-6 px-5 py-4 md:px-8">
         <Link href="/" className="flex min-w-0 items-center gap-3">
           <Image
@@ -42,7 +46,7 @@ export function SiteHeader() {
         <MobileMenu
           items={NAV_ITEMS}
           buttonClassName="shrink-0 border-2 border-on-night px-3 py-1.5 text-sm font-semibold"
-          panelClassName="absolute inset-x-0 top-full z-40 border-t-4 border-accent bg-night px-5 pb-6"
+          panelClassName="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-7rem)] overflow-y-auto border-t-4 border-accent bg-night px-5 pb-6"
           linkClassName="block border-b border-on-night-muted/40 py-3 text-lg font-medium text-on-night"
         />
       </div>

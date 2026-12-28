@@ -29,6 +29,12 @@ html {
   background: var(--color-paper);
 }
 
+/* O cabeçalho do site fica fixo no topo: os saltos dentro da página e o foco do
+   teclado param abaixo dele, em vez de ficarem tapados. */
+html:has([data-cabecalho-fixo]) {
+  scroll-padding-top: 7.5rem;
+}
+
 :focus-visible {
   outline: 3px solid var(--color-accent);
   outline-offset: 3px;

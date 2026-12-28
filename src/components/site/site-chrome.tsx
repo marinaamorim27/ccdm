@@ -10,7 +10,7 @@ export async function SiteChrome({ children }: { children: ReactNode }) {
     <div className="flex min-h-full flex-1 flex-col bg-night">
       <a
         href="#conteudo"
-        className="sr-only z-50 bg-accent px-4 py-2 font-semibold text-white focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
+        className="sr-only z-50 bg-accent px-4 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
         Saltar para o conteúdo
       </a>
