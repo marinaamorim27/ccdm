@@ -77,6 +77,9 @@ export default async function ActivityPage({ params }: PageProps<"/atividades/[s
   );
 }
 
+/** A barra dos separadores já tem uma linha: o primeiro da lista não leva outra. */
+const UNDER_TABS = "[&>li:first-child]:border-t-0 [&>li:first-child]:pt-0";
+
 /** "Sobre" e os separadores escolhidos no painel que têm alguma coisa para mostrar. */
 function activityTabs(activity: ActivityDetail): ActivityTab[] {
   const tabs: ActivityTab[] = [
@@ -114,10 +117,12 @@ function sectionContent(
       ) : null;
     case "agenda":
       return activity.upcomingEvents.length > 0 ? (
-        <EventList events={activity.upcomingEvents} showActivity={false} />
+        <EventList events={activity.upcomingEvents} showActivity={false} className={UNDER_TABS} />
       ) : null;
     case "noticias":
-      return activity.latestNews.length > 0 ? <NewsList news={activity.latestNews} /> : null;
+      return activity.latestNews.length > 0 ? (
+        <NewsList news={activity.latestNews} className={UNDER_TABS} />
+      ) : null;
     case "equipas":
       return activity.teams.length > 0 || items.length > 0 ? (
         <div className="space-y-8">
