@@ -38,7 +38,11 @@ export function StaffForm({
         defaultValue={values.person_id}
         options={[{ value: "", label: "Escolha…" }, ...people]}
         error={errors.person_id}
-        hint="Quem não autorizou aparecer no site não é mostrado na página da atividade."
+        hint={
+          people.length === 0
+            ? "Não há mais ninguém para escolher. Registe primeiro a pessoa em Pessoas."
+            : "Quem já é responsável desta atividade não aparece aqui. Quem não autorizou aparecer no site não é mostrado na página da atividade."
+        }
       />
       <TextField
         label="Função"

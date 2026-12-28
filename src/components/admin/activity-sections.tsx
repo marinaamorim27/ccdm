@@ -241,6 +241,10 @@ export function StaffSection({
   people: Option[];
 }) {
   const { staff, canEdit } = activity;
+  // Quem já é responsável sai da lista; ao editar, a pessoa da própria linha fica.
+  const taken = new Set(staff.map((member) => member.personId));
+  const available = (own?: string) =>
+    people.filter((person) => person.value === own || !taken.has(person.value));
   return (
     <Section
       id="responsaveis"
@@ -282,7 +286,7 @@ export function StaffSection({
                     id={member.id}
                     activityId={activity.id}
                     idPrefix={`responsavel-${member.id}`}
-                    people={people}
+                    people={available(member.personId)}
                     initial={{ person_id: member.personId, role_label: member.roleLabel }}
                   />
                   <div className="mt-4">
@@ -307,7 +311,7 @@ export function StaffSection({
             id={null}
             activityId={activity.id}
             idPrefix="novo-responsavel"
-            people={people}
+            people={available()}
             initial={{ person_id: "", role_label: "" }}
           />
         </AddBox>

@@ -563,11 +563,12 @@ test.describe("página da atividade", () => {
     const activity = await seedActivity();
     const person = unique("Coordenador");
     const personId = await seedPerson(person);
+    const { context, page } = await staffPage(browser, baseURL!, direcao!);
+    await page.goto(`/admin/atividades/${activity.id}`);
+    // Lista desatualizada: a pessoa foi acrescentada entretanto noutro separador.
     await adminClient()
       .from("activity_staff")
       .insert({ activity_id: activity.id, person_id: personId, role_label: "Coordenador" });
-    const { context, page } = await staffPage(browser, baseURL!, direcao!);
-    await page.goto(`/admin/atividades/${activity.id}`);
     const region = await openAdd(page, "Responsáveis");
     const form = region.locator("form").filter({ hasText: "Acrescentar responsável" });
     await form.getByLabel("Pessoa").selectOption({ label: person });
@@ -576,6 +577,32 @@ test.describe("página da atividade", () => {
     await expect(form.getByRole("alert")).toHaveText(
       "Esta pessoa já tem esta função nesta atividade.",
     );
+    await context.close();
+  });
+
+  test("quem já é responsável sai da lista de pessoas, menos na própria linha", async ({
+    browser,
+    baseURL,
+  }) => {
+    const activity = await seedActivity();
+    const [first, second] = [unique("Primeira pessoa"), unique("Segunda pessoa")];
+    const firstId = await seedPerson(first);
+    await seedPerson(second);
+    const { context, page } = await staffPage(browser, baseURL!, direcao!);
+    await page.goto(`/admin/atividades/${activity.id}`);
+    const region = await openAdd(page, "Responsáveis");
+    const form = region.locator("form").filter({ hasText: "Acrescentar responsável" });
+    const options = form.locator("option");
+    await form.getByLabel("Pessoa").selectOption({ label: first });
+    await form.getByLabel("Função").fill("Treinadora");
+    await form.getByRole("button", { name: "Acrescentar responsável" }).click();
+    await expect(savedSign(page)).toHaveText("Responsável acrescentado.");
+    await expect(options.filter({ hasText: first })).toHaveCount(0);
+    await expect(options.filter({ hasText: second })).toHaveCount(1);
+
+    const row = region.getByRole("listitem").filter({ hasText: first });
+    await row.getByRole("button", { name: "Editar" }).click();
+    await expect(row.getByLabel("Pessoa")).toHaveValue(firstId);
     await context.close();
   });
 
