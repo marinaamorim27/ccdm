@@ -15,7 +15,7 @@ export const PAGE_CATALOG: readonly { key: PageKey; name: string; where: string 
   {
     key: "apresentacao",
     name: "Apresentação",
-    where: "Página inicial, quando não há eventos nem notícias",
+    where: "Página inicial (resumo e fotografia), quando não há eventos nem notícias",
   },
 ];
 

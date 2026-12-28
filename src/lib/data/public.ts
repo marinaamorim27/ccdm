@@ -29,7 +29,6 @@ import type {
   Photo,
   Place,
 } from "@/lib/data/types";
-import { SITE_NAME } from "@/lib/site";
 
 /**
  * Leituras públicas do site. Usam o cliente sem sessão (o RLS só deixa ver o
@@ -720,14 +719,11 @@ export async function getHomeContent(): Promise<HomeContent> {
   else if (news.items[0]) featured = { kind: "news", item: news.items[0] };
   else {
     const intro = await getPage("apresentacao");
-    featured = intro
-      ? {
-          kind: "intro",
-          title: intro.title,
-          text: intro.summary,
-          ...(intro.photo ? { photo: intro.photo } : {}),
-        }
-      : { kind: "intro", title: SITE_NAME, text: null };
+    featured = {
+      kind: "intro",
+      text: intro?.summary ?? null,
+      ...(intro?.photo ? { photo: intro.photo } : {}),
+    };
   }
 
   return { featured, activities, events, news: news.items, contacts };

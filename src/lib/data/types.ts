@@ -138,7 +138,7 @@ export type BoardMember = { name: string; position: string; termLabel: string };
 export type HomeFeatured =
   | { kind: "event"; item: EventSummary }
   | { kind: "news"; item: NewsSummary }
-  | { kind: "intro"; title: string; text: string | null; photo?: Photo };
+  | { kind: "intro"; text: string | null; photo?: Photo };
 
 export type HomeContent = {
   featured: HomeFeatured;
