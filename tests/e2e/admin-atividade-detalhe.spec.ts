@@ -585,7 +585,7 @@ test.describe("página da atividade", () => {
     baseURL,
   }) => {
     const activity = await seedActivity();
-    const [first, second] = [unique("Primeira pessoa"), unique("Segunda pessoa")];
+    const [first, second] = [unique("Responsável um"), unique("Responsável dois")];
     const firstId = await seedPerson(first);
     await seedPerson(second);
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
