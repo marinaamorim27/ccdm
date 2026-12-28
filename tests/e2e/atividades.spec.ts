@@ -27,7 +27,7 @@ test.describe("Atividades", () => {
       "Jogadores",
       "Agenda",
       "Notícias",
-      "Equipas",
+      "Equipa",
       "Responsáveis",
       "Horários",
     ]);
@@ -43,7 +43,7 @@ test.describe("Atividades", () => {
     await expect(horarios).toContainText("20:00");
     await expect(horarios).toContainText("21:30");
     await expect(horarios).not.toContainText("Sábado");
-    await expect(await openTab("Equipas")).toContainText("Seniores (exemplo)");
+    await expect(await openTab("Equipa")).toContainText("Seniores (exemplo)");
     await expect(await openTab("Responsáveis")).toContainText("Responsável público (exemplo)");
     await expect(page.getByRole("main")).not.toContainText("Responsável privado");
     await expect(await openTab("Jogadores")).toContainText("Jogador autorizado (exemplo)");

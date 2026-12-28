@@ -9,7 +9,7 @@ import {
   TextField,
 } from "@/components/admin/form-fields";
 import { FormMessages } from "@/components/admin/form-messages";
-import type { ListKind } from "@/lib/activities/sections";
+import { needsConsent, type ListKind } from "@/lib/activities/sections";
 import {
   saveSection,
   saveSectionItem,
@@ -151,6 +151,13 @@ const TEXT: Record<
   ListKind,
   { title: string; detail: string; detailHint: string; date: string | null; add: string }
 > = {
+  equipas: {
+    title: "Nome do jogador",
+    detail: "Posição",
+    detailHint: "Por exemplo, Guarda-redes ou Médio.",
+    date: null,
+    add: "Acrescentar jogador",
+  },
   pessoas: {
     title: "Nome da pessoa",
     detail: "Função",
@@ -258,7 +265,7 @@ export function SectionItemForm({
           />
         </>
       ) : null}
-      {kind === "pessoas" ? (
+      {needsConsent(kind) ? (
         <CheckboxField
           key={`${field("autorizou")}-${values.is_public}`}
           label="Autorizou aparecer no site"

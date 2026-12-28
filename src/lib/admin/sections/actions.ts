@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import type { DeleteState } from "@/components/admin/confirm-delete";
-import { type SectionKind } from "@/lib/activities/sections";
+import { needsConsent, type SectionKind } from "@/lib/activities/sections";
 import { activityPath, parentActivity, refreshActivity } from "@/lib/admin/activities/children";
 import { CHECK_FIELDS, readUuid, type EntityFormState } from "@/lib/admin/fields";
 import { actionGuard } from "@/lib/admin/guard";
@@ -156,7 +156,7 @@ export async function saveSectionItem(_: ItemFormState, fd: FormData): Promise<I
     rating: books ? parsed.data.rating : null,
     is_next: books && parsed.data.is_next,
     // Só as pessoas precisam de autorização para aparecer no site.
-    is_public: section.kind === "pessoas" ? parsed.data.is_public : true,
+    is_public: needsConsent(section.kind) ? parsed.data.is_public : true,
   };
   if (id) {
     const { data, error } = await supabase

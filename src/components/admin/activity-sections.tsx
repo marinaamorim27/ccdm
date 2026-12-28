@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { InlineEditor } from "@/components/admin/inline-editor";
 import { MoveButtons } from "@/components/admin/move-buttons";
@@ -52,14 +53,27 @@ export function AddBox({ label, children }: { label: string; children: React.Rea
 
 export function TeamsSection({ activity }: { activity: ActivityEditable }) {
   const { teams, canEdit } = activity;
+  const playersTab = activity.sections.find((section) => section.kind === "equipas");
   return (
     <Section
       id="equipas"
-      title="Equipas"
+      title="Dados da equipa"
       intro={
-        canEdit ? "Só as equipas em atividade aparecem no site." : "Só a Direção altera as equipas."
+        canEdit
+          ? "O nome, a época e a competição. É também a equipa que se escolhe nos resultados."
+          : "Só a Direção altera a equipa."
       }
     >
+      {canEdit && playersTab ? (
+        <p className="mb-4">
+          <Link
+            href={`/admin/atividades/${activity.id}?aberto=${playersTab.id}#separadores`}
+            className="font-semibold underline underline-offset-4"
+          >
+            Acrescentar ou alterar jogadores
+          </Link>
+        </p>
+      ) : null}
       {teams.length === 0 ? <p>Ainda não há equipas.</p> : null}
       <ul className="border-t border-ink/15">
         {teams.map((team, index) => {

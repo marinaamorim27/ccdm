@@ -109,7 +109,7 @@ test.describe("página da atividade", () => {
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto(`/admin/atividades/${activity.id}`);
 
-    let region = await openAdd(page, "Equipas");
+    let region = await openAdd(page, "Dados da equipa");
     await region.getByLabel("Nome da equipa").fill(team);
     await region.getByRole("button", { name: "Acrescentar equipa" }).click();
     await expect(page.getByRole("status")).toHaveText("Equipa acrescentada.");
@@ -135,8 +135,8 @@ test.describe("página da atividade", () => {
     await expect(horarios.getByText("Terça-feira")).toBeVisible();
     await expect(horarios.getByText("18:30–20:00")).toBeVisible();
     await expect(horarios.getByText(team)).toBeVisible();
-    await site.getByRole("tab", { name: "Equipas" }).click();
-    await expect(site.getByRole("tabpanel", { name: "Equipas" }).getByText(team)).toBeVisible();
+    await site.getByRole("tab", { name: "Equipa" }).click();
+    await expect(site.getByRole("tabpanel", { name: "Equipa" }).getByText(team)).toBeVisible();
     await site.getByRole("tab", { name: "Responsáveis" }).click();
     await expect(site.getByText(person)).toBeVisible();
     await context.close();
@@ -235,6 +235,45 @@ test.describe("página da atividade", () => {
     await context.close();
   });
 
+  test("os jogadores aparecem no separador da equipa, só com autorização", async ({
+    browser,
+    baseURL,
+  }) => {
+    const activity = await seedActivity();
+    const { error } = await adminClient()
+      .from("teams")
+      .insert({ activity_id: activity.id, name: `Seniores ${tag}`, season: "2026/2027" });
+    if (error) throw error;
+    const { context, page } = await staffPage(browser, baseURL!, direcao!);
+    await page.goto(`/admin/atividades/${activity.id}`);
+    await page.getByRole("link", { name: "Acrescentar ou alterar jogadores" }).click();
+    const row = section(page, "Separadores da página")
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("button", { name: "Subir «Equipa»" }) });
+    await row.getByRole("button", { name: "Abrir" }).click();
+    const form = row.locator("form").filter({ hasText: "Acrescentar jogador" });
+    for (const [name, authorised] of [
+      ["Jogador com autorização", true],
+      ["Jogador por autorizar", false],
+    ] as const) {
+      await form.getByLabel("Nome do jogador").fill(name);
+      await form.getByLabel("Posição").fill("Médio");
+      if (authorised) await form.getByLabel("Autorizou aparecer no site").check();
+      await form.getByRole("button", { name: "Acrescentar jogador" }).click();
+      await expect(row.getByText(name, { exact: true })).toBeVisible();
+    }
+
+    const site = await context.newPage();
+    await site.goto(`/atividades/${activity.slug}`);
+    await expect(site.getByRole("tab")).toHaveText(["Sobre", "Equipa"]);
+    await site.getByRole("tab", { name: "Equipa" }).click();
+    const panel = site.getByRole("tabpanel", { name: "Equipa" });
+    await expect(panel).toContainText(`Seniores ${tag}`);
+    await expect(panel).toContainText("Jogador com autorização");
+    expect(await site.content()).not.toContain("Jogador por autorizar");
+    await context.close();
+  });
+
   test("uma pessoa sem autorização fica no painel e não aparece no site", async ({
     browser,
     baseURL,
@@ -320,7 +359,7 @@ test.describe("página da atividade", () => {
     const activity = await seedActivity();
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     await page.goto(`/admin/atividades/${activity.id}`);
-    for (const name of ["Equipas", "Separadores da página"])
+    for (const name of ["Dados da equipa", "Separadores da página"])
       await expect(section(page, name).getByRole("button", { name: "Abrir" })).toHaveCount(0);
     await expect(section(page, "Responsáveis").getByRole("button", { name: "Abrir" })).toHaveCount(
       0,
@@ -408,7 +447,7 @@ test.describe("página da atividade", () => {
 
     const direcaoSession = await staffPage(browser, baseURL!, direcao!);
     await direcaoSession.page.goto(`/admin/atividades/${activity.id}`);
-    const item = section(direcaoSession.page, "Equipas")
+    const item = section(direcaoSession.page, "Dados da equipa")
       .getByRole("listitem")
       .filter({ has: direcaoSession.page.getByRole("button", { name: `Subir «Isco ${tag}»` }) });
     await item.getByRole("button", { name: "Editar" }).click();

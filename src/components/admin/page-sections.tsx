@@ -6,6 +6,7 @@ import { SectionForm, SectionItemForm } from "@/components/admin/section-form";
 import {
   formatRating,
   isListKind,
+  isRepeatable,
   SECTION_KIND_LABEL,
   SECTION_KINDS,
   SECTION_SOURCE,
@@ -30,10 +31,12 @@ export function PageSections({
 }) {
   const { sections, canEdit } = activity;
   const used = new Set(sections.map((section) => section.kind));
-  const kinds = SECTION_KINDS.filter((kind) => isListKind(kind) || !used.has(kind)).map((kind) => ({
-    value: kind,
-    label: SECTION_KIND_LABEL[kind],
-  }));
+  const kinds = SECTION_KINDS.filter((kind) => isRepeatable(kind) || !used.has(kind)).map(
+    (kind) => ({
+      value: kind,
+      label: SECTION_KIND_LABEL[kind],
+    }),
+  );
   return (
     <Section
       id="separadores"
@@ -69,7 +72,11 @@ export function PageSections({
           return (
             <li key={section.id}>
               {canEdit ? (
-                <InlineEditor summary={summary} openInitially={section.id === openId}>
+                <InlineEditor
+                  key={section.id === openId ? "aberto" : "fechado"}
+                  summary={summary}
+                  openInitially={section.id === openId}
+                >
                   {isListKind(section.kind) ? (
                     <Items section={section} kind={section.kind} />
                   ) : null}
@@ -190,7 +197,7 @@ function Items({ section, kind }: { section: PageSectionAdmin; kind: ListKind })
           </li>
         ))}
       </ul>
-      <AddBox label="Acrescentar à lista">
+      <AddBox label={kind === "equipas" ? "Acrescentar jogador" : "Acrescentar à lista"}>
         <SectionItemForm
           key={`novo-elemento-${section.id}-${items.length}`}
           id={null}

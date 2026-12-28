@@ -119,7 +119,12 @@ function sectionContent(
     case "noticias":
       return activity.latestNews.length > 0 ? <NewsList news={activity.latestNews} /> : null;
     case "equipas":
-      return activity.teams.length > 0 ? <Teams teams={activity.teams} /> : null;
+      return activity.teams.length > 0 || items.length > 0 ? (
+        <div className="space-y-8">
+          {activity.teams.length > 0 ? <Teams teams={activity.teams} /> : null}
+          {items.length > 0 ? <PeopleList items={items} /> : null}
+        </div>
+      ) : null;
     case "responsaveis":
       return activity.staff.length > 0 ? (
         <PeopleList
