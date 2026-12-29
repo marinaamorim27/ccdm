@@ -1,10 +1,13 @@
 "use client";
 
-import { useActionState, type ComponentProps } from "react";
+import { useActionState, useState, type ComponentProps, type ReactNode } from "react";
 import { TextArea, TextField } from "@/components/admin/form-fields";
-import { FormMessages } from "@/components/admin/form-messages";
-import { SubmitButton } from "@/components/admin/form-fields";
-import { saveLocation, type LocationFormState } from "@/lib/admin/locations/actions";
+import { EditorFrame } from "@/components/admin/editor-frame";
+import {
+  deleteLocation,
+  saveLocation,
+  type LocationFormState,
+} from "@/lib/admin/locations/actions";
 import type { LocationValues } from "@/lib/admin/locations/schema";
 import { formKey } from "@/lib/admin/form-key";
 
@@ -12,17 +15,51 @@ export function LocationForm(props: ComponentProps<typeof LocationFormFields>) {
   return <LocationFormFields key={formKey(props.initial)} {...props} />;
 }
 
-function LocationFormFields({ id, initial }: { id: string | null; initial: LocationValues }) {
+function LocationFormFields({
+  id,
+  initial,
+  canDelete = false,
+  aside,
+}: {
+  id: string | null;
+  initial: LocationValues;
+  canDelete?: boolean;
+  /** Onde o local é usado. */
+  aside?: ReactNode;
+}) {
   const [state, action, pending] = useActionState<LocationFormState, FormData>(saveLocation, {
     status: "idle",
   });
   const values = state.status === "idle" ? initial : state.values;
   const errors = state.status === "error" ? state.fieldErrors : {};
 
+  const [dirty, setDirty] = useState(false);
+  const markDirty = () => setDirty(true);
+
   return (
-    <form action={action} noValidate className="flex flex-col gap-6">
-      {id ? <input type="hidden" name="id" value={id} /> : null}
-      <FormMessages error={state.status === "error" ? state.message : null} />
+    <EditorFrame
+      action={action}
+      id={id}
+      publishable={false}
+      back={{ href: "/admin/locais", label: "Locais" }}
+      heading={id ? initial.name : "Novo local"}
+      state={null}
+      error={state.status === "error" ? state.message : null}
+      pending={pending}
+      dirty={dirty}
+      onDirty={markDirty}
+      aside={aside}
+      remove={
+        id && canDelete
+          ? {
+              id,
+              title: initial.name,
+              note: "só é possível se o local não estiver a ser usado.",
+              action: deleteLocation,
+            }
+          : null
+      }
+    >
       <TextField
         label="Nome"
         name="name"
@@ -57,9 +94,6 @@ function LocationFormFields({ id, initial }: { id: string | null; initial: Locat
         error={errors.notes}
         hint="Por exemplo, por onde se entra ou onde estacionar."
       />
-      <div>
-        <SubmitButton pending={pending}>{id ? "Guardar alterações" : "Criar local"}</SubmitButton>
-      </div>
-    </form>
+    </EditorFrame>
   );
 }

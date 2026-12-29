@@ -17,11 +17,8 @@ export const metadata: Metadata = { title: "Direção", robots: { index: false, 
 
 export default function BoardPage() {
   return (
-    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
-      <h1 className="text-3xl font-bold">Direção</h1>
-      <p className="mt-2 text-muted">
-        Quem faz parte da direção, por mandato. A página «Sobre» mostra esta lista pela mesma ordem.
-      </p>
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-4xl px-4 py-8 lg:px-8">
+      <h1 className="mb-2 text-3xl font-bold">Direção</h1>
       <Suspense fallback={<p className="mt-8 text-muted">A carregar…</p>}>
         <Board />
       </Suspense>
@@ -43,7 +40,7 @@ async function Board() {
   return (
     <>
       {people.length === 0 ? (
-        <p className="mt-6">
+        <p className="mb-4">
           Primeiro registe as pessoas em{" "}
           <Link href="/admin/pessoas/nova" className="underline underline-offset-4">
             Pessoas
@@ -51,21 +48,25 @@ async function Board() {
           .
         </p>
       ) : null}
-      <div className="mt-6 border border-ink/15 bg-white px-4">
-        <InlineEditor
-          summary={<span className="font-semibold">Acrescentar membro</span>}
-          editLabel="Abrir"
-          resetOnSave
-        >
-          <BoardMemberForm
-            id={null}
-            idPrefix="novo"
-            people={people}
-            seats={seats}
-            initial={{ person_id: "", position: "", term_label: latestTerm(groups) }}
-          />
-        </InlineEditor>
-      </div>
+      <InlineEditor
+        summary={
+          <p className="max-w-xl text-muted">
+            Quem faz parte da direção, por mandato. A página «Sobre» mostra esta lista pela mesma
+            ordem.
+          </p>
+        }
+        editLabel="+ Membro"
+        add
+        resetOnSave
+      >
+        <BoardMemberForm
+          id={null}
+          idPrefix="novo"
+          people={people}
+          seats={seats}
+          initial={{ person_id: "", position: "", term_label: latestTerm(groups) }}
+        />
+      </InlineEditor>
       {groups.length === 0 ? (
         <p className="mt-8">Ainda não há membros da direção.</p>
       ) : (
@@ -74,7 +75,7 @@ async function Board() {
             <h2 className="text-xl font-semibold break-words">Mandato {group.term}</h2>
             <MovableList
               ids={group.members.map((row) => row.id)}
-              className="mt-2 border-t border-ink/15"
+              className="mt-2 border border-ink/15 bg-white px-4 [&>li:last-child>div]:border-b-0"
             >
               {group.members.map((member) => (
                 <li key={member.id}>

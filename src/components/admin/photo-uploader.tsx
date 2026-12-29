@@ -137,6 +137,14 @@ export function PhotoUploader({
             onChange={(e) => setCaption(e.target.value)}
             form="nenhum"
           />
+          <button
+            type="button"
+            onClick={submit}
+            disabled={pending}
+            className="min-h-11 self-start bg-ink px-5 font-semibold text-white disabled:opacity-50"
+          >
+            {pending ? "A carregar…" : "Carregar"}
+          </button>
         </>
       ) : null}
       {state.status === "ok" ? (
@@ -149,14 +157,6 @@ export function PhotoUploader({
           {state.message}
         </p>
       ) : null}
-      <button
-        type="button"
-        onClick={submit}
-        disabled={pending || !file}
-        className="min-h-11 self-start bg-ink px-5 font-semibold text-white disabled:opacity-50"
-      >
-        {pending ? "A carregar…" : "Carregar"}
-      </button>
     </div>
   );
 }

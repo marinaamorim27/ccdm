@@ -44,9 +44,8 @@ async function contactRows(label: string) {
 }
 
 async function newContactForm(page: Page) {
-  const form = page.getByRole("region", { name: "Novo contacto" });
-  await form.getByRole("button", { name: "Abrir" }).click();
-  return form;
+  await page.getByRole("button", { name: "+ Contacto" }).click();
+  return page.getByRole("region", { name: "Novo contacto" });
 }
 
 test.describe("contactos", () => {

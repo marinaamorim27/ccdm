@@ -6,6 +6,7 @@ import { captureAction, replayAction } from "./support/actions";
 import {
   createStaff,
   hasNoHorizontalScroll,
+  openMoreOptions,
   removeStaff,
   staffPage,
   type StaffUser,
@@ -57,7 +58,7 @@ test.describe("pessoas", () => {
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto("/admin/pessoas/nova");
     await page.getByLabel("Nome").fill(name);
-    await page.getByRole("button", { name: "Criar pessoa" }).click();
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/pessoas\?guardado=save$/);
     await page.getByRole("link", { name }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
@@ -75,7 +76,7 @@ test.describe("pessoas", () => {
     await page.reload();
     await expect(page.getByText(`Direção: Vogal (Mandato ${tag})`).first()).toBeVisible();
     await page.getByLabel("Autorizou aparecer no site").check();
-    await page.getByRole("button", { name: "Guardar alterações" }).click();
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
     await expect.poll(async () => (await personRow(id))?.is_public).toBe(true);
     await expect(page).toHaveURL(/\/admin\/pessoas\?guardado=save$/);
     await page.getByRole("link", { name }).click();
@@ -99,7 +100,7 @@ test.describe("pessoas", () => {
     await direcaoSession.page.getByLabel("Nome").fill(`Alterado ${tag}`);
     const captured = await captureAction(
       direcaoSession.page,
-      () => direcaoSession.page.getByRole("button", { name: "Guardar alterações" }).click(),
+      () => direcaoSession.page.getByRole("button", { name: "Guardar", exact: true }).click(),
       (body) => body.replaceAll(decoy, target),
     );
 
@@ -164,6 +165,7 @@ test.describe("pessoas", () => {
 
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto(`/admin/pessoas/${id}`);
+    await openMoreOptions(page);
     await page.getByRole("button", { name: "Eliminar" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("Também sai de:")).toBeVisible();

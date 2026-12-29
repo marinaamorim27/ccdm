@@ -5,6 +5,7 @@ import { captureAction, replayAction } from "./support/actions";
 import {
   createStaff,
   hasNoHorizontalScroll,
+  openMoreOptions,
   removeStaff,
   staffPage,
   type StaffUser,
@@ -53,19 +54,19 @@ test.describe("locais", () => {
     await page.goto("/admin/locais/novo");
     await page.getByLabel("Nome").fill(name);
     await page.getByLabel("Ligação para o mapa (opcional)").fill("http://mapa.exemplo");
-    await page.getByRole("button", { name: "Criar local" }).click();
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
     await expect(page.getByText("Use um endereço que comece por https://.")).toBeVisible();
     await expect(page.getByLabel("Nome")).toHaveValue(name);
 
     await page.getByLabel("Ligação para o mapa (opcional)").fill("https://mapa.exemplo/campo");
-    await page.getByRole("button", { name: "Criar local" }).click();
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
     await expect(page.getByRole("status")).toHaveText("Guardado.");
     await expect(page).toHaveURL(/\/admin\/locais\?guardado=save$/);
     await page.getByRole("link", { name }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 
     await page.getByLabel("Morada (opcional)").fill(`Rua do Campo ${tag}`);
-    await page.getByRole("button", { name: "Guardar alterações" }).click();
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/locais\?guardado=save$/);
     await expect(page.getByText(`Rua do Campo ${tag}`)).toBeVisible();
     await context.close();
@@ -85,6 +86,7 @@ test.describe("locais", () => {
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto(`/admin/locais/${id}`);
     await expect(page.getByRole("link", { name: `Atividade: ${activityName}` })).toBeVisible();
+    await openMoreOptions(page);
     await page.getByRole("button", { name: "Eliminar" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Eliminar" }).click();
@@ -99,6 +101,7 @@ test.describe("locais", () => {
     const id = await seedLocation(name);
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto(`/admin/locais/${id}`);
+    await openMoreOptions(page);
     await page.getByRole("button", { name: "Eliminar" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Eliminar" }).click();
     await expect(page).toHaveURL(/\/admin\/locais\?eliminado=1$/);
@@ -123,6 +126,7 @@ test.describe("locais", () => {
     // chegar ao servidor e trocado para o local protegido.
     const direcaoSession = await staffPage(browser, baseURL!, direcao!);
     await direcaoSession.page.goto(`/admin/locais/${decoy}`);
+    await openMoreOptions(direcaoSession.page);
     await direcaoSession.page.getByRole("button", { name: "Eliminar" }).click();
     const captured = await captureAction(
       direcaoSession.page,

@@ -5,6 +5,7 @@ import { captureAction, replayAction } from "./support/actions";
 import {
   createStaff,
   hasNoHorizontalScroll,
+  openMoreOptions,
   removeStaff,
   staffPage,
   type StaffUser,
@@ -75,6 +76,7 @@ test.describe.serial("página Instalações", () => {
   test("Retirar do site volta a mostrar «em preparação»", async ({ browser, baseURL }) => {
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto("/admin/paginas/instalacoes");
+    await openMoreOptions(page);
     await page.getByRole("button", { name: "Retirar do site" }).click();
     await expect(page.getByRole("status").first()).toHaveText("Retirado do site.");
     expect((await pageRow("instalacoes"))?.status).toBe("draft");

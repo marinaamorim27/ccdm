@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { EditorCard } from "@/components/admin/editor-frame";
 import { MediaEditForm } from "@/components/admin/media-edit-form";
 import { photoLabel } from "@/lib/admin/media/options";
-import { deleteMedia } from "@/lib/admin/media/actions";
 import { getMediaAdmin } from "@/lib/admin/media/queries";
 import { requireStaff } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -16,11 +15,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export default function PhotoPage(props: PageProps<"/admin/fotografias/[id]">) {
   return (
-    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8">
-      <Link href="/admin/fotografias" className="underline underline-offset-4">
-        Voltar às fotografias
-      </Link>
-      <Suspense fallback={<p className="mt-8 text-muted">A carregar…</p>}>
+    <main id="conteudo" tabIndex={-1} className="w-full">
+      <Suspense fallback={<p className="px-4 py-8 text-muted lg:px-8">A carregar…</p>}>
         <Detail params={props.params} />
       </Suspense>
     </main>
@@ -35,55 +31,50 @@ async function Detail({ params }: { params: PageProps<"/admin/fotografias/[id]">
   if (!photo) notFound();
 
   return (
-    <>
-      <h1 className="mt-4 text-3xl font-bold break-words">Fotografia</h1>
-      <div className="mt-6 grid gap-8 md:grid-cols-2">
-        <div>
-          {photo.url ? (
-            // eslint-disable-next-line @next/next/no-img-element -- URL assinado de curta duração (fotografia privada)
-            <img
-              src={photo.url}
-              alt={photoLabel(photo.alt)}
-              width={photo.width ?? undefined}
-              height={photo.height ?? undefined}
-              className="h-auto w-full border border-ink/15"
-            />
-          ) : null}
-          <p className="mt-2 text-sm text-muted">
-            {photo.isPublic
-              ? "Visível no site (usada em conteúdo publicado)."
-              : "Privada: não está visível no site."}
-          </p>
-        </div>
-        <div className="flex flex-col gap-8">
-          <MediaEditForm id={photo.id} caption={photo.caption} />
-          <section aria-labelledby="usos">
-            <h2 id="usos" className="font-semibold">
-              Onde está a ser usada
-            </h2>
-            {photo.uses.length === 0 ? (
-              <p className="mt-2 text-muted">Não está a ser usada.</p>
-            ) : (
-              <ul className="mt-2 flex flex-col gap-1">
-                {photo.uses.map((use) => (
-                  <li key={`${use.table}:${use.id}`}>
-                    {use.href ? (
-                      <Link href={use.href} className="underline underline-offset-4">
-                        {use.label}
-                      </Link>
-                    ) : (
-                      use.label
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-          {photo.canDelete ? (
-            <ConfirmDelete title={photoLabel(photo.alt)} id={photo.id} action={deleteMedia} />
-          ) : null}
-        </div>
+    <MediaEditForm
+      id={photo.id}
+      caption={photo.caption}
+      title={photoLabel(photo.alt)}
+      canDelete={photo.canDelete}
+      uses={
+        <EditorCard title="Onde está a ser usada">
+          {photo.uses.length === 0 ? (
+            <p className="text-muted">Não está a ser usada.</p>
+          ) : (
+            <ul className="flex flex-col gap-1">
+              {photo.uses.map((use) => (
+                <li key={`${use.table}:${use.id}`}>
+                  {use.href ? (
+                    <Link href={use.href} className="underline underline-offset-4">
+                      {use.label}
+                    </Link>
+                  ) : (
+                    use.label
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </EditorCard>
+      }
+    >
+      <div>
+        {photo.url ? (
+          // eslint-disable-next-line @next/next/no-img-element -- URL assinado de curta duração (fotografia privada)
+          <img
+            src={photo.url}
+            alt={photoLabel(photo.alt)}
+            width={photo.width ?? undefined}
+            height={photo.height ?? undefined}
+            className="h-auto w-full border border-ink/15"
+          />
+        ) : null}
+        <p className="mt-2 text-sm text-muted">
+          {photo.isPublic
+            ? "Visível no site (usada em conteúdo publicado)."
+            : "Privada: não está visível no site."}
+        </p>
       </div>
-    </>
+    </MediaEditForm>
   );
 }

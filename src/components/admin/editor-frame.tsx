@@ -48,7 +48,7 @@ export function EditorCard({ title, children }: { title?: string; children: Reac
 }
 
 /**
- * Moldura das páginas de edição de conteúdos com publicação: barra com os
+ * Moldura das páginas de edição: barra com os
  * botões de gravar (em cima no computador, em baixo no telemóvel), o que se
  * escreve à esquerda, o que acompanha à direita e o que é raro em "Mais opções".
  *
@@ -62,6 +62,7 @@ export function EditorFrame({
   heading,
   state,
   view,
+  publishable = true,
   error,
   aside,
   children,
@@ -85,25 +86,28 @@ export function EditorFrame({
   id: string | null;
   back: { href: string; label: string };
   heading: string;
-  /** `null` para um conteúdo ainda não gravado. */
+  /** `null` para um conteúdo ainda não gravado ou que não se publica. */
   state: DisplayStatus | null;
+  /** Falso para o que só se guarda (pessoas, locais, fotografias): um botão, sem estados. */
+  publishable?: boolean;
   /** Ligação para ver no site ou pré-visualizar. */
   view?: ReactNode;
   error: string | null;
-  aside: ReactNode;
+  aside?: ReactNode;
   children: ReactNode;
-  more: ReactNode;
+  more?: ReactNode;
   /** O que está em "Mais opções" além de agendar, retirar e eliminar. */
-  moreSummary: string;
+  moreSummary?: string;
   /** Há um erro num campo de "Mais opções": abre para se ver. */
   moreError?: boolean;
-  publishedLabel: string | null;
+  publishedLabel?: string | null;
   pending: boolean;
   dirty: boolean;
   onDirty: () => void;
   onSubmit?: () => void;
   scheduleError?: string;
-  scheduleDefault: { date: string; time: string };
+  /** Sem isto não se pode agendar (os resultados não têm data de publicação). */
+  scheduleDefault?: { date: string; time: string };
   remove?: EditorRemoval | null;
   /** Aviso no topo (por exemplo, "Galeria criada"). */
   notice?: ReactNode;
@@ -125,6 +129,9 @@ export function EditorFrame({
   const dialogId = `${uid}-eliminar`;
   const formId = detached?.formId ?? `${uid}-formulario`;
   const showForm = tabs?.active ?? true;
+  const canSchedule = publishable && scheduleDefault !== undefined && !readOnly;
+  const canUnpublish = live && !readOnly;
+  const hasMore = Boolean(more || publishedLabel || canSchedule || canUnpublish || remove);
   useUnsavedWarning(dirty);
 
   const bar = (
@@ -161,11 +168,11 @@ export function EditorFrame({
             name="intent"
             value="save"
             disabled={pending}
-            className={state === "publicado" ? primary : secondary}
+            className={!publishable || state === "publicado" ? primary : secondary}
           >
-            {live ? "Guardar" : "Guardar rascunho"}
+            {!publishable || live ? "Guardar" : "Guardar rascunho"}
           </button>
-          {state !== "publicado" ? (
+          {publishable && state !== "publicado" ? (
             <button
               type="submit"
               name="intent"
@@ -202,106 +209,112 @@ export function EditorFrame({
       >
         <div className="flex min-w-0 flex-col gap-6">{children}</div>
         <div className="flex min-w-0 flex-col gap-4 lg:row-span-2">{aside}</div>
-        <details
-          open={moreError || Boolean(scheduleError)}
-          className="min-w-0 border border-ink/15 bg-white px-4 py-2 lg:col-start-1"
-        >
-          <summary className="min-h-11 cursor-pointer content-center">
-            <span className="font-medium">Mais opções</span>{" "}
-            <span className="text-sm text-muted">
-              {[
-                moreSummary,
-                readOnly ? null : "agendar",
-                live && !readOnly ? "retirar do site" : null,
-                remove ? "eliminar" : null,
-              ]
-                .filter(Boolean)
-                .join(", ")}
-            </span>
-          </summary>
-          <div className="mt-3 flex flex-col gap-5 pb-3">
-            {more}
-            {publishedLabel ? (
-              <p>
-                <span className="font-medium">Data de publicação:</span> {publishedLabel}
-              </p>
-            ) : null}
-            {readOnly ? null : (
-              <>
-                {showSchedule ? (
-                  <fieldset className="flex flex-col gap-3 border-t border-ink/15 pt-4">
-                    <legend className="sr-only">Agendar publicação</legend>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <TextField
-                        label="Publicar no dia"
-                        form={formId}
-                        name="schedule_date"
-                        type="date"
-                        required
-                        defaultValue={scheduleDefault.date}
-                        error={scheduleError}
-                      />
-                      <TextField
-                        label="Publicar à hora"
-                        form={formId}
-                        name="schedule_time"
-                        type="time"
-                        required
-                        defaultValue={scheduleDefault.time}
-                      />
-                    </div>
-                    <p className="text-sm text-muted">
-                      A fotografia de capa fica pública a partir de agora.
-                    </p>
-                    <div className="flex flex-wrap gap-4">
+        {hasMore ? (
+          <details
+            open={moreError || Boolean(scheduleError)}
+            className="min-w-0 border border-ink/15 bg-white px-4 py-2 lg:col-start-1"
+          >
+            <summary className="min-h-11 cursor-pointer content-center">
+              <span className="font-medium">Mais opções</span>{" "}
+              <span className="text-sm text-muted">
+                {[
+                  moreSummary,
+                  canSchedule ? "agendar" : null,
+                  canUnpublish ? "retirar do site" : null,
+                  remove ? "eliminar" : null,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              </span>
+            </summary>
+            <div className="mt-3 flex flex-col gap-5 pb-3">
+              {more}
+              {publishedLabel ? (
+                <p>
+                  <span className="font-medium">Data de publicação:</span> {publishedLabel}
+                </p>
+              ) : null}
+              {readOnly ? null : (
+                <>
+                  {canSchedule && showSchedule ? (
+                    <fieldset className="flex flex-col gap-3 border-t border-ink/15 pt-4">
+                      <legend className="sr-only">Agendar publicação</legend>
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <TextField
+                          label="Publicar no dia"
+                          form={formId}
+                          name="schedule_date"
+                          type="date"
+                          required
+                          defaultValue={scheduleDefault?.date}
+                          error={scheduleError}
+                        />
+                        <TextField
+                          label="Publicar à hora"
+                          form={formId}
+                          name="schedule_time"
+                          type="time"
+                          required
+                          defaultValue={scheduleDefault?.time}
+                        />
+                      </div>
+                      <p className="text-sm text-muted">
+                        A fotografia de capa fica pública a partir de agora.
+                      </p>
+                      <div className="flex flex-wrap gap-4">
+                        <button
+                          form={formId}
+                          type="submit"
+                          name="intent"
+                          value="schedule"
+                          disabled={pending}
+                          className="min-h-11 bg-ink px-5 font-semibold text-white disabled:opacity-60"
+                        >
+                          Agendar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setScheduling(false)}
+                          className={quiet}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </fieldset>
+                  ) : null}
+                  <div className="flex flex-wrap gap-x-6 gap-y-1 border-t border-ink/15 pt-3">
+                    {showSchedule || !canSchedule ? null : (
+                      <button
+                        type="button"
+                        onClick={() => setScheduling(true)}
+                        disabled={pending || !ready}
+                        className={quiet}
+                      >
+                        Agendar…
+                      </button>
+                    )}
+                    {live ? (
                       <button
                         form={formId}
                         type="submit"
                         name="intent"
-                        value="schedule"
+                        value="unpublish"
                         disabled={pending}
-                        className="min-h-11 bg-ink px-5 font-semibold text-white disabled:opacity-60"
+                        className={quiet}
                       >
-                        Agendar
+                        Retirar do site
                       </button>
-                      <button type="button" onClick={() => setScheduling(false)} className={quiet}>
-                        Cancelar
-                      </button>
-                    </div>
-                  </fieldset>
-                ) : null}
-                <div className="flex flex-wrap gap-x-6 gap-y-1 border-t border-ink/15 pt-3">
-                  {showSchedule ? null : (
-                    <button
-                      type="button"
-                      onClick={() => setScheduling(true)}
-                      disabled={pending || !ready}
-                      className={quiet}
-                    >
-                      Agendar…
-                    </button>
-                  )}
-                  {live ? (
-                    <button
-                      form={formId}
-                      type="submit"
-                      name="intent"
-                      value="unpublish"
-                      disabled={pending}
-                      className={quiet}
-                    >
-                      Retirar do site
-                    </button>
-                  ) : null}
-                  {remove ? (
-                    <OpenDialogButton dialogId={dialogId}>Eliminar</OpenDialogButton>
-                  ) : null}
-                </div>
-              </>
-            )}
-            {remove ? <p className="text-sm text-muted">Eliminar: {remove.note}</p> : null}
-          </div>
-        </details>
+                    ) : null}
+                    {remove ? (
+                      <OpenDialogButton dialogId={dialogId}>Eliminar</OpenDialogButton>
+                    ) : null}
+                  </div>
+                </>
+              )}
+              {remove ? <p className="text-sm text-muted">Eliminar: {remove.note}</p> : null}
+            </div>
+          </details>
+        ) : null}
       </fieldset>
     </div>
   );

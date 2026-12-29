@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { ResultForm } from "@/components/admin/result-form";
-import { StatusBadge } from "@/components/admin/status-badge";
 import { isUuid } from "@/lib/admin/fields";
-import { deleteResult } from "@/lib/admin/results/actions";
 import { getResultAdmin, teamOptionGroups } from "@/lib/admin/results/queries";
 import { requireStaff } from "@/lib/auth/session";
 import { formatNewsDate } from "@/lib/format/dates";
@@ -16,11 +12,8 @@ export const metadata: Metadata = { title: "Resultado", robots: { index: false, 
 
 export default function EditResultPage(props: PageProps<"/admin/resultados/[id]">) {
   return (
-    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
-      <Link href="/admin/resultados" className="underline underline-offset-4">
-        Voltar aos resultados
-      </Link>
-      <Suspense fallback={<p className="mt-8 text-muted">A carregar…</p>}>
+    <main id="conteudo" tabIndex={-1} className="w-full">
+      <Suspense fallback={<p className="px-4 py-8 text-muted lg:px-8">A carregar…</p>}>
         <Editor params={props.params} />
       </Suspense>
     </main>
@@ -43,24 +36,13 @@ async function Editor({ params }: Pick<PageProps<"/admin/resultados/[id]">, "par
   const title = `${teamName}, ${formatNewsDate(`${result.values.played_on}T12:00:00Z`)}`;
 
   return (
-    <>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl font-bold">Resultado</h1>
-        <StatusBadge status={result.display} />
-      </div>
-      <div className="mt-6">
-        <ResultForm id={result.id} status={result.status} teams={teams} initial={result.values} />
-      </div>
-      {result.canDelete ? (
-        <section aria-labelledby="eliminar" className="mt-10 border-t border-ink/15 pt-6">
-          <h2 id="eliminar" className="font-semibold">
-            Eliminar resultado
-          </h2>
-          <div className="mt-3">
-            <ConfirmDelete title={title} id={result.id} action={deleteResult} />
-          </div>
-        </section>
-      ) : null}
-    </>
+    <ResultForm
+      id={result.id}
+      display={result.display}
+      heading={title}
+      canDelete={result.canDelete}
+      teams={teams}
+      initial={result.values}
+    />
   );
 }

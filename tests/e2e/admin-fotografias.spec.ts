@@ -5,6 +5,7 @@ import { adminClient } from "../support/supabase";
 import {
   createStaff,
   hasNoHorizontalScroll,
+  openMoreOptions,
   removeStaff,
   staffPage,
   type StaffUser,
@@ -166,6 +167,7 @@ test.describe("Fotografias", () => {
     createdNews.push(news!.id);
     await page.goto(`/admin/fotografias/${mediaId}`);
     await expect(page.getByRole("link", { name: `Notícia: ${title}` })).toBeVisible();
+    await openMoreOptions(page);
     await page.getByRole("button", { name: "Eliminar" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Eliminar" }).click();
     await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
@@ -180,6 +182,7 @@ test.describe("Fotografias", () => {
     const alt = `Para eliminar ${randomUUID().slice(0, 8)}`;
     await uploadPhoto(page, alt);
     await page.getByRole("link", { name: alt }).click();
+    await openMoreOptions(page);
     await page.getByRole("button", { name: "Eliminar" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Eliminar" }).click();
     await expect(page).toHaveURL(/\/admin\/fotografias\?eliminada=1$/);

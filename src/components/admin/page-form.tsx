@@ -2,13 +2,13 @@
 
 import { useActionState, useState, type ComponentProps } from "react";
 import { TextArea, TextField } from "@/components/admin/form-fields";
-import { FormMessages } from "@/components/admin/form-messages";
+import { EditorCard, EditorFrame, PublicLink } from "@/components/admin/editor-frame";
 import { PhotoPicker } from "@/components/admin/photo-picker";
-import { PublishControls } from "@/components/admin/publish-controls";
+import { PreviewLink } from "@/components/admin/preview-link";
 import { RichTextEditor } from "@/components/admin/rich-text-editor";
 import type { PhotoOption } from "@/lib/admin/media/options";
 import { savePage, type PageFormState } from "@/lib/admin/pages/actions";
-import type { PageKey } from "@/lib/admin/pages/catalog";
+import { pagePublicPath, type PageKey } from "@/lib/admin/pages/catalog";
 import type { PageValues } from "@/lib/admin/pages/schema";
 import type { DisplayStatus } from "@/lib/admin/status";
 import type { RichTextDoc } from "@/lib/richtext/schema";
@@ -20,6 +20,8 @@ export function PageForm(props: ComponentProps<typeof PageFormFields>) {
 
 function PageFormFields({
   pageKey,
+  name,
+  where,
   initial,
   body,
   cover,
@@ -27,6 +29,9 @@ function PageFormFields({
   publishedLabel,
 }: {
   pageKey: PageKey;
+  name: string;
+  /** Em que página do site aparece. */
+  where: string;
   initial: PageValues;
   body: RichTextDoc;
   cover: PhotoOption | null;
@@ -43,39 +48,59 @@ function PageFormFields({
   const errors = state.status === "error" ? state.fieldErrors : {};
 
   return (
-    <form action={action} onInput={markDirty} noValidate className="flex flex-col gap-6">
-      <input type="hidden" name="key" value={pageKey} />
-      <FormMessages error={state.status === "error" ? state.message : null} />
-      <TextField
-        label="Título"
-        name="title"
-        required
-        maxLength={200}
-        defaultValue={values.title}
-        error={errors.title}
-      />
-      <TextArea
-        label="Resumo"
-        name="summary"
-        rows={3}
-        maxLength={300}
-        defaultValue={values.summary}
-        hint="Aparece em destaque antes do texto. Até 300 caracteres."
-        error={errors.summary}
-      />
-      <RichTextEditor name="body" initial={body} error={errors.body} />
-      <PhotoPicker name="cover_media_id" initial={cover} onChange={markDirty} />
-      {errors.cover_media_id ? (
-        <p className="text-sm font-medium text-accent-ink">{errors.cover_media_id}</p>
-      ) : null}
-      <details
-        open={Boolean(errors.seo_title || errors.seo_description)}
-        className="border border-ink/15 bg-white px-4 py-3"
-      >
-        <summary className="min-h-11 cursor-pointer content-center font-medium">
-          Mais opções
-        </summary>
-        <div className="mt-3 flex flex-col gap-4">
+    <EditorFrame
+      action={action}
+      id={null}
+      back={{ href: "/admin/paginas", label: "Páginas" }}
+      heading={name}
+      state={display}
+      view={
+        display === "publicado" ? (
+          <PublicLink href={pagePublicPath(pageKey)} />
+        ) : display && pageKey !== "apresentacao" ? (
+          <PreviewLink kind="pagina" id={pageKey} />
+        ) : null
+      }
+      error={state.status === "error" ? state.message : null}
+      pending={pending}
+      dirty={dirty}
+      onDirty={markDirty}
+      scheduleError={errors.schedule_date}
+      scheduleDefault={{ date: values.schedule_date, time: values.schedule_time }}
+      publishedLabel={publishedLabel}
+      moreError={Boolean(errors.summary || errors.seo_title || errors.seo_description)}
+      moreSummary="Resumo, texto para pesquisa"
+      aside={
+        <>
+          <EditorCard>
+            <PhotoPicker name="cover_media_id" initial={cover} onChange={markDirty} wide />
+            {errors.cover_media_id ? (
+              <p className="text-sm font-medium text-accent-ink">{errors.cover_media_id}</p>
+            ) : null}
+          </EditorCard>
+          <EditorCard title="Onde aparece">
+            <p>{where}.</p>
+            {display === null ? <p className="text-muted">Ainda não escrita.</p> : null}
+            {pageKey === "apresentacao" && display !== "publicado" ? (
+              <p className="text-sm text-muted">
+                Só aparece na página inicial quando não há eventos nem notícias, por isso não tem
+                pré-visualização.
+              </p>
+            ) : null}
+          </EditorCard>
+        </>
+      }
+      more={
+        <>
+          <TextArea
+            label="Resumo"
+            name="summary"
+            rows={3}
+            maxLength={300}
+            defaultValue={values.summary}
+            hint="Aparece em destaque antes do texto. Até 300 caracteres."
+            error={errors.summary}
+          />
           <TextField
             label="Título para pesquisa"
             name="seo_title"
@@ -92,20 +117,19 @@ function PageFormFields({
             defaultValue={values.seo_description}
             error={errors.seo_description}
           />
-          {publishedLabel ? (
-            <p>
-              <span className="font-medium">Data de publicação:</span> {publishedLabel}
-            </p>
-          ) : null}
-        </div>
-      </details>
-      <PublishControls
-        state={display}
-        pending={pending}
-        dirty={dirty}
-        scheduleError={errors.schedule_date}
-        scheduleDefault={{ date: values.schedule_date, time: values.schedule_time }}
+        </>
+      }
+    >
+      <input type="hidden" name="key" value={pageKey} />
+      <TextField
+        label="Título"
+        name="title"
+        required
+        maxLength={200}
+        defaultValue={values.title}
+        error={errors.title}
       />
-    </form>
+      <RichTextEditor name="body" initial={body} error={errors.body} />
+    </EditorFrame>
   );
 }

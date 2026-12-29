@@ -5,6 +5,7 @@ import { captureAction, replayAction } from "./support/actions";
 import {
   createStaff,
   hasNoHorizontalScroll,
+  openMoreOptions,
   removeStaff,
   staffPage,
   type StaffUser,
@@ -125,6 +126,7 @@ test.describe("resultados", () => {
     await page.getByRole("button", { name: "Publicar" }).click();
     await expect(page.getByText("Publicado.")).toBeVisible();
     await page.getByRole("link").filter({ hasText: opponent }).first().click();
+    await openMoreOptions(page);
     await page.getByRole("button", { name: "Retirar do site" }).click();
     await expect(page.getByText("Retirado do site.")).toBeVisible();
 
@@ -160,6 +162,7 @@ test.describe("resultados", () => {
     await expect(page.getByRole("button", { name: "Eliminar" })).toHaveCount(0);
 
     await page.goto(`/admin/resultados/${own}`);
+    await openMoreOptions(page);
     await page.getByRole("button", { name: "Eliminar" }).click();
     const captured = await captureAction(
       page,

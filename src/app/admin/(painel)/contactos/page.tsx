@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { ContactForm } from "@/components/admin/contact-form";
 import { InlineEditor } from "@/components/admin/inline-editor";
+import { Section } from "@/components/admin/list-section";
 import { MovableList } from "@/components/admin/movable-list";
 import { MoveButtons } from "@/components/admin/move-buttons";
 import { deleteContact, moveContact } from "@/lib/admin/contacts/actions";
@@ -15,11 +16,8 @@ export const metadata: Metadata = { title: "Contactos", robots: { index: false, 
 
 export default function ContactsAdminPage() {
   return (
-    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
-      <h1 className="text-3xl font-bold">Contactos</h1>
-      <p className="mt-2 text-muted">
-        Os contactos do clube, pela ordem em que aparecem na página «Contactos» e no rodapé.
-      </p>
+    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-4xl px-4 py-8 lg:px-8">
+      <h1 className="mb-2 text-3xl font-bold">Contactos</h1>
       <Suspense fallback={<p className="mt-8 text-muted">A carregar…</p>}>
         <Contacts />
       </Suspense>
@@ -31,11 +29,27 @@ async function Contacts() {
   await requireStaff("direcao");
   const contacts = await listContactsAdmin(await createClient());
   return (
-    <>
+    <Section
+      id="contactos-clube"
+      title="Contactos do clube"
+      intro="Pela ordem em que aparecem na página «Contactos» e no rodapé."
+      add={{
+        label: "+ Contacto",
+        form: (
+          <section aria-label="Novo contacto">
+            <ContactForm
+              id={null}
+              idPrefix="novo"
+              initial={{ kind: "email", label: "", value: "", url: "", is_public: "on" }}
+            />
+          </section>
+        ),
+      }}
+    >
       {contacts.length === 0 ? (
-        <p className="mt-8">Ainda não há contactos. Acrescente o primeiro abaixo.</p>
+        <p className="py-4">Ainda não há contactos.</p>
       ) : (
-        <MovableList ids={contacts.map((row) => row.id)} className="mt-6 border-t border-ink/15">
+        <MovableList ids={contacts.map((row) => row.id)}>
           {contacts.map((contact) => (
             <li key={contact.id}>
               <InlineEditor
@@ -78,19 +92,6 @@ async function Contacts() {
           ))}
         </MovableList>
       )}
-      <section aria-label="Novo contacto" className="mt-8 border border-ink/15 bg-white px-4">
-        <InlineEditor
-          summary={<h2 className="text-xl font-semibold">Novo contacto</h2>}
-          editLabel="Abrir"
-          resetOnSave
-        >
-          <ContactForm
-            id={null}
-            idPrefix="novo"
-            initial={{ kind: "email", label: "", value: "", url: "", is_public: "on" }}
-          />
-        </InlineEditor>
-      </section>
-    </>
+    </Section>
   );
 }

@@ -51,7 +51,7 @@ async function aboutOrder(page: Page, names: string[]) {
 }
 
 async function addMember(page: Page, name: string, position: string) {
-  await page.getByRole("button", { name: "Abrir" }).click();
+  await page.getByRole("button", { name: "+ Membro" }).click();
   await page.locator("#novo-mandato").fill(term);
   await page.getByLabel("Pessoa").first().selectOption({ label: name });
   await page.locator("#novo-cargo").fill(position);
@@ -86,7 +86,7 @@ test.describe.serial("direção", () => {
   }) => {
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto("/admin/direcao");
-    await page.getByRole("button", { name: "Abrir" }).click();
+    await page.getByRole("button", { name: "+ Membro" }).click();
     const options = page.locator("#novo-pessoa option");
     await page.locator("#novo-mandato").fill(term);
     await expect(options.filter({ hasText: ana })).toHaveCount(0);

@@ -170,6 +170,56 @@ test.describe("painel", () => {
     await context.close();
   });
 
+  test("edição de resultado, pessoa, local e página, contactos e direção", async ({
+    browser,
+    baseURL,
+  }) => {
+    test.setTimeout(120_000);
+    const db = adminClient();
+    const read = async (table: "teams" | "people" | "locations") =>
+      (await db.from(table).select("id").order("created_at").limit(1).single()).data!.id;
+    const [team, person, location] = await Promise.all([
+      read("teams"),
+      read("people"),
+      read("locations"),
+    ]);
+    // Rascunho: não aparece no site nem interfere com os outros testes.
+    const { data: draft, error } = await db
+      .from("results")
+      .insert({ team_id: team, played_on: "2026-12-01", score_for: 1, score_against: 0 })
+      .select("id")
+      .single();
+    if (error) throw error;
+    const result = draft.id;
+    const { context, page } = await adminPage(browser, baseURL!, admin!);
+    for (const width of [360, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of [
+        `/admin/resultados/${result}`,
+        `/admin/pessoas/${person}`,
+        `/admin/locais/${location}`,
+        "/admin/paginas/missao",
+      ]) {
+        await page.goto(path);
+        await expect(page.getByRole("button", { name: "Guardar" }).first()).toBeVisible();
+        await openMoreOptions(page);
+        await expectNoA11yViolations(page, `${path} a ${width} px`);
+        expect.soft(await hasNoHorizontalScroll(page), path).toBe(true);
+      }
+      for (const [path, add] of [
+        ["/admin/contactos", "+ Contacto"],
+        ["/admin/direcao", "+ Membro"],
+      ]) {
+        await page.goto(path);
+        await page.getByRole("button", { name: add }).click();
+        await expectNoA11yViolations(page, `${path} a ${width} px`);
+        expect.soft(await hasNoHorizontalScroll(page), path).toBe(true);
+      }
+    }
+    await db.from("results").delete().eq("id", result);
+    await context.close();
+  });
+
   test("formulário com erro e diálogo de eliminar aberto", async ({ browser, baseURL }) => {
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     await page.goto("/admin/noticias/nova");

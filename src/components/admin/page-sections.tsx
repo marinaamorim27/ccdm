@@ -1,4 +1,5 @@
-import { AddBox, Section } from "@/components/admin/activity-sections";
+import { AddBox } from "@/components/admin/activity-sections";
+import { Section } from "@/components/admin/list-section";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { InlineEditor } from "@/components/admin/inline-editor";
 import { MovableList } from "@/components/admin/movable-list";
