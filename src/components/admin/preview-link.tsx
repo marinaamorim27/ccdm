@@ -10,7 +10,7 @@ export function PreviewLink({ kind, id }: { kind: PreviewKind; id: string }) {
       href={`/api/pre-visualizar?tipo=${kind}&id=${encodeURIComponent(id)}`}
       target="_blank"
       rel="noreferrer"
-      className="underline underline-offset-4"
+      className="inline-flex min-h-11 items-center underline underline-offset-4"
     >
       Pré-visualizar<span className="sr-only"> (abre num novo separador)</span>
     </a>

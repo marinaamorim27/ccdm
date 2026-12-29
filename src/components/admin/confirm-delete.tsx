@@ -30,6 +30,7 @@ export function ConfirmDelete({
   details,
   fields = {},
   labels,
+  dialogId,
 }: {
   title: string;
   id: string;
@@ -39,6 +40,11 @@ export function ConfirmDelete({
   /** Campos escondidos extra enviados com a confirmação. */
   fields?: Record<string, string>;
   labels?: ConfirmLabels;
+  /**
+   * Só o diálogo, com este id: o botão é um <OpenDialogButton> noutro ponto da
+   * página (por exemplo, dentro de um formulário, onde não cabe outro).
+   */
+  dialogId?: string;
 }) {
   const text: ConfirmLabels = labels ?? {
     trigger: "Eliminar",
@@ -56,17 +62,20 @@ export function ConfirmDelete({
 
   return (
     <>
-      <button
-        type="button"
-        disabled={!ready}
-        onClick={() => dialogRef.current?.showModal()}
-        aria-label={text.triggerAria}
-        className="min-h-11 px-4 font-medium text-accent-ink underline underline-offset-4"
-      >
-        {text.trigger}
-      </button>
+      {dialogId ? null : (
+        <button
+          type="button"
+          disabled={!ready}
+          onClick={() => dialogRef.current?.showModal()}
+          aria-label={text.triggerAria}
+          className="min-h-11 px-4 font-medium text-accent-ink underline underline-offset-4"
+        >
+          {text.trigger}
+        </button>
+      )}
       <dialog
         ref={dialogRef}
+        id={dialogId}
         aria-labelledby={`eliminar-${id}`}
         className="m-auto w-[min(32rem,calc(100vw-2rem))] border-2 border-ink bg-white p-6 text-ink backdrop:bg-ink/50"
       >
@@ -102,5 +111,29 @@ export function ConfirmDelete({
         </form>
       </dialog>
     </>
+  );
+}
+
+/** Abre o diálogo de um <ConfirmDelete dialogId>. */
+export function OpenDialogButton({
+  dialogId,
+  children,
+}: {
+  dialogId: string;
+  children: ReactNode;
+}) {
+  const ready = useReady();
+  return (
+    <button
+      type="button"
+      disabled={!ready}
+      onClick={() => {
+        const dialog = document.getElementById(dialogId);
+        if (dialog instanceof HTMLDialogElement) dialog.showModal();
+      }}
+      className="min-h-11 font-medium text-accent-ink underline underline-offset-4"
+    >
+      {children}
+    </button>
   );
 }

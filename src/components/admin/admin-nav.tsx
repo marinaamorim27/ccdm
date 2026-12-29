@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import type { AdminNavItem } from "@/lib/admin/nav";
+import { useId, useState } from "react";
+import { groupNav, type AdminNavItem } from "@/lib/admin/nav";
 
 function isCurrent(pathname: string, href: string) {
   return href === "/admin"
@@ -20,28 +20,43 @@ function Links({
   pathname: string;
   onNavigate?: () => void;
 }) {
+  const id = useId();
   return (
-    <ul className="flex flex-col gap-1">
-      {items.map((item) => {
-        const current = isCurrent(pathname, item.href);
-        return (
-          <li key={item.href}>
-            <Link
-              href={item.href}
-              aria-current={current ? "page" : undefined}
-              onClick={onNavigate}
-              className={`flex min-h-11 items-center border-l-4 px-4 text-base ${
-                current
-                  ? "border-accent bg-paper font-semibold text-ink"
-                  : "border-transparent text-ink hover:bg-paper"
-              }`}
+    <div className="flex flex-col gap-4">
+      {groupNav(items).map(({ group, items }, index) => (
+        <div key={group ?? "topo"}>
+          {group ? (
+            <p
+              id={`${id}-${index}`}
+              className="px-5 pb-1 text-xs font-semibold tracking-wide text-muted uppercase"
             >
-              {item.label}
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+              {group}
+            </p>
+          ) : null}
+          <ul aria-labelledby={group ? `${id}-${index}` : undefined} className="flex flex-col">
+            {items.map((item) => {
+              const current = isCurrent(pathname, item.href);
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={current ? "page" : undefined}
+                    onClick={onNavigate}
+                    className={`flex min-h-11 items-center border-l-4 px-4 text-base lg:min-h-9 ${
+                      current
+                        ? "border-accent bg-paper font-semibold text-ink"
+                        : "border-transparent text-ink hover:bg-paper"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 }
 

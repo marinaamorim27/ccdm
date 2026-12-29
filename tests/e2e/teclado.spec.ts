@@ -1,7 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { adminClient } from "../support/supabase";
-import { createStaff, removeStaff, staffPage, type StaffUser } from "./support/staff";
+import {
+  createStaff,
+  openMoreOptions,
+  removeStaff,
+  staffPage,
+  type StaffUser,
+} from "./support/staff";
 
 /** Navegação só com o teclado. */
 test.beforeEach(({}, testInfo) => {
@@ -133,6 +139,7 @@ test.describe("painel", () => {
   test("o diálogo de eliminar prende o foco e fecha com Esc", async ({ browser, baseURL }) => {
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     await page.goto(`/admin/noticias/${newsId}`);
+    await openMoreOptions(page);
     const open = page.getByRole("button", { name: "Eliminar", exact: true });
     // Só aceita o foco depois de a página estar pronta.
     await expect(open).toBeEnabled();

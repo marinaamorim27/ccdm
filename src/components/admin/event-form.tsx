@@ -2,15 +2,17 @@
 
 import { useActionState, useState, type ComponentProps } from "react";
 import { CheckboxField, SelectField, TextArea, TextField } from "@/components/admin/form-fields";
+import { EditorCard, EditorFrame, PublicLink } from "@/components/admin/editor-frame";
 import { PhotoPicker } from "@/components/admin/photo-picker";
-import { PublishControls } from "@/components/admin/publish-controls";
+import { PreviewLink } from "@/components/admin/preview-link";
 import { RichTextEditor } from "@/components/admin/rich-text-editor";
-import { saveEvent, type EventFormState } from "@/lib/admin/events/actions";
+import { deleteEvent, saveEvent, type EventFormState } from "@/lib/admin/events/actions";
 import type { EventValues } from "@/lib/admin/events/schema";
 import type { PhotoOption } from "@/lib/admin/media/options";
 import type { DisplayStatus } from "@/lib/admin/status";
 import type { RichTextDoc } from "@/lib/richtext/schema";
 import { formKey } from "@/lib/admin/form-key";
+import { useReady } from "@/components/admin/use-ready";
 
 export type EventFormInitial = {
   id: string | null;
@@ -19,7 +21,12 @@ export type EventFormInitial = {
   cover: PhotoOption | null;
   display: DisplayStatus | null;
   publishedLabel: string | null;
+  /** Só mostra "Eliminar"; quem decide é o servidor. */
+  canDelete: boolean;
 };
+
+/** Escolha "Outro local" na lista: o nome escreve-se no campo a seguir. */
+const OTHER_PLACE = "outro";
 
 type Option = { value: string; label: string };
 
@@ -45,126 +52,89 @@ function EventFormFields({
   const errors = state.status === "error" ? state.fieldErrors : {};
   // Mostrar ou esconder as horas; o valor enviado é o da caixa.
   const [allDay, setAllDay] = useState(values.all_day === "on");
+  const ready = useReady();
+  // O fim e o dia inteiro são raros: só ficam à vista a pedido ou se já houver valores.
+  const { end_date, end_time, all_day, location_id, location_note } = initial.values;
+  const [moreTime, setMoreTime] = useState(Boolean(end_date || end_time || all_day));
+  const [place, setPlace] = useState(location_id || (location_note ? OTHER_PLACE : ""));
+  // O React repõe o formulário depois de o enviar: a lista volta à escolha enviada.
+  const [sentPlace, setSentPlace] = useState(place);
+  // Dados antigos podem ter local da lista e local escrito: mostram-se os dois.
+  const hasBothPlaces = Boolean(location_id && location_note);
 
   return (
-    <form action={action} onInput={markDirty} noValidate className="flex flex-col gap-6">
-      {initial.id ? <input type="hidden" name="id" value={initial.id} /> : null}
-      {state.status === "error" ? (
-        <p
-          role="alert"
-          className="border-l-4 border-accent bg-white px-4 py-3 font-medium text-accent-ink"
-        >
-          {state.message}
-        </p>
-      ) : null}
-      <TextField
-        label="Título"
-        name="title"
-        required
-        maxLength={200}
-        defaultValue={values.title}
-        error={errors.title}
-      />
-      <SelectField
-        label="Atividade"
-        name="activity_id"
-        defaultValue={values.activity_id}
-        options={[{ value: "", label: "Nenhuma (evento geral do CCDM)" }, ...activities]}
-        hint="O evento aparece na agenda geral e também na agenda desta atividade."
-        error={errors.activity_id}
-      />
-
-      <fieldset className="flex flex-col gap-4 border border-ink/15 bg-white p-4">
-        <legend className="px-1 font-semibold">Quando</legend>
-        <CheckboxField
-          label="Dia inteiro (sem hora marcada)"
-          name="all_day"
-          defaultChecked={values.all_day === "on"}
-          onChange={(event) => setAllDay(event.currentTarget.checked)}
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField
-            label="Data de início"
-            name="start_date"
-            type="date"
-            required
-            defaultValue={values.start_date}
-            error={errors.start_date}
-          />
-          {allDay ? null : (
-            <TextField
-              label="Hora de início"
-              name="start_time"
-              type="time"
-              required
-              defaultValue={values.start_time}
-              error={errors.start_time}
+    <EditorFrame
+      action={action}
+      id={initial.id}
+      back={{ href: "/admin/eventos", label: "Eventos" }}
+      heading={initial.id ? initial.values.title : "Novo evento"}
+      state={initial.display}
+      view={
+        !initial.id ? null : initial.display === "publicado" ? (
+          <PublicLink href={`/agenda/${initial.values.slug}`} />
+        ) : (
+          <PreviewLink kind="evento" id={initial.id} />
+        )
+      }
+      error={state.status === "error" ? state.message : null}
+      pending={pending}
+      dirty={dirty}
+      onDirty={markDirty}
+      onSubmit={() => setSentPlace(place)}
+      scheduleError={errors.schedule_date}
+      scheduleDefault={{ date: values.schedule_date, time: values.schedule_time }}
+      publishedLabel={initial.publishedLabel}
+      moreError={Boolean(errors.slug || errors.excerpt)}
+      moreSummary="Resumo, endereço"
+      remove={
+        initial.id && initial.canDelete
+          ? {
+              id: initial.id,
+              title: initial.values.title,
+              note: "o evento sai do site e do painel.",
+              action: deleteEvent,
+            }
+          : null
+      }
+      aside={
+        <>
+          <EditorCard>
+            <PhotoPicker name="cover_media_id" initial={initial.cover} onChange={markDirty} wide />
+            {errors.cover_media_id ? (
+              <p className="text-sm font-medium text-accent-ink">{errors.cover_media_id}</p>
+            ) : null}
+          </EditorCard>
+          <EditorCard>
+            <SelectField
+              label="Atividade"
+              name="activity_id"
+              defaultValue={values.activity_id}
+              options={[{ value: "", label: "Nenhuma (evento geral)" }, ...activities]}
+              hint="O evento aparece na agenda geral e também na agenda desta atividade."
+              error={errors.activity_id}
             />
-          )}
-          <TextField
-            label="Data de fim"
-            name="end_date"
-            type="date"
-            defaultValue={values.end_date}
-            error={errors.end_date}
-            hint="Para eventos de vários dias."
-          />
-          {allDay ? null : (
-            <TextField
-              label="Hora de fim"
-              name="end_time"
-              type="time"
-              defaultValue={values.end_time}
-              error={errors.end_time}
+          </EditorCard>
+          <EditorCard>
+            <CheckboxField
+              label="Mostrar em destaque na página inicial"
+              name="is_featured"
+              defaultChecked={values.is_featured === "on"}
+              hint="Abre a página inicial até o evento terminar. Só pode haver um: substitui o que lá estiver. Sem nenhum escolhido, aparece o próximo evento da agenda."
             />
-          )}
-        </div>
-      </fieldset>
-
-      <fieldset className="flex flex-col gap-4 border border-ink/15 bg-white p-4">
-        <legend className="px-1 font-semibold">Onde</legend>
-        <SelectField
-          label="Local"
-          name="location_id"
-          defaultValue={values.location_id}
-          options={[{ value: "", label: "Nenhum da lista" }, ...locations]}
-          error={errors.location_id}
-        />
-        <TextField
-          label="Ou escreva o local"
-          name="location_note"
-          maxLength={200}
-          defaultValue={values.location_note}
-          hint="Por exemplo, para um local que não está na lista."
-          error={errors.location_note}
-        />
-      </fieldset>
-
-      <TextArea
-        label="Resumo"
-        name="excerpt"
-        rows={3}
-        maxLength={300}
-        defaultValue={values.excerpt}
-        hint="Aparece na agenda. Até 300 caracteres."
-        error={errors.excerpt}
-      />
-      <RichTextEditor name="body" initial={initial.body} error={errors.body} />
-      <PhotoPicker name="cover_media_id" initial={initial.cover} onChange={markDirty} />
-      {errors.cover_media_id ? (
-        <p className="text-sm font-medium text-accent-ink">{errors.cover_media_id}</p>
-      ) : null}
-      <CheckboxField
-        label="Mostrar em destaque na página inicial"
-        name="is_featured"
-        defaultChecked={values.is_featured === "on"}
-        hint="Abre a página inicial até o evento terminar. Só pode haver um: substitui o que lá estiver. Sem nenhum escolhido, aparece o próximo evento da agenda."
-      />
-      <details open={Boolean(errors.slug)} className="border border-ink/15 bg-white px-4 py-3">
-        <summary className="min-h-11 cursor-pointer content-center font-medium">
-          Mais opções
-        </summary>
-        <div className="mt-3 flex flex-col gap-4">
+          </EditorCard>
+        </>
+      }
+      more={
+        <>
+          <TextArea
+            label="Resumo"
+            name="excerpt"
+            rows={3}
+            maxLength={300}
+            defaultValue={values.excerpt}
+            hint="Aparece na agenda. Até 300 caracteres."
+            error={errors.excerpt}
+          />
           <TextField
             label="Endereço"
             name="slug"
@@ -180,20 +150,100 @@ function EventFormFields({
               </>
             }
           />
-          {initial.publishedLabel ? (
-            <p>
-              <span className="font-medium">Data de publicação:</span> {initial.publishedLabel}
-            </p>
-          ) : null}
-        </div>
-      </details>
-      <PublishControls
-        state={initial.display}
-        pending={pending}
-        dirty={dirty}
-        scheduleError={errors.schedule_date}
-        scheduleDefault={{ date: values.schedule_date, time: values.schedule_time }}
+        </>
+      }
+    >
+      <TextField
+        label="Título"
+        name="title"
+        required
+        maxLength={200}
+        defaultValue={values.title}
+        error={errors.title}
       />
-    </form>
+      <EditorCard title="Quando e onde">
+        <div className="grid grid-cols-2 gap-4">
+          <TextField
+            label="Data"
+            name="start_date"
+            type="date"
+            required
+            defaultValue={values.start_date}
+            error={errors.start_date}
+          />
+          {allDay ? null : (
+            <TextField
+              label="Hora"
+              name="start_time"
+              type="time"
+              required
+              defaultValue={values.start_time}
+              error={errors.start_time}
+            />
+          )}
+        </div>
+        {moreTime ? (
+          <>
+            <div className="grid grid-cols-2 gap-4">
+              <TextField
+                label="Data de fim"
+                name="end_date"
+                type="date"
+                defaultValue={values.end_date}
+                error={errors.end_date}
+                hint="Para vários dias."
+              />
+              {allDay ? null : (
+                <TextField
+                  label="Hora de fim"
+                  name="end_time"
+                  type="time"
+                  defaultValue={values.end_time}
+                  error={errors.end_time}
+                />
+              )}
+            </div>
+            <CheckboxField
+              label="Dia inteiro (sem hora marcada)"
+              name="all_day"
+              defaultChecked={values.all_day === "on"}
+              onChange={(event) => setAllDay(event.currentTarget.checked)}
+            />
+          </>
+        ) : (
+          <button
+            type="button"
+            disabled={!ready}
+            onClick={() => setMoreTime(true)}
+            className="min-h-11 self-start text-left underline underline-offset-4"
+          >
+            + Hora de fim, vários dias ou dia inteiro
+          </button>
+        )}
+        <SelectField
+          label="Local"
+          name="place"
+          defaultValue={sentPlace}
+          onChange={(event) => setPlace(event.currentTarget.value)}
+          options={[
+            { value: "", label: "Sem local" },
+            ...locations,
+            { value: OTHER_PLACE, label: "Outro local (escrever)" },
+          ]}
+          error={errors.location_id}
+        />
+        <input type="hidden" name="location_id" value={place === OTHER_PLACE ? "" : place} />
+        {place === OTHER_PLACE || hasBothPlaces ? (
+          <TextField
+            label="Nome do local"
+            name="location_note"
+            maxLength={200}
+            defaultValue={values.location_note}
+            error={errors.location_note}
+          />
+        ) : null}
+      </EditorCard>
+      <RichTextEditor name="body" initial={initial.body} error={errors.body} />
+    </EditorFrame>
   );
 }

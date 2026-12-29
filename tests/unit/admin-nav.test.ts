@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { navFor } from "@/lib/admin/nav";
+import { groupNav, navFor } from "@/lib/admin/nav";
 
 describe("navFor", () => {
   it("o editor vê as secções de conteúdos, Atividades, Resultados e Locais", () => {
@@ -7,11 +7,11 @@ describe("navFor", () => {
       "/admin",
       "/admin/noticias",
       "/admin/eventos",
-      "/admin/fotografias",
+      "/admin/resultados",
       "/admin/galerias",
       "/admin/atividades",
-      "/admin/resultados",
       "/admin/locais",
+      "/admin/fotografias",
       "/admin/conta",
     ]);
   });
@@ -25,18 +25,13 @@ describe("navFor", () => {
       expect.arrayContaining(["Pessoas", "Direção"]),
     );
   });
-  it("só a direção vê Páginas, Contactos, Mensagens e Histórico, depois de Direção", () => {
+  it("só a direção vê Páginas, Contactos, Mensagens e Histórico", () => {
     const editor = navFor("editor").map((item) => item.label);
     for (const label of ["Páginas", "Contactos", "Mensagens", "Histórico"])
       expect(editor).not.toContain(label);
-    const direcao = navFor("direcao").map((item) => item.href);
-    const start = direcao.indexOf("/admin/direcao");
-    expect(direcao.slice(start + 1, start + 5)).toEqual([
-      "/admin/paginas",
-      "/admin/contactos",
-      "/admin/mensagens",
-      "/admin/historico",
-    ]);
+    expect(navFor("direcao").map((item) => item.label)).toEqual(
+      expect.arrayContaining(["Páginas", "Contactos", "Mensagens", "Histórico"]),
+    );
   });
   it("a direção e o administrador veem pelo menos o mesmo que o editor", () => {
     const editor = navFor("editor").map((item) => item.href);
@@ -51,6 +46,19 @@ describe("navFor", () => {
       const labels = navFor(role).map((item) => item.label);
       expect(labels).not.toContain("Equipa");
       expect(labels.at(-1)).toBe("A minha conta");
+    }
+  });
+  it("o menu fica em grupos, sem grupos vazios nem repetidos", () => {
+    for (const role of ["editor", "direcao", "admin"] as const) {
+      const groups = groupNav(navFor(role));
+      expect(groups.map(({ group }) => group)).toEqual([
+        null,
+        "Publicar",
+        "Clube",
+        "Site",
+        "Gestão",
+      ]);
+      expect(groups.flatMap(({ items }) => items)).toEqual(navFor(role));
     }
   });
 });

@@ -68,7 +68,7 @@ const TOOLS: Tool[] = [
 ];
 
 const toolClass =
-  "min-h-11 min-w-11 border border-ink/30 bg-white px-3 text-sm font-medium aria-pressed:bg-ink aria-pressed:text-white";
+  "min-h-11 min-w-11 px-3 text-sm font-medium hover:bg-paper aria-pressed:bg-ink aria-pressed:text-white";
 
 /**
  * Editor do texto principal. Guarda o documento em JSON num campo escondido;
@@ -145,7 +145,7 @@ export function RichTextEditor({
         role="toolbar"
         aria-label="Formatação do texto"
         hidden={readOnly}
-        className="flex flex-wrap gap-1"
+        className="-mb-1.5 flex flex-wrap border border-b-0 border-ink/30 bg-white"
       >
         {TOOLS.map((tool, index) => (
           <button

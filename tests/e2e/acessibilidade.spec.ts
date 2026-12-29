@@ -7,6 +7,7 @@ import {
   createAdmin,
   createStaff,
   hasNoHorizontalScroll,
+  openMoreOptions,
   removeStaff,
   staffPage,
   type StaffUser,
@@ -160,6 +161,8 @@ test.describe("painel", () => {
     await expectNoA11yViolations(page, "notícia nova com erro");
 
     await page.goto(`/admin/noticias/${newsId}`);
+    await openMoreOptions(page);
+    await expectNoA11yViolations(page, "notícia com mais opções abertas");
     await page.getByRole("button", { name: "Eliminar", exact: true }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expectNoA11yViolations(page, "diálogo de eliminar");

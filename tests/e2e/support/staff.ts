@@ -118,3 +118,9 @@ export async function hasNoHorizontalScroll(page: Page) {
     () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
   );
 }
+
+/** Abre "Mais opções" na página de edição (resumo, endereço, agendar, retirar, eliminar). */
+export async function openMoreOptions(page: Page): Promise<void> {
+  const details = page.locator("details").filter({ hasText: "Mais opções", visible: true });
+  if ((await details.getAttribute("open")) === null) await details.locator("summary").click();
+}

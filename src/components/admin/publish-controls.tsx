@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import type { DisplayStatus } from "@/lib/admin/status";
 import { useReady } from "@/components/admin/use-ready";
+import { useUnsavedWarning } from "@/components/admin/use-unsaved-warning";
 
 const secondary =
   "min-h-11 flex-1 border-2 border-ink bg-white px-3 font-medium disabled:opacity-60 sm:flex-none sm:px-4";
@@ -35,13 +36,7 @@ export function PublishControls({
   const live = state === "publicado" || state === "agendado";
   const showSchedule = scheduling || Boolean(scheduleError);
 
-  // Aviso do browser ao sair com alterações por guardar.
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  useUnsavedWarning(dirty);
 
   return (
     <div className="sticky bottom-0 z-10 -mx-4 border-t border-ink/15 bg-white px-4 py-3 shadow-[0_-4px_12px_rgb(0_0_0/0.06)] sm:mx-0 sm:border sm:px-4">

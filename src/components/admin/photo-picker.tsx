@@ -36,6 +36,7 @@ export function PhotoPicker({
   initial,
   onChange,
   round = false,
+  wide = false,
 }: {
   name: string;
   label?: string;
@@ -43,18 +44,24 @@ export function PhotoPicker({
   onChange?: () => void;
   /** Mostra a fotografia como sai no site: pequena e redonda. */
   round?: boolean;
+  /** Na coluna do lado: a fotografia ocupa a largura e os botões só aparecem para trocar. */
+  wide?: boolean;
 }) {
   const id = useId();
   const ready = useReady();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState<PhotoOption | null>(initial);
   const [uploading, setUploading] = useState(false);
+  const [replacing, setReplacing] = useState(false);
+  const showChoices = !wide || !selected || replacing;
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PhotoOption[] | null>(null);
   const [searching, startSearch] = useTransition();
 
   function pick(photo: PhotoOption | null) {
     setSelected(photo);
+    setReplacing(false);
+    setUploading(false);
     onChange?.();
   }
 
@@ -75,21 +82,34 @@ export function PhotoPicker({
             className={
               round
                 ? "size-20 rounded-full object-[50%_25%]"
-                : "h-32 w-48 max-w-full border border-ink/15"
+                : wide
+                  ? "aspect-[4/3] w-full border border-ink/15"
+                  : "h-32 w-48 max-w-full border border-ink/15"
             }
           />
+          {wide ? (
+            <button
+              type="button"
+              disabled={!ready}
+              aria-expanded={replacing}
+              onClick={() => setReplacing((value) => !value)}
+              className="min-h-11 underline underline-offset-4"
+            >
+              Trocar fotografia
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => pick(null)}
             className="min-h-11 underline underline-offset-4"
           >
-            Remover fotografia
+            {wide ? "Remover" : "Remover fotografia"}
           </button>
         </div>
       ) : (
         <p className="text-muted">Sem fotografia.</p>
       )}
-      <div className="flex flex-wrap gap-3">
+      <div hidden={!showChoices} className="flex flex-wrap gap-3 [&[hidden]]:hidden">
         <button
           type="button"
           disabled={!ready}
@@ -112,14 +132,12 @@ export function PhotoPicker({
           Escolher da biblioteca
         </button>
       </div>
-      {uploading ? (
-        <div id={`${id}-carregar`} className="border border-ink/15 bg-white p-4">
-          <PhotoUploader
-            onUploaded={(photo) => {
-              pick(photo);
-              setUploading(false);
-            }}
-          />
+      {uploading && showChoices ? (
+        <div
+          id={`${id}-carregar`}
+          className={wide ? "border-t border-ink/15 pt-4" : "border border-ink/15 bg-white p-4"}
+        >
+          <PhotoUploader onUploaded={pick} />
         </div>
       ) : null}
       <dialog

@@ -5,6 +5,7 @@ import { adminClient, supabaseUrl } from "../support/supabase";
 import {
   createStaff,
   hasNoHorizontalScroll,
+  openMoreOptions,
   removeStaff,
   staffPage,
   type StaffUser,
@@ -82,7 +83,7 @@ async function createDraft(page: Page, title: string) {
 /** Gravar volta à lista: abre outra vez a notícia a partir daí. */
 async function openFromList(page: Page, title: string) {
   await page.getByRole("link", { name: title }).first().click();
-  await expect(page.getByRole("heading", { level: 1, name: "Editar notícia" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 }
 
 async function uploadCover(page: Page, alt: string) {
@@ -203,7 +204,7 @@ test.describe("Notícias", () => {
     await expect(page.getByRole("textbox", { name: "Texto" })).toHaveText("");
     await expect(page.getByText("Sem fotografia.").filter({ visible: true })).toHaveCount(1);
 
-    await page.getByRole("link", { name: "Voltar às notícias" }).click();
+    await page.getByRole("link", { name: "Voltar: Notícias" }).click();
     await openFromList(page, title);
     await page.getByRole("textbox", { name: "Título" }).fill(`${title} alterada`);
     await page.getByRole("button", { name: "Guardar rascunho" }).click();
@@ -242,6 +243,7 @@ test.describe("Notícias", () => {
     expect(await publicPhotoStatus(published.cover_media_id!)).toBe(200);
 
     await openFromList(page, title);
+    await openMoreOptions(page);
     await page.getByRole("button", { name: "Retirar do site" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Retirado do site." })).toBeVisible();
     await openFromList(page, title);
@@ -267,12 +269,13 @@ test.describe("Notícias", () => {
     await createDraft(page, title);
     await openFromList(page, title);
     const tomorrow = new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 10);
+    await openMoreOptions(page);
     await page.getByRole("button", { name: "Agendar…" }).click();
     await expect(
       page.getByText("A fotografia de capa fica pública a partir de agora."),
     ).toBeVisible();
-    await page.getByLabel("Data", { exact: true }).fill(tomorrow);
-    await page.getByLabel("Hora", { exact: true }).fill("10:00");
+    await page.getByLabel("Publicar no dia").fill(tomorrow);
+    await page.getByLabel("Publicar à hora").fill("10:00");
     await page.getByRole("button", { name: "Agendar", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Agendado." })).toBeVisible();
     await openFromList(page, title);
@@ -296,10 +299,11 @@ test.describe("Notícias", () => {
     await page.goto("/admin/noticias/nova");
     const title = uniqueTitle("Sem data");
     await page.getByLabel("Título").fill(title);
+    await openMoreOptions(page);
     await page.getByRole("button", { name: "Agendar…" }).click();
     await page.getByRole("button", { name: "Agendar", exact: true }).click();
     await expect(page.getByText("Escolha a data e a hora.")).toBeVisible();
-    await expect(page.getByLabel("Data", { exact: true })).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByLabel("Publicar no dia")).toHaveAttribute("aria-invalid", "true");
     await expect(page.getByLabel("Título")).toHaveValue(title);
     expect(await newsByTitle(title)).toHaveLength(0);
     await context.close();
@@ -314,11 +318,14 @@ test.describe("Notícias", () => {
     const { context, page } = await staffPage(browser, baseURL!, editorB!);
 
     await page.goto(`/admin/noticias/${ofA}`);
-    await expect(page.getByRole("heading", { name: "Editar notícia" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Título" })).toBeVisible();
+    await openMoreOptions(page);
+    await expect(page.getByRole("button", { name: "Agendar…" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Eliminar" })).toHaveCount(0);
 
     // O formulário de eliminação da própria notícia, apontado à notícia do editor A.
     await page.goto(`/admin/noticias/${ofB}`);
+    await openMoreOptions(page);
     await page.getByRole("button", { name: "Eliminar" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.locator('input[name="id"]').evaluate((input, id) => {
@@ -337,6 +344,7 @@ test.describe("Notícias", () => {
     const id = await seedNews(editorA!, title);
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto(`/admin/noticias/${id}`);
+    await openMoreOptions(page);
     await page.getByRole("button", { name: "Eliminar" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText(`Eliminar «${title}»?`);
