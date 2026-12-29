@@ -79,8 +79,10 @@ select throws_ok($$select private.apply_league('00000000-0000-4000-8000-00000000
 
 update private.league_sources set api_url = 'https://127.0.0.1:9';
 select lives_ok('select private.sync_leagues()', 'se o serviço falhar, a tarefa não rebenta');
-select ok((select last_error is not null and last_success_at is null from private.league_sources),
-  'e o erro fica registado');
+-- O erro tem de vir da rede: qualquer outro quer dizer que o pedido nem chegou a sair.
+select matches((select last_error from private.league_sources), '(?i)connect',
+  'e o erro da ligação fica registado');
+select ok((select last_success_at is null from private.league_sources), 'sem contar como atualizado');
 
 select ok(not has_function_privilege('anon', 'private.sync_leagues()', 'execute'),
   'um visitante não pode correr a atualização');
