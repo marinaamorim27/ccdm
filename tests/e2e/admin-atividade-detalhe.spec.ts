@@ -108,6 +108,14 @@ async function openPart(page: Page, name: string) {
   return region;
 }
 
+/** Uma secção com conteúdo próprio (livros, pessoas…) tem o seu separador no painel. */
+async function openOwn(page: Page, title: string) {
+  await page.getByRole("tab", { name: title }).click();
+  const region = section(page, title.replace(/ \(\d+\)$/, ""));
+  await expect(region).toBeVisible();
+  return region;
+}
+
 async function openAdd(page: Page, name: string) {
   const region = await openPart(page, name);
   await region.getByRole("button", { name: PARTS[name].add, exact: true }).click();
@@ -178,13 +186,15 @@ test.describe("página da atividade", () => {
     await region.getByRole("button", { name: "Acrescentar separador" }).click();
     await expect(savedSign(page)).toHaveText("Separador acrescentado.");
 
-    const row = region
-      .getByRole("listitem")
-      .filter({ has: page.getByRole("button", { name: "Subir «Livros»" }) });
-    await row.getByRole("button", { name: "Editar" }).click();
+    // O separador novo aparece ao lado dos outros e abre logo.
+    await expect(page.getByRole("tab", { name: "Livros (0)" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    const row = section(page, "Livros");
     const addBook = async (values: { title: string; rating?: string; next?: boolean }) => {
       // A caixa fecha-se depois de cada livro; o separador continua aberto.
-      await row.getByRole("button", { name: "Abrir" }).click();
+      await row.getByRole("button", { name: "+ Livro" }).click();
       const form = row.locator("form").filter({ hasText: "Acrescentar livro" });
       await form.getByLabel("Título do livro").fill(values.title);
       if (values.rating) await form.getByLabel("Nota do grupo").fill(values.rating);
@@ -203,6 +213,9 @@ test.describe("página da atividade", () => {
       await listed.evaluateAll((all) => all.map((button) => button.getAttribute("aria-label"))),
     ).toEqual(["Subir «Livro seguinte»", "Subir «Livro mais recente»", "Subir «Livro lido»"]);
 
+    await expect(page.getByRole("tab", { name: "Livros (3)" })).toBeVisible();
+
+    await openPart(page, "Separadores da página");
     const schedules = region
       .getByRole("listitem")
       .filter({ has: page.getByRole("button", { name: "Subir «Horários»" }) });
@@ -221,6 +234,23 @@ test.describe("página da atividade", () => {
     await expect(books.first()).toContainText("Próximo livro");
     await expect(books.first()).toContainText("Livro seguinte");
     await expect(books.last()).toContainText("7,5/10");
+
+    // Da lista dos separadores chega-se ao dos livros; ao eliminá-lo, volta-se à lista.
+    await region.getByRole("link", { name: "Abrir «Livros»" }).click();
+    await expect(row).toBeVisible();
+    const panel = page.getByRole("tabpanel", { name: /^Livros/ });
+    await panel
+      .getByText("Opções do separador")
+      .locator("xpath=ancestor::div[2]")
+      .getByRole("button", { name: "Editar" })
+      .click();
+    await panel.getByRole("button", { name: "Eliminar", exact: true }).last().click();
+    await page.getByRole("dialog").getByRole("button", { name: "Eliminar" }).click();
+    await expect(page.getByRole("tab", { name: /^Livros/ })).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Página no site" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     await context.close();
   });
 
@@ -238,10 +268,7 @@ test.describe("página da atividade", () => {
     await region.getByLabel("Nome do separador").first().fill("Classificação");
     await region.getByRole("button", { name: "Acrescentar separador" }).click();
 
-    const row = region
-      .getByRole("listitem")
-      .filter({ has: page.getByRole("button", { name: "Subir «Classificação»" }) });
-    await row.getByRole("button", { name: "Editar" }).click();
+    const row = section(page, "Classificação");
     await row.getByLabel("Lugar").fill("sétimo");
     await row.getByRole("button", { name: "Guardar separador" }).click();
     await expect(row.getByText("Escreva só o número do lugar, por exemplo 7.")).toBeVisible();
@@ -376,12 +403,9 @@ test.describe("página da atividade", () => {
     if (error) throw error;
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto(`/admin/atividades/${activity.id}`);
-    const row = (await openPart(page, "Separadores da página"))
-      .getByRole("listitem")
-      .filter({ has: page.getByRole("button", { name: "Subir «Jogadores»" }) });
-    await row.getByRole("button", { name: "Editar" }).click();
+    const row = await openOwn(page, "Jogadores (0)");
     const add = async (name: string, authorised: boolean) => {
-      await row.getByRole("button", { name: "Abrir" }).click();
+      await row.getByRole("button", { name: "+ Pessoa" }).click();
       const form = row.locator("form").filter({ hasText: "Acrescentar pessoa" });
       await form.getByLabel("Nome da pessoa").fill(name);
       if (authorised) await form.getByLabel("Autorizou aparecer no site").check();
@@ -425,7 +449,7 @@ test.describe("página da atividade", () => {
         })),
       );
     const { context, page } = await staffPage(browser, baseURL!, direcao!, {
-      viewport: { width: 1280, height: 900 },
+      viewport: { width: 1280, height: 1000 },
     });
     await page.goto(`/admin/atividades/${activity.id}`);
     const top = async (locator: Locator) => (await locator.boundingBox())!.y;
@@ -452,7 +476,7 @@ test.describe("página da atividade", () => {
     await row.getByLabel("Nome do jogador").first().fill("Primeiro jogador");
     const heading = row.getByRole("heading", { name: "Jogadores" });
     await heading.evaluate((element) => {
-      window.scrollBy(0, element.getBoundingClientRect().top - 120);
+      window.scrollBy(0, element.getBoundingClientRect().top - 200);
     });
     await saveAndStay(
       row.getByRole("button", { name: "Acrescentar jogador" }),
@@ -493,7 +517,7 @@ test.describe("página da atividade", () => {
     await expect(savedSign(page)).toHaveText("Jogador acrescentado.");
     await expect.poll(() => top(heading)).toBeGreaterThan(64);
     expect(await top(heading)).toBeLessThan(200);
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize({ width: 1280, height: 1000 });
 
     // Os dados principais da atividade também se guardam sem sair da página.
     await page.getByRole("tab", { name: "Informação" }).click();
@@ -536,10 +560,7 @@ test.describe("página da atividade", () => {
       );
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto(`/admin/atividades/${activity.id}`);
-    const row = (await openPart(page, "Separadores da página"))
-      .getByRole("listitem")
-      .filter({ has: page.getByRole("button", { name: "Subir «Peças»" }) });
-    await row.getByRole("button", { name: "Editar" }).first().click();
+    const row = await openOwn(page, "Peças (3)");
     const items = row.getByRole("listitem");
     await expect(items).toContainText(names);
 
@@ -572,7 +593,6 @@ test.describe("página da atividade", () => {
     await expect(items).toContainText(["Peça B", "Peça C", "Peça A"]);
     // O separador aberto fica no endereço: recarregar volta ao mesmo sítio.
     await page.reload();
-    await row.getByRole("button", { name: "Editar" }).first().click();
     await expect(items).toContainText(["Peça B", "Peça C", "Peça A"]);
     await context.close();
   });

@@ -4,16 +4,29 @@ import type { ReactNode } from "react";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { ToastProvider } from "@/components/admin/saving";
 import { SignOutButton } from "@/components/admin/sign-out-button";
-import { navFor } from "@/lib/admin/nav";
+import { navFor, type ActivityLink } from "@/lib/admin/nav";
 import { ROLE_LABEL } from "@/lib/auth/roles";
 import type { StaffSession } from "@/lib/auth/session";
 
-/** Moldura do painel: barra superior, menu por função e área de conteúdo. */
-export function AdminShell({ session, children }: { session: StaffSession; children: ReactNode }) {
+/**
+ * Moldura do painel: barra superior, menu por função e área de conteúdo. A barra
+ * fica fixa no topo; no computador o menu também fica, e desliza por si quando
+ * não cabe no ecrã. A altura da barra (3,5rem) repete-se no menu, na barra de
+ * edição (editor-frame.tsx) e em globals.css.
+ */
+export function AdminShell({
+  session,
+  activities,
+  children,
+}: {
+  session: StaffSession;
+  activities: ActivityLink[];
+  children: ReactNode;
+}) {
   return (
     <div className="flex min-h-full flex-1 flex-col bg-paper">
-      <header className="bg-night text-on-night">
-        <div className="flex items-center justify-between gap-4 px-4 py-2.5 lg:px-6">
+      <header data-painel className="sticky top-0 z-40 bg-night text-on-night">
+        <div className="flex h-14 items-center justify-between gap-4 px-4 lg:px-6">
           <Link href="/admin" className="flex min-w-0 items-center gap-3">
             <Image
               src="/marca/ccdm-simbolo-negativo.webp"
@@ -33,14 +46,14 @@ export function AdminShell({ session, children }: { session: StaffSession; child
         </div>
       </header>
       <div className="flex flex-1 flex-col lg:flex-row">
-        <aside className="border-ink/15 bg-white lg:w-60 lg:shrink-0 lg:border-r lg:py-4">
+        <aside className="border-ink/15 bg-white lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)] lg:w-60 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:border-r lg:py-4">
           <div className="hidden px-4 pb-4 text-sm lg:block">
             <p className="truncate font-medium" title={session.email ?? undefined}>
               {session.fullName || session.email}
             </p>
             <p className="text-muted">{ROLE_LABEL[session.role]}</p>
           </div>
-          <AdminNav items={navFor(session.role)} />
+          <AdminNav items={navFor(session.role)} activities={activities} />
         </aside>
         <div className="min-w-0 flex-1">
           <ToastProvider>{children}</ToastProvider>

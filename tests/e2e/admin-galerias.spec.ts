@@ -148,7 +148,7 @@ test.describe("galerias", () => {
     await page.getByLabel("Título", { exact: true }).fill(title);
     await page.getByRole("button", { name: "Criar galeria" }).click();
     await expect(page).toHaveURL(/\/admin\/galerias\/[0-9a-f-]{36}/);
-    await expect(page.getByText("Rascunho").first()).toBeVisible();
+    await expect(page.getByRole("main").getByText("Rascunho").first()).toBeVisible();
 
     await page.getByRole("button", { name: "Publicar" }).click();
     await expect(

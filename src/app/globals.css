@@ -35,6 +35,17 @@ html:has([data-cabecalho-fixo]) {
   scroll-padding-top: 7.5rem;
 }
 
+/* No painel, a barra do topo; no computador junta-se a barra de edição e, nas
+   atividades, os separadores. */
+html:has([data-painel]) {
+  scroll-padding-top: 3.5rem;
+}
+@media (min-width: 64rem) {
+  html:has([data-abas-painel]) {
+    scroll-padding-top: 6.5rem;
+  }
+}
+
 /* Contorno do foco visível em cada fundo do site: conta o fundo mais próximo. */
 .bg-night {
   --foco: var(--color-accent-on-night);

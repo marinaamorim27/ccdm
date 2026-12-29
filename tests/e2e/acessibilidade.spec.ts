@@ -158,8 +158,10 @@ test.describe("painel", () => {
     const { context, page } = await adminPage(browser, baseURL!, admin!);
     await page.goto(`/admin/atividades/${activityId}`);
     const tabs = page.getByRole("tab");
-    await expect(tabs).toHaveCount(5);
-    for (let index = 0; index < 5; index++) {
+    await expect(tabs.first()).toBeVisible();
+    const total = await tabs.count();
+    expect(total).toBeGreaterThanOrEqual(5);
+    for (let index = 0; index < total; index++) {
       await tabs.nth(index).click();
       await expect(tabs.nth(index)).toHaveAttribute("aria-selected", "true");
       await expectNoA11yViolations(page, `atividade, separador ${index + 1}`);

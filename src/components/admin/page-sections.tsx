@@ -1,4 +1,3 @@
-import { AddBox } from "@/components/admin/activity-sections";
 import { Section } from "@/components/admin/list-section";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { InlineEditor } from "@/components/admin/inline-editor";
@@ -8,6 +7,7 @@ import { Portrait } from "@/components/admin/portrait";
 import { SectionForm, SectionItemForm } from "@/components/admin/section-form";
 import {
   formatRating,
+  hasOwnTab,
   isListKind,
   isRepeatable,
   needsConsent,
@@ -15,6 +15,7 @@ import {
   SECTION_KINDS,
   SECTION_SOURCE,
   type ListKind,
+  type OwnKind,
 } from "@/lib/activities/sections";
 import type { ActivityEditable, PageSectionAdmin } from "@/lib/admin/activities/queries";
 import {
@@ -71,6 +72,7 @@ export function PageSections({ activity }: { activity: ActivityEditable }) {
     >
       <MovableList ids={sections.map((row) => row.id)}>
         {sections.map((section) => {
+          const own = hasOwnTab(section.kind);
           const summary = (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="min-w-0">
@@ -78,7 +80,11 @@ export function PageSections({ activity }: { activity: ActivityEditable }) {
                 {section.isVisible ? null : (
                   <span className="text-accent-ink"> (não aparece no site)</span>
                 )}
-                <span className="block text-sm text-muted">{SECTION_SOURCE[section.kind]}</span>
+                <span className="block text-sm text-muted">
+                  {hasOwnTab(section.kind)
+                    ? "Tem um separador próprio, no topo desta página."
+                    : SECTION_SOURCE[section.kind]}
+                </span>
               </span>
               {canEdit ? (
                 <MoveButtons id={section.id} label={section.title} action={moveSection} />
@@ -87,46 +93,127 @@ export function PageSections({ activity }: { activity: ActivityEditable }) {
           );
           return (
             <li key={section.id}>
-              {canEdit ? (
+              {canEdit && !own ? (
                 <InlineEditor summary={summary}>
-                  {isListKind(section.kind) && section.kind !== "equipas" ? (
-                    <Items section={section} kind={section.kind} />
-                  ) : null}
-                  <SectionForm
-                    id={section.id}
-                    activityId={activity.id}
-                    idPrefix={`separador-${section.id}`}
-                    kinds={[]}
-                    initial={{
-                      kind: section.kind,
-                      title: section.title,
-                      is_visible: section.isVisible ? "on" : "",
-                      ...section.league,
-                    }}
-                  />
-                  <div className="mt-4">
-                    <ConfirmDelete
-                      title={section.title}
-                      id={section.id}
-                      action={deleteSection}
-                      details={
-                        isListKind(section.kind) ? (
-                          <p>Tudo o que está nesta lista também é apagado.</p>
-                        ) : (
-                          <p>Só o separador sai da página. O conteúdo continua no painel.</p>
-                        )
-                      }
-                    />
-                  </div>
+                  <SectionSettings section={section} activityId={activity.id} />
                 </InlineEditor>
               ) : (
-                <div className="border-b border-ink/15 py-3">{summary}</div>
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-ink/15 py-3">
+                  <div className="min-w-0 flex-1">{summary}</div>
+                  {canEdit ? (
+                    <a
+                      href={`#${sectionPanelId(section)}`}
+                      className="flex min-h-11 shrink-0 items-center px-3 font-medium underline underline-offset-4"
+                    >
+                      Abrir<span className="sr-only"> «{section.title}»</span>
+                    </a>
+                  ) : null}
+                </div>
               )}
             </li>
           );
         })}
       </MovableList>
     </Section>
+  );
+}
+
+/** O separador do painel onde se edita esta secção (fica no endereço). */
+export function sectionPanelId(section: PageSectionAdmin): string {
+  return `separador-${section.id}`;
+}
+
+/** Nome, visibilidade e eliminação de um separador (e o lugar, na classificação). */
+function SectionSettings({
+  section,
+  activityId,
+}: {
+  section: PageSectionAdmin;
+  activityId: string;
+}) {
+  return (
+    <>
+      <SectionForm
+        id={section.id}
+        activityId={activityId}
+        idPrefix={sectionPanelId(section)}
+        kinds={[]}
+        initial={{
+          kind: section.kind,
+          title: section.title,
+          is_visible: section.isVisible ? "on" : "",
+          ...section.league,
+        }}
+      />
+      <div className="mt-4">
+        <ConfirmDelete
+          title={section.title}
+          id={section.id}
+          action={deleteSection}
+          details={
+            isListKind(section.kind) ? (
+              <p>Tudo o que está nesta lista também é apagado.</p>
+            ) : (
+              <p>Só o separador sai da página. O conteúdo continua no painel.</p>
+            )
+          }
+        />
+      </div>
+    </>
+  );
+}
+
+const OWN_TEXT: Record<OwnKind, { intro: string; add: string }> = {
+  pessoas: { intro: "Só aparece no site quem autorizou.", add: "+ Pessoa" },
+  livros: { intro: "O último livro acrescentado fica no topo.", add: "+ Livro" },
+  lista: { intro: "A lista que aparece neste separador do site.", add: "+ Elemento" },
+  classificacao: { intro: "O lugar do clube no campeonato.", add: "" },
+};
+
+/** Uma secção com conteúdo próprio (livros, pessoas…), no seu separador do painel. */
+export function OwnSection({
+  section,
+  kind,
+  activityId,
+}: {
+  section: PageSectionAdmin;
+  kind: OwnKind;
+  activityId: string;
+}) {
+  const text = OWN_TEXT[kind];
+  const intro = section.isVisible
+    ? text.intro
+    : `${text.intro} Este separador está escondido no site.`;
+  const settings = <SectionSettings section={section} activityId={activityId} />;
+  if (kind === "classificacao")
+    return (
+      <Section id={sectionPanelId(section)} title={section.title} intro={intro}>
+        <div className="py-4">{settings}</div>
+      </Section>
+    );
+  return (
+    <div className="flex flex-col gap-6">
+      <Section
+        id={sectionPanelId(section)}
+        title={section.title}
+        intro={intro}
+        add={{ label: text.add, form: <NewItemForm section={section} kind={kind} /> }}
+      >
+        <ItemRows section={section} kind={kind} />
+      </Section>
+      <div className="border border-ink/15 bg-white px-4 *:border-b-0">
+        <InlineEditor
+          summary={
+            <>
+              <span className="font-medium">Opções do separador</span>{" "}
+              <span className="text-sm text-muted">nome, mostrar no site, eliminar</span>
+            </>
+          }
+        >
+          {settings}
+        </InlineEditor>
+      </div>
+    </div>
   );
 }
 
@@ -154,17 +241,6 @@ export function PlayersSection({ activity }: { activity: ActivityEditable }) {
     >
       <ItemRows section={section} kind="equipas" />
     </Section>
-  );
-}
-
-function Items({ section, kind }: { section: PageSectionAdmin; kind: ListKind }) {
-  return (
-    <div className="mb-8 border-l-4 border-ink/15 pl-4">
-      <ItemRows section={section} kind={kind} />
-      <AddBox label="Acrescentar à lista">
-        <NewItemForm section={section} kind={kind} />
-      </AddBox>
-    </div>
   );
 }
 

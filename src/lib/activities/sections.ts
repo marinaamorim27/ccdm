@@ -44,12 +44,15 @@ export const SECTION_KIND_LABEL: Record<SectionKind, string> = {
   horarios: "Horários",
 };
 
-/** De onde vem o conteúdo de cada separador, para o painel. */
-export const SECTION_SOURCE: Record<SectionKind, string> = {
-  pessoas: "As pessoas escrevem-se aqui. Só aparece no site quem autorizou.",
-  livros: "Os livros escrevem-se aqui.",
-  lista: "A lista escreve-se aqui.",
-  classificacao: "O lugar e os pontos escrevem-se aqui, depois de cada jornada.",
+/** Tipos com conteúdo próprio: cada um tem o seu separador na página da atividade no painel. */
+export type OwnKind = "pessoas" | "livros" | "lista" | "classificacao";
+
+export function hasOwnTab(kind: SectionKind): kind is OwnKind {
+  return isRepeatable(kind) || kind === "classificacao";
+}
+
+/** De onde vem o conteúdo dos outros separadores, para o painel. */
+export const SECTION_SOURCE: Record<Exclude<SectionKind, OwnKind>, string> = {
   resultados: "Vem de Resultados, no menu do painel.",
   agenda: "Vem de Eventos: mostra os que têm esta atividade escolhida.",
   noticias: "Vem de Notícias: mostra as que têm esta atividade escolhida.",

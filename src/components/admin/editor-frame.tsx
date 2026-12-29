@@ -135,7 +135,7 @@ export function EditorFrame({
   useUnsavedWarning(dirty);
 
   const bar = (
-    <div className="z-20 flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-ink/15 bg-white px-4 py-2 lg:sticky lg:top-0 lg:min-h-16 lg:flex-nowrap lg:px-8">
+    <div className="z-20 flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-ink/15 bg-white px-4 py-2 lg:sticky lg:top-14 lg:min-h-16 lg:flex-nowrap lg:px-8">
       <Link
         href={back.href}
         className="flex min-h-11 shrink-0 items-center underline underline-offset-4"
@@ -338,7 +338,15 @@ export function EditorFrame({
           </div>
         </div>
       ) : (
-        <form id={formId} action={action} onInput={onDirty} onSubmit={onSubmit} noValidate>
+        <form
+          id={formId}
+          action={action}
+          onInput={onDirty}
+          onSubmit={onSubmit}
+          noValidate
+          // Com separadores, a barra acompanha todos os painéis, e não só o formulário.
+          className={tabs ? "contents" : undefined}
+        >
           {contentId ? <input type="hidden" name="id" value={contentId} /> : null}
           {bar}
           {tabs?.list}

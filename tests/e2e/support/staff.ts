@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { createClient, type Session } from "@supabase/supabase-js";
 import { totp } from "../../support/totp";
 import {
@@ -122,5 +122,9 @@ export async function hasNoHorizontalScroll(page: Page) {
 /** Abre "Mais opções" na página de edição (resumo, endereço, agendar, retirar, eliminar). */
 export async function openMoreOptions(page: Page): Promise<void> {
   const details = page.locator("details").filter({ hasText: "Mais opções", visible: true });
-  if ((await details.getAttribute("open")) === null) await details.locator("summary").click();
+  // Um clique enquanto a página ainda se compõe pode perder-se: confirma-se que abriu.
+  await expect(async () => {
+    if ((await details.getAttribute("open")) === null) await details.locator("summary").click();
+    await expect(details).toHaveAttribute("open", { timeout: 500 });
+  }).toPass({ timeout: 10_000 });
 }

@@ -139,7 +139,7 @@ test.describe("Notícias", () => {
     if (error) throw error;
     await page.goto("/admin/noticias/nova");
     await page.getByLabel("Título").fill(title);
-    await page.getByLabel("Atividade").selectOption({ label: name });
+    await page.getByRole("combobox", { name: "Atividade" }).selectOption({ label: name });
     await page.getByRole("button", { name: "Publicar" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Publicado." })).toBeVisible();
     await expect(page.getByRole("row").filter({ hasText: title })).toContainText(name);

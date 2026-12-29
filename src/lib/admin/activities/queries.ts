@@ -1,4 +1,5 @@
 import "server-only";
+import type { ActivityLink } from "@/lib/admin/nav";
 import type { OperatingStatus } from "@/lib/activities/status";
 import type { SectionKind } from "@/lib/activities/sections";
 import type { PhotoOption } from "@/lib/admin/media/options";
@@ -34,6 +35,18 @@ export async function listActivitiesAdmin(supabase: Db): Promise<ActivityListIte
     operatingStatus: row.operating_status,
     display: displayStatus(row.status, row.published_at, now),
   }));
+}
+
+/** As atividades para o menu do painel. Se a leitura falhar, o menu fica sem elas. */
+export async function activityLinks(supabase: Db): Promise<ActivityLink[]> {
+  const { data, error } = await supabase
+    .from("activities")
+    .select("id, name")
+    .order("sort_order")
+    .order("created_at")
+    .order("id");
+  if (error) console.error("menu do painel: não foi possível ler as atividades", error.message);
+  return data ?? [];
 }
 
 export type TeamAdmin = {

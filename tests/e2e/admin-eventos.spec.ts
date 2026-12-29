@@ -125,7 +125,7 @@ test.describe("Eventos", () => {
       .single();
     if (error) throw error;
     await fillBasics(page, title, inDays(31));
-    await page.getByLabel("Atividade").selectOption({ label: name });
+    await page.getByRole("combobox", { name: "Atividade" }).selectOption({ label: name });
     await page.getByLabel("Hora", { exact: true }).fill("21:00");
     await page.getByRole("button", { name: "Publicar" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Publicado." })).toBeVisible();

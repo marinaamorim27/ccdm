@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { activityLinks } from "@/lib/admin/activities/queries";
 import { requireStaff } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
 
 /**
  * Layout das páginas do painel. A verificação (sessão, conta ativa, verificação
@@ -17,7 +19,12 @@ export default function PainelLayout({ children }: LayoutProps<"/admin">) {
 
 async function Guard({ children }: { children: React.ReactNode }) {
   const session = await requireStaff("editor");
-  return <AdminShell session={session}>{children}</AdminShell>;
+  const activities = await activityLinks(await createClient());
+  return (
+    <AdminShell session={session} activities={activities}>
+      {children}
+    </AdminShell>
+  );
 }
 
 function PainelSkeleton() {

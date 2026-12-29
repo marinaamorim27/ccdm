@@ -3,7 +3,13 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActivityForm } from "@/components/admin/activity-form";
 import { SchedulesSection, StaffSection, TeamsSection } from "@/components/admin/activity-sections";
-import { PageSections, PlayersSection } from "@/components/admin/page-sections";
+import {
+  OwnSection,
+  PageSections,
+  PlayersSection,
+  sectionPanelId,
+} from "@/components/admin/page-sections";
+import { hasOwnTab, isRepeatable } from "@/lib/activities/sections";
 import { getActivityAdmin } from "@/lib/admin/activities/queries";
 import { locationOptions } from "@/lib/admin/events/queries";
 import { isUuid } from "@/lib/admin/fields";
@@ -69,6 +75,22 @@ async function Editor({ params }: Pick<PageProps<"/admin/atividades/[id]">, "par
           title: `Responsáveis (${counts.staff})`,
           content: <StaffSection activity={activity} people={people} />,
         },
+        // Só a Direção mexe nestas secções; o editor vê a lista em "Página no site".
+        ...(activity.canEdit ? activity.sections : []).flatMap((section) =>
+          hasOwnTab(section.kind)
+            ? [
+                {
+                  id: sectionPanelId(section),
+                  title: isRepeatable(section.kind)
+                    ? `${section.title} (${section.items.length})`
+                    : section.title,
+                  content: (
+                    <OwnSection section={section} kind={section.kind} activityId={activity.id} />
+                  ),
+                },
+              ]
+            : [],
+        ),
         {
           id: "pagina",
           title: "Página no site",

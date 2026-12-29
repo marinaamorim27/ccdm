@@ -1,6 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { EditorCard, EditorFrame, PublicLink } from "@/components/admin/editor-frame";
 import { SelectField, TextArea, TextField } from "@/components/admin/form-fields";
 import { PhotoPicker } from "@/components/admin/photo-picker";
@@ -37,6 +44,9 @@ const CATEGORY_OPTIONS = (["desporto", "cultura", "outro"] as const).map((value)
 /** Um separador do painel da atividade, a seguir a "Informação". */
 export type ActivityPanel = { id: string; title: string; content: ReactNode };
 
+/** Onde se acrescentam e ordenam os separadores da página no site. */
+export const PAGE_PANEL = "pagina";
+
 type FieldsProps = ComponentProps<typeof ActivityFormFields>;
 
 /**
@@ -66,8 +76,34 @@ export function ActivityForm({
         behavior: "instant",
       });
   }, [active, listRef]);
+
+  // Um separador acabado de criar em "Página no site" abre logo, para se
+  // preencher; ao eliminar o que está aberto, volta-se a essa página.
+  const ids = all.map((tab) => tab.id);
+  const key = ids.join(" ");
+  const previous = useRef({ key, openId: ids[active] });
+  useEffect(() => {
+    const before = previous.current;
+    const now = key.split(" ");
+    previous.current = { key, openId: now[active] };
+    if (before.key === key) return;
+    const known = before.key.split(" ");
+    const created = now.findIndex((id) => !known.includes(id));
+    const page = now.indexOf(PAGE_PANEL);
+    if (created !== -1 && before.openId === PAGE_PANEL) openTab(created);
+    else if (page !== -1 && !now.includes(before.openId)) openTab(page);
+  });
+
+  function openTab(index: number) {
+    open(index);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
   const list = (
-    <div className="overflow-x-auto border-b border-ink/15 bg-white px-4 lg:px-8">
+    <div
+      data-abas-painel
+      className="overflow-x-auto border-b border-ink/15 bg-white px-4 lg:sticky lg:top-30 lg:z-10 lg:px-8"
+    >
       <div
         ref={listRef}
         role="tablist"
@@ -84,7 +120,7 @@ export function ActivityForm({
             aria-selected={index === active}
             aria-controls={`parte-${tab.id}`}
             tabIndex={index === active ? 0 : -1}
-            onClick={() => open(index)}
+            onClick={() => openTab(index)}
             className={`min-h-12 border-b-4 pt-1 whitespace-nowrap ${
               index === active
                 ? "border-accent font-semibold text-ink"

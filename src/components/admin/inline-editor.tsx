@@ -48,7 +48,10 @@ export function InlineEditor({
       setSaves((count) => count + 1);
     });
     toggleRef.current?.focus({ preventScroll: true });
-    const target = Math.min(Math.max(before, 80), Math.max(window.innerHeight - 160, 80));
+    // Abaixo das barras fixas do topo (globals.css).
+    const bars = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const top = bars + 80;
+    const target = Math.min(Math.max(before, top), Math.max(window.innerHeight - 160, top));
     window.scrollBy({ top: root.getBoundingClientRect().top - target, behavior: "instant" });
   }, []);
 

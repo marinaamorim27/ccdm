@@ -5,6 +5,9 @@ export type AdminNavGroup = "Publicar" | "Clube" | "Site" | "Gestão" | null;
 
 export type AdminNavItem = { href: string; label: string; minRole: Role; group: AdminNavGroup };
 
+/** Uma atividade na lista que se abre por baixo de "Atividades". */
+export type ActivityLink = { id: string; name: string };
+
 /** Secções do painel. Esconder uma secção não protege nada: o servidor e o RLS decidem. */
 export const ADMIN_NAV: AdminNavItem[] = [
   { href: "/admin", label: "Início", minRole: "editor", group: null },

@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { adminClient } from "../support/supabase";
 import {
   createStaff,
   hasNoHorizontalScroll,
@@ -64,4 +66,54 @@ test("no telemóvel o menu abre num botão e não há deslocação horizontal em
     .click();
   await expect(page).toHaveURL(/\/admin\/noticias$/);
   await context.close();
+});
+
+test("a barra do topo e o menu ficam à vista ao descer, e o menu mostra as atividades", async ({
+  browser,
+  baseURL,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Escreve dados e usa o menu lateral.");
+  const admin = adminClient();
+  const name = `Xadrez ${randomUUID().slice(0, 8)}`;
+  const { data, error } = await admin
+    .from("activities")
+    .insert({ name, slug: `teste-${randomUUID().slice(0, 12)}`, category: "outro" })
+    .select("id")
+    .single();
+  if (error) throw error;
+  const { context, page } = await staffPage(browser, baseURL!, editor!, {
+    viewport: { width: 1280, height: 480 },
+  });
+  try {
+    await page.goto("/admin");
+    const nav = page.getByRole("navigation", { name: "Painel" });
+    const toggle = nav.getByRole("button", { name: "Lista de atividades" });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(nav.getByRole("link", { name })).toBeHidden();
+    await toggle.click();
+    await nav.getByRole("link", { name }).click();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(nav.getByRole("link", { name })).toHaveAttribute("aria-current", "page");
+
+    // Ecrã baixo: a página desce, e o topo, o menu, a barra e os separadores ficam.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+    for (const fixed of [
+      page.getByRole("link", { name: "CCDM · Gestão" }),
+      page.getByRole("heading", { level: 1, name }),
+      page.getByRole("tab", { name: "Informação" }),
+      nav.getByRole("link", { name }),
+    ])
+      await expect(fixed).toBeInViewport({ ratio: 1 });
+    // O menu desliza por si até à última opção, sem mexer na página.
+    const before = await page.evaluate(() => window.scrollY);
+    const last = nav.getByRole("link", { name: "A minha conta" });
+    await nav.hover();
+    await page.mouse.wheel(0, 2000);
+    await expect(last).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  } finally {
+    await context.close();
+    await admin.from("activities").delete().eq("id", data.id);
+  }
 });
