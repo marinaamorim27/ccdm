@@ -79,6 +79,29 @@ main[tabindex="-1"]:focus {
   }
 }
 
+/* Flocos de neve da época de Natal (src/components/site/snow.tsx). O contorno
+   escuro, muito leve, deixa-os ver-se também sobre a pedra clara. */
+.floco {
+  position: absolute;
+  top: -2rem;
+  aspect-ratio: 1;
+  opacity: 0.85;
+  animation: nevar linear infinite;
+}
+.floco svg {
+  filter: drop-shadow(0 0 1px rgb(32 32 32 / 0.6));
+}
+.floco-miudo {
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 3px rgb(32 32 32 / 0.45);
+}
+@keyframes nevar {
+  to {
+    transform: translate(var(--deriva), calc(100vh + 4rem)) rotate(180deg);
+  }
+}
+
 /* Texto formatado escrito no painel (src/lib/richtext/render.tsx). */
 .texto {
   max-width: 68ch;

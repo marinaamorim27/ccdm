@@ -36,20 +36,20 @@ export function CartazHero({ featured }: { featured: HomeFeatured }) {
         </div>
       ) : null}
       <div
-        className={`mx-auto max-w-6xl md:flex md:justify-between md:px-8 ${photo ? "md:min-h-[40rem] md:items-end" : ""}`}
+        className={`mx-auto max-w-6xl md:flex md:justify-between md:px-8 ${whole ? "md:items-center" : photo ? "md:min-h-[40rem] md:items-end" : ""}`}
       >
         {whole ? (
-          <div className="px-5 pt-8 md:order-last md:w-1/2 md:px-0 md:py-16">
+          <div className="px-5 pt-8 md:order-last md:w-1/2 md:px-0 md:py-12">
             <WholePhoto
               photo={whole}
-              sizes="(min-width: 768px) 34rem, 100vw"
+              sizes="(min-width: 768px) 30rem, 100vw"
               priority
-              className="[--altura:20rem] md:ml-auto md:[--altura:30rem]"
+              className="[--altura:14rem] md:ml-auto md:[--altura:20rem]"
             />
           </div>
         ) : null}
         <div
-          className={`relative z-10 px-5 pt-8 pb-12 md:px-0 md:pr-8 ${photo ? "md:w-[46%] md:pt-10 md:pb-16" : "md:py-16"}`}
+          className={`relative z-10 px-5 pt-8 pb-12 md:px-0 md:pr-8 ${whole ? "md:w-1/2 md:py-12" : photo ? "md:w-[46%] md:pt-10 md:pb-16" : "md:py-16"}`}
         >
           {featured.kind === "event" ? (
             // Texto grande e a negrito: o vermelho aclarado sobre preto cumpre o contraste para texto grande.
