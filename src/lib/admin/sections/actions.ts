@@ -149,6 +149,19 @@ async function itemPhotos(
   return data.map((row) => row.photo_media_id);
 }
 
+/** Posição antes do primeiro elemento da lista ("Subir" e "Descer" voltam a dezenas). */
+async function topOrder(supabase: Db, sectionId: string): Promise<number> {
+  const { data, error } = await supabase
+    .from("activity_section_items")
+    .select("sort_order")
+    .eq("section_id", sectionId)
+    .order("sort_order")
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error("Não foi possível ler a ordem da lista.");
+  return data ? data.sort_order - 10 : 0;
+}
+
 /** Acrescenta ou altera um elemento de uma lista: pessoa, livro ou outro (só a direção). */
 export async function saveSectionItem(_: ItemFormState, fd: FormData): Promise<ItemFormState> {
   const parsed = parseItemForm(fd);
@@ -192,9 +205,11 @@ export async function saveSectionItem(_: ItemFormState, fd: FormData): Promise<I
     await refreshActivity(supabase, section.activityId);
     return { status: "saved", message: "Guardado com sucesso.", values };
   }
+  // O livro mais recente entra no topo; nas outras listas entra no fim.
+  const sort_order = books ? await topOrder(supabase, section.id) : 1_000_000;
   const { error } = await supabase
     .from("activity_section_items")
-    .insert({ ...row, section_id: section.id, sort_order: 1_000_000 });
+    .insert({ ...row, section_id: section.id, sort_order });
   if (error) return fail(SAVE_FAILED);
   await syncMediaVisibility(supabase, [row.photo_media_id]);
   await refreshActivity(supabase, section.activityId);

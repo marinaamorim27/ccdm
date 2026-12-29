@@ -194,7 +194,14 @@ test.describe("página da atividade", () => {
       await expect(row.getByText(values.title, { exact: true })).toBeVisible();
     };
     await addBook({ title: "Livro lido", rating: "7,5" });
+    await addBook({ title: "Livro mais recente" });
     await addBook({ title: "Livro seguinte", next: true });
+    // O último a ser acrescentado fica no topo, sem ser preciso carregar em "Subir".
+    const listed = row.getByRole("button", { name: /^Subir «Livro / });
+    await expect(listed).toHaveCount(3);
+    expect(
+      await listed.evaluateAll((all) => all.map((button) => button.getAttribute("aria-label"))),
+    ).toEqual(["Subir «Livro seguinte»", "Subir «Livro mais recente»", "Subir «Livro lido»"]);
 
     const schedules = region
       .getByRole("listitem")
@@ -209,7 +216,8 @@ test.describe("página da atividade", () => {
     await expect(site.getByRole("tab")).toHaveText(["Sobre", "Livros"]);
     await site.getByRole("tab", { name: "Livros" }).click();
     const books = site.getByRole("tabpanel", { name: "Livros" }).getByRole("listitem");
-    await expect(books).toHaveCount(2);
+    await expect(books).toHaveCount(3);
+    await expect(books.nth(1)).toContainText("Livro mais recente");
     await expect(books.first()).toContainText("Próximo livro");
     await expect(books.first()).toContainText("Livro seguinte");
     await expect(books.last()).toContainText("7,5/10");
