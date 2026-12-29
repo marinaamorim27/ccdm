@@ -55,7 +55,8 @@ async function addMember(page: Page, name: string, position: string) {
   await page.locator("#novo-mandato").fill(term);
   await page.getByLabel("Pessoa").first().selectOption({ label: name });
   await page.locator("#novo-cargo").fill(position);
-  await page.getByRole("button", { name: "Acrescentar" }).click();
+  // O aviso do membro anterior pode ainda estar no ecrã: espera pela resposta deste.
+  await clickAndSave(page, page.getByRole("button", { name: "Acrescentar" }));
   await expect(page.locator("[data-aviso]")).toHaveText("Membro acrescentado.");
 }
 
