@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import sharp from "sharp";
 import { adminClient } from "../support/supabase";
 import { captureAction, replayAction } from "./support/actions";
+import { expectOnSite } from "./support/site";
 import {
   createStaff,
   hasNoHorizontalScroll,
@@ -82,8 +83,9 @@ test.describe("pessoas", () => {
     await page.getByRole("link", { name }).click();
     await expect(page.getByLabel("Autorizou aparecer no site")).toBeChecked();
 
-    await site.goto("/sobre");
-    await expect(site.getByText(name)).toBeVisible();
+    await expectOnSite(site, "/sobre", () =>
+      expect(site.getByText(name)).toBeVisible({ timeout: 1000 }),
+    );
     await context.close();
   });
 

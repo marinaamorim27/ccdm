@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { adminClient } from "../support/supabase";
 import { captureAction, replayAction } from "./support/actions";
+import { expectOnSite } from "./support/site";
 import {
   createStaff,
   hasNoHorizontalScroll,
@@ -68,8 +69,11 @@ test.describe.serial("página Instalações", () => {
     expect((await pageRow("instalacoes"))?.status).toBe("published");
 
     const site = await context.newPage();
-    await site.goto("/sobre");
-    await expect(site.getByRole("region", { name: "Instalações" })).toContainText(text);
+    await expectOnSite(site, "/sobre", () =>
+      expect(site.getByRole("region", { name: "Instalações" })).toContainText(text, {
+        timeout: 1000,
+      }),
+    );
     await context.close();
   });
 
@@ -82,9 +86,10 @@ test.describe.serial("página Instalações", () => {
     expect((await pageRow("instalacoes"))?.status).toBe("draft");
 
     const site = await context.newPage();
-    await site.goto("/sobre");
     const region = site.getByRole("region", { name: "Instalações" });
-    await expect(region).toContainText("Informação em preparação.");
+    await expectOnSite(site, "/sobre", () =>
+      expect(region).toContainText("Informação em preparação.", { timeout: 1000 }),
+    );
     await expect(region).not.toContainText(text);
     await context.close();
   });

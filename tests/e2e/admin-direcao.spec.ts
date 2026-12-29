@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { clickAndSave } from "./support/actions";
 import { adminClient } from "../support/supabase";
+import { expectOnSite } from "./support/site";
 import {
   createStaff,
   hasNoHorizontalScroll,
@@ -45,7 +46,6 @@ function memberItem(page: Page, name: string) {
 
 /** Posição de cada nome no texto da página «Sobre». */
 async function aboutOrder(page: Page, names: string[]) {
-  await page.goto("/sobre");
   const text = await page.locator("main").innerText();
   return names.map((name) => text.indexOf(name));
 }
@@ -74,9 +74,12 @@ test.describe.serial("direção", () => {
     await expect(section.getByRole("button", { name: `Subir «${ana}»` })).toBeDisabled();
     await expect(section.getByRole("button", { name: `Descer «${rui}»` })).toBeDisabled();
 
-    const [first, second] = await aboutOrder(await context.newPage(), [ana, rui]);
-    expect(first).toBeGreaterThan(-1);
-    expect(second).toBeGreaterThan(first);
+    const about = await context.newPage();
+    await expectOnSite(about, "/sobre", async () => {
+      const [first, second] = await aboutOrder(about, [ana, rui]);
+      expect(first).toBeGreaterThan(-1);
+      expect(second).toBeGreaterThan(first);
+    });
     await context.close();
   });
 
@@ -127,8 +130,12 @@ test.describe.serial("direção", () => {
     const section = page.getByRole("region", { name: term });
     await clickAndSave(page, section.getByRole("button", { name: `Descer «${ana}»` }));
     await expect(section.getByRole("button", { name: `Subir «${rui}»` })).toBeDisabled();
-    const [anaAt, ruiAt] = await aboutOrder(await context.newPage(), [ana, rui]);
-    expect(ruiAt).toBeLessThan(anaAt);
+    const about = await context.newPage();
+    await expectOnSite(about, "/sobre", async () => {
+      const [anaAt, ruiAt] = await aboutOrder(about, [ana, rui]);
+      expect(ruiAt).toBeGreaterThan(-1);
+      expect(ruiAt).toBeLessThan(anaAt);
+    });
     await context.close();
   });
 
@@ -141,8 +148,9 @@ test.describe.serial("direção", () => {
     await item.getByRole("button", { name: "Guardar alterações" }).click();
     await expect(page.locator("[data-aviso]")).toHaveText("Guardado com sucesso.");
     const about = await context.newPage();
-    await about.goto("/sobre");
-    await expect(about.getByText(`Vice-presidente ${tag}`)).toBeVisible();
+    await expectOnSite(about, "/sobre", () =>
+      expect(about.getByText(`Vice-presidente ${tag}`)).toBeVisible({ timeout: 1000 }),
+    );
     await context.close();
   });
 
@@ -158,8 +166,9 @@ test.describe.serial("direção", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Eliminar" }).click();
     await expect(page.locator("[data-aviso]")).toHaveText("Membro retirado da direção.");
     const about = await context.newPage();
-    await about.goto("/sobre");
-    await expect(about.getByText(rui)).toHaveCount(0);
+    await expectOnSite(about, "/sobre", () =>
+      expect(about.getByText(rui)).toHaveCount(0, { timeout: 1000 }),
+    );
     const { data } = await adminClient().from("people").select("id").eq("id", personIds[rui]);
     expect(data).toHaveLength(1);
     await context.close();
