@@ -17,7 +17,7 @@ const flakes = Array.from({ length: FLAKES }, (_, index) => {
     crystal,
     style: {
       left: `${spread(0.618) * 100}%`,
-      width: `${crystal ? 14 + spread(0.271) * 10 : 3 + spread(0.271) * 4}px`,
+      width: `${crystal ? 8 + spread(0.271) * 6 : 2 + spread(0.271) * 2}px`,
       "--deriva": `${(spread(0.443) - 0.5) * 8}rem`,
       animationDuration: `${duration}s`,
       // Negativo: ao abrir a página, a neve já vem a cair.
@@ -42,7 +42,8 @@ const subscribe = () => () => {};
 /**
  * Neve no site durante a época de Natal. A data é a de quem visita, por isso só
  * se decide no browser: as páginas ficam guardadas em cache. Quem pede menos
- * movimento no sistema não a vê, e os outros podem pará-la neste botão.
+ * movimento no sistema não a vê, e os outros podem pará-la no botão, sempre à
+ * vista no canto inferior esquerdo.
  */
 export function Snow() {
   const season = useSyncExternalStore(
@@ -57,7 +58,8 @@ export function Snow() {
       <button
         type="button"
         onClick={() => setStopped((value) => !value)}
-        className="underline-offset-4 hover:text-on-night hover:underline motion-reduce:hidden"
+        data-botao-neve
+        className="fixed bottom-4 left-4 z-30 border border-on-night-muted bg-night px-3 py-2 text-sm font-semibold text-on-night hover:bg-on-night hover:text-ink motion-reduce:hidden print:hidden"
       >
         {stopped ? "Mostrar a neve" : "Parar a neve"}
       </button>

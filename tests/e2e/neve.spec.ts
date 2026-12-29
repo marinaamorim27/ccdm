@@ -5,7 +5,15 @@ test("neva no site de 1 de dezembro ao Dia de Reis, e pode parar-se", async ({ p
   await page.goto("/");
   const snow = page.locator("[data-neve]");
   await expect(snow).toBeVisible();
-  await page.getByRole("button", { name: "Parar a neve" }).click();
+  // O botão está sempre à vista, no topo e no fim da página, sem tapar o rodapé.
+  const stop = page.getByRole("button", { name: "Parar a neve" });
+  await expect(stop).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(stop).toBeInViewport({ ratio: 1 });
+  const privacy = page.getByRole("contentinfo").getByRole("link", { name: "Privacidade" });
+  const [link, button] = [await privacy.boundingBox(), await stop.boundingBox()];
+  expect(link!.y + link!.height).toBeLessThanOrEqual(button!.y);
+  await stop.click();
   await expect(snow).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Mostrar a neve" })).toBeVisible();
 });

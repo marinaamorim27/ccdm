@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { listActivities, listContacts } from "@/lib/data/public";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
+import { Snow } from "@/components/site/snow";
 
 /** Cabeçalho, ligação para saltar a navegação e rodapé de todas as páginas públicas. */
 export async function SiteChrome({ children }: { children: ReactNode }) {
@@ -22,6 +23,7 @@ export async function SiteChrome({ children }: { children: ReactNode }) {
       />
       <div className="flex flex-1 flex-col bg-on-night text-ink">{children}</div>
       <SiteFooter contacts={contacts} />
+      <Snow />
     </div>
   );
 }

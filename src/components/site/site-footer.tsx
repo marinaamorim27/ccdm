@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Snow } from "@/components/site/snow";
 import type { ContactItem } from "@/lib/data/types";
 import { NAV_ITEMS, SITE_NAME, SITE_SHORT_NAME } from "@/lib/site";
 
@@ -80,11 +79,10 @@ export function SiteFooter({ contacts }: { contacts: ContactItem[] }) {
           <ContactGroup id="rodape-contactos" title="Contactos" items={direct} show="value" />
           <ContactGroup id="rodape-redes" title="Redes sociais" items={social} show="label" />
         </div>
-        <div className="flex flex-wrap justify-between gap-x-6 gap-y-3 border-t border-on-night-muted/30 py-5 text-sm">
+        <div className="border-t border-on-night-muted/30 py-5 text-sm">
           <Link href="/privacidade" className={linkClass}>
             Privacidade
           </Link>
-          <Snow />
         </div>
       </div>
     </footer>
