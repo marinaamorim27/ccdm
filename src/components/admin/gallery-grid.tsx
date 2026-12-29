@@ -27,7 +27,7 @@ export function GalleryGrid({
       ) : (
         <MovableList
           ids={items.map((row) => row.mediaId)}
-          className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-4 lg:grid-cols-5"
+          className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 xl:grid-cols-4"
         >
           {items.map((item, index) => {
             const label = photoLabel(item.alt, `Fotografia ${index + 1}`);
@@ -78,7 +78,7 @@ export function GalleryGrid({
                     <input type="hidden" name="media_id" value={item.mediaId} />
                     <button
                       type="submit"
-                      aria-label={`Usar «${label}» como capa`}
+                      aria-label={`Usar como capa «${label}»`}
                       className="min-h-11 text-left text-sm font-medium underline underline-offset-4"
                     >
                       Usar como capa
@@ -93,7 +93,7 @@ export function GalleryGrid({
                     fields={fields}
                     labels={{
                       trigger: "Retirar da galeria",
-                      triggerAria: `Retirar «${label}» da galeria`,
+                      triggerAria: `Retirar da galeria «${label}»`,
                       heading: `Retirar «${label}» da galeria?`,
                       warning: "A fotografia continua na biblioteca.",
                       confirm: "Retirar",

@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActivityForm } from "@/components/admin/activity-form";
 import { SchedulesSection, StaffSection, TeamsSection } from "@/components/admin/activity-sections";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
-import { PageSections } from "@/components/admin/page-sections";
-import { StatusBadge } from "@/components/admin/status-badge";
-import { deleteActivity } from "@/lib/admin/activities/actions";
+import { PageSections, PlayersSection } from "@/components/admin/page-sections";
 import { getActivityAdmin } from "@/lib/admin/activities/queries";
 import { locationOptions } from "@/lib/admin/events/queries";
 import { isUuid } from "@/lib/admin/fields";
@@ -20,11 +16,8 @@ export const metadata: Metadata = { title: "Atividade", robots: { index: false, 
 
 export default function EditActivityPage(props: PageProps<"/admin/atividades/[id]">) {
   return (
-    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-3xl px-4 py-8 lg:px-8">
-      <Link href="/admin/atividades" className="underline underline-offset-4">
-        Voltar às atividades
-      </Link>
-      <Suspense fallback={<p className="mt-8 text-muted">A carregar…</p>}>
+    <main id="conteudo" tabIndex={-1} className="w-full">
+      <Suspense fallback={<p className="px-4 py-8 text-muted lg:px-8">A carregar…</p>}>
         <Editor params={props.params} />
       </Suspense>
     </main>
@@ -54,76 +47,62 @@ async function Editor({ params }: Pick<PageProps<"/admin/atividades/[id]">, "par
   const { counts } = activity;
 
   return (
-    <>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl font-bold break-words">{activity.name}</h1>
-        <StatusBadge status={activity.display} />
-      </div>
-      {activity.display === "publicado" ? (
-        <p className="mt-2">
-          <a
-            href={`/atividades/${activity.slug}`}
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-4"
-          >
-            Ver no site<span className="sr-only"> (abre num novo separador)</span>
-          </a>
+    <ActivityForm
+      panels={[
+        {
+          id: "equipa",
+          title: "Equipa e jogadores",
+          content: (
+            <div className="flex flex-col gap-10">
+              <TeamsSection activity={activity} />
+              <PlayersSection activity={activity} />
+            </div>
+          ),
+        },
+        {
+          id: "horarios",
+          title: `Horários (${counts.schedules})`,
+          content: <SchedulesSection activity={activity} locations={locations} />,
+        },
+        {
+          id: "responsaveis",
+          title: `Responsáveis (${counts.staff})`,
+          content: <StaffSection activity={activity} people={people} />,
+        },
+        {
+          id: "pagina",
+          title: "Página no site",
+          content: <PageSections activity={activity} />,
+        },
+      ]}
+      removeDetails={
+        <p>
+          Também são apagados: {plural(counts.teams, "equipa", "equipas")},{" "}
+          {plural(counts.schedules, "horário", "horários")},{" "}
+          {plural(counts.staff, "responsável", "responsáveis")} e os separadores da página.
         </p>
-      ) : null}
-      <div className="mt-6">
-        <ActivityForm
-          canEdit={activity.canEdit}
-          locations={locations}
-          initial={{
-            id: activity.id,
-            values: {
-              name: activity.name,
-              category: activity.category,
-              operating_status: activity.operatingStatus,
-              summary: activity.summary,
-              body: "",
-              location_id: activity.locationId,
-              cover_media_id: activity.cover?.id ?? "",
-              slug: activity.slug,
-              schedule_date: "",
-              schedule_time: "",
-            },
-            body: activity.body,
-            cover: activity.cover,
-            display: activity.display,
-            publishedLabel,
-          }}
-        />
-      </div>
-      <PageSections activity={activity} />
-      <TeamsSection activity={activity} />
-      <SchedulesSection activity={activity} locations={locations} />
-      <StaffSection activity={activity} people={people} />
-      {activity.canEdit ? (
-        <section aria-labelledby="eliminar" className="mt-10 border-t border-ink/15 pt-6">
-          <h2 id="eliminar" className="font-semibold">
-            Eliminar atividade
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            Uma atividade com resultados não se elimina: retire-a do site ou marque-a como Inativa.
-          </p>
-          <div className="mt-3">
-            <ConfirmDelete
-              title={activity.name}
-              id={activity.id}
-              action={deleteActivity}
-              details={
-                <p>
-                  Também são apagados: {plural(counts.teams, "equipa", "equipas")},{" "}
-                  {plural(counts.schedules, "horário", "horários")},{" "}
-                  {plural(counts.staff, "responsável", "responsáveis")} e os separadores da página.
-                </p>
-              }
-            />
-          </div>
-        </section>
-      ) : null}
-    </>
+      }
+      canEdit={activity.canEdit}
+      locations={locations}
+      initial={{
+        id: activity.id,
+        values: {
+          name: activity.name,
+          category: activity.category,
+          operating_status: activity.operatingStatus,
+          summary: activity.summary,
+          body: "",
+          location_id: activity.locationId,
+          cover_media_id: activity.cover?.id ?? "",
+          slug: activity.slug,
+          schedule_date: "",
+          schedule_time: "",
+        },
+        body: activity.body,
+        cover: activity.cover,
+        display: activity.display,
+        publishedLabel,
+      }}
+    />
   );
 }

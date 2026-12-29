@@ -150,6 +150,26 @@ test.describe("painel", () => {
     });
   }
 
+  test("atividade (todos os separadores) e galeria no painel", async ({ browser, baseURL }) => {
+    test.setTimeout(120_000);
+    const read = async (table: "activities" | "galleries") =>
+      (await adminClient().from(table).select("id").order("created_at").limit(1).single()).data!.id;
+    const [activityId, galleryId] = await Promise.all([read("activities"), read("galleries")]);
+    const { context, page } = await adminPage(browser, baseURL!, admin!);
+    await page.goto(`/admin/atividades/${activityId}`);
+    const tabs = page.getByRole("tab");
+    await expect(tabs).toHaveCount(5);
+    for (let index = 0; index < 5; index++) {
+      await tabs.nth(index).click();
+      await expect(tabs.nth(index)).toHaveAttribute("aria-selected", "true");
+      await expectNoA11yViolations(page, `atividade, separador ${index + 1}`);
+    }
+    await page.goto(`/admin/galerias/${galleryId}`);
+    await expect(page.getByRole("heading", { name: "Fotografias" })).toBeVisible();
+    await expectNoA11yViolations(page, "galeria");
+    await context.close();
+  });
+
   test("formulário com erro e diálogo de eliminar aberto", async ({ browser, baseURL }) => {
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     await page.goto("/admin/noticias/nova");

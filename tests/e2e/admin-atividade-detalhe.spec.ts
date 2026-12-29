@@ -6,6 +6,7 @@ import { captureAction, replayAction } from "./support/actions";
 import {
   createStaff,
   hasNoHorizontalScroll,
+  openMoreOptions,
   removeStaff,
   staffPage,
   type StaffUser,
@@ -91,9 +92,25 @@ const savedSign = (page: Page) => page.locator("[data-aviso]");
 
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 
-async function openAdd(page: Page, name: string) {
+/** Separador do painel onde está cada parte, e o botão de acrescentar. */
+const PARTS: Record<string, { tab: RegExp; add: string }> = {
+  "Dados da equipa": { tab: /^Equipa e jogadores/, add: "+ Equipa" },
+  Jogadores: { tab: /^Equipa e jogadores/, add: "+ Jogador" },
+  Horários: { tab: /^Horários/, add: "+ Horário" },
+  Responsáveis: { tab: /^Responsáveis/, add: "+ Responsável" },
+  "Separadores da página": { tab: /^Página no site/, add: "+ Separador" },
+};
+
+async function openPart(page: Page, name: string) {
+  await page.getByRole("tab", { name: PARTS[name].tab }).click();
   const region = section(page, name);
-  await region.getByRole("button", { name: "Abrir" }).click();
+  await expect(region).toBeVisible();
+  return region;
+}
+
+async function openAdd(page: Page, name: string) {
+  const region = await openPart(page, name);
+  await region.getByRole("button", { name: PARTS[name].add, exact: true }).click();
   return region;
 }
 
@@ -155,10 +172,9 @@ test.describe("página da atividade", () => {
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto(`/admin/atividades/${activity.id}`);
 
-    const region = section(page, "Separadores da página");
-    await region.getByRole("button", { name: "Abrir" }).click();
+    const region = await openAdd(page, "Separadores da página");
     await region.getByLabel("O que mostrar").selectOption({ label: "Livros lidos, com nota" });
-    await region.getByLabel("Nome do separador").last().fill("Livros");
+    await region.getByLabel("Nome do separador").first().fill("Livros");
     await region.getByRole("button", { name: "Acrescentar separador" }).click();
     await expect(savedSign(page)).toHaveText("Separador acrescentado.");
 
@@ -207,12 +223,11 @@ test.describe("página da atividade", () => {
     const activity = await seedActivity();
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto(`/admin/atividades/${activity.id}`);
-    const region = section(page, "Separadores da página");
-    await region.getByRole("button", { name: "Abrir" }).click();
+    const region = await openAdd(page, "Separadores da página");
     await region
       .getByLabel("O que mostrar")
       .selectOption({ label: "O nosso lugar na classificação" });
-    await region.getByLabel("Nome do separador").last().fill("Classificação");
+    await region.getByLabel("Nome do separador").first().fill("Classificação");
     await region.getByRole("button", { name: "Acrescentar separador" }).click();
 
     const row = region
@@ -252,16 +267,13 @@ test.describe("página da atividade", () => {
     if (error) throw error;
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto(`/admin/atividades/${activity.id}`);
-    await page.getByRole("button", { name: "Acrescentar ou alterar jogadores" }).click();
-    const row = section(page, "Separadores da página")
-      .getByRole("listitem")
-      .filter({ has: page.getByRole("button", { name: "Subir «Equipa»" }) });
+    const row = await openPart(page, "Jogadores");
     const form = row.locator("form").filter({ hasText: "Acrescentar jogador" });
     for (const [name, authorised] of [
       ["Jogador com autorização", true],
       ["Jogador por autorizar", false],
     ] as const) {
-      await row.getByRole("button", { name: "Abrir" }).click();
+      await row.getByRole("button", { name: "+ Jogador" }).click();
       await form.getByLabel("Nome do jogador").fill(name);
       await form.getByLabel("Posição").fill("Médio");
       if (authorised) await form.getByLabel("Autorizou aparecer no site").check();
@@ -288,11 +300,8 @@ test.describe("página da atividade", () => {
     const alt = `Retrato ${tag}`;
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto(`/admin/atividades/${activity.id}`);
-    await page.getByRole("button", { name: "Acrescentar ou alterar jogadores" }).click();
-    const row = section(page, "Separadores da página")
-      .getByRole("listitem")
-      .filter({ has: page.getByRole("button", { name: "Subir «Equipa»" }) });
-    await row.getByRole("button", { name: "Abrir" }).click();
+    const row = await openPart(page, "Jogadores");
+    await row.getByRole("button", { name: "+ Jogador" }).click();
     const form = row.locator("form").filter({ hasText: "Acrescentar jogador" });
     await form.getByLabel("Nome do jogador").fill("Jogador com fotografia");
     await form.getByLabel("Autorizou aparecer no site").check();
@@ -359,7 +368,7 @@ test.describe("página da atividade", () => {
     if (error) throw error;
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto(`/admin/atividades/${activity.id}`);
-    const row = section(page, "Separadores da página")
+    const row = (await openPart(page, "Separadores da página"))
       .getByRole("listitem")
       .filter({ has: page.getByRole("button", { name: "Subir «Jogadores»" }) });
     await row.getByRole("button", { name: "Editar" }).click();
@@ -391,29 +400,51 @@ test.describe("página da atividade", () => {
       .from("teams")
       .insert({ activity_id: activity.id, name: `Seniores ${tag}` });
     if (error) throw error;
-    const { context, page } = await staffPage(browser, baseURL!, direcao!);
+    // Muitos jogadores, para a página ser mais comprida do que o ecrã.
+    const { data: tab } = await adminClient()
+      .from("activity_sections")
+      .select("id")
+      .eq("activity_id", activity.id)
+      .eq("kind", "equipas")
+      .single();
+    await adminClient()
+      .from("activity_section_items")
+      .insert(
+        Array.from({ length: 16 }, (_, index) => ({
+          section_id: tab!.id,
+          title: `Colega ${index + 1}`,
+          sort_order: index + 1,
+        })),
+      );
+    const { context, page } = await staffPage(browser, baseURL!, direcao!, {
+      viewport: { width: 1280, height: 900 },
+    });
     await page.goto(`/admin/atividades/${activity.id}`);
     const top = async (locator: Locator) => (await locator.boundingBox())!.y;
     /** Guarda e confirma: aviso, caixa fechada e a mesma linha no mesmo ponto do ecrã. */
     const saveAndStay = async (submit: Locator, anchor: Locator, sign: string) => {
+      // O clique deslocaria a página até ao botão: desloca-se antes de medir.
+      await submit.scrollIntoViewIfNeeded();
       const before = await top(anchor);
       await submit.click();
       await expect(savedSign(page)).toHaveText(sign);
       await expect(submit).toBeHidden();
-      await page.waitForLoadState("networkidle");
-      expect(Math.abs((await top(anchor)) - before)).toBeLessThan(5);
-      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+      // Durante um segundo, enquanto chegam os dados novos, a linha não se mexe. (Não se
+      // espera por "networkidle": o Next deixa pedidos antecipados sem anunciar o fim.)
+      for (let sample = 0; sample < 10; sample++) {
+        expect(Math.abs((await top(anchor)) - before)).toBeLessThan(5);
+        await page.waitForTimeout(100);
+      }
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
     };
 
-    await page.getByRole("button", { name: "Acrescentar ou alterar jogadores" }).click();
-    const row = section(page, "Separadores da página")
-      .getByRole("listitem")
-      .filter({ has: page.getByRole("button", { name: "Subir «Equipa»" }) });
-    const add = row.getByRole("button", { name: "Abrir" });
+    const row = await openPart(page, "Jogadores");
+    const add = row.getByRole("button", { name: "+ Jogador" });
     await add.click();
-    await row.getByLabel("Nome do jogador").last().fill("Primeiro jogador");
-    const heading = section(page, "Separadores da página").getByRole("button", {
-      name: "Subir «Equipa»",
+    await row.getByLabel("Nome do jogador").first().fill("Primeiro jogador");
+    const heading = row.getByRole("heading", { name: "Jogadores" });
+    await heading.evaluate((element) => {
+      window.scrollBy(0, element.getBoundingClientRect().top - 120);
     });
     await saveAndStay(
       row.getByRole("button", { name: "Acrescentar jogador" }),
@@ -421,10 +452,12 @@ test.describe("página da atividade", () => {
       "Jogador acrescentado.",
     );
     // O separador continua aberto, com o jogador novo na lista.
-    const player = row.getByRole("listitem").filter({ hasText: "Primeiro jogador" });
-    await expect(player).toBeVisible();
-    await expect(player.getByTitle("Sem fotografia")).toBeVisible();
+    const added = row.getByRole("listitem").filter({ hasText: "Primeiro jogador" });
+    await expect(added).toBeVisible();
+    await expect(added.getByTitle("Sem fotografia")).toBeVisible();
 
+    // Alguém do meio da lista, para haver página por baixo quando a caixa se fecha.
+    const player = row.getByRole("listitem").filter({ hasText: "Colega 3" });
     await player.getByRole("button", { name: "Editar" }).click();
     await player.getByLabel("Posição").fill("Médio");
     await saveAndStay(
@@ -443,18 +476,31 @@ test.describe("página da atividade", () => {
     );
     await expect(player).toHaveCount(0);
 
+    // Num ecrã baixo o formulário não cabe: ao gravar, volta-se ao título, sem ficar
+    // escondido pela barra fixa do topo.
+    await page.setViewportSize({ width: 1280, height: 420 });
+    await add.click();
+    await row.getByLabel("Nome do jogador").first().fill("Segundo jogador");
+    await row.getByRole("button", { name: "Acrescentar jogador" }).click();
+    await expect(savedSign(page)).toHaveText("Jogador acrescentado.");
+    await expect.poll(() => top(heading)).toBeGreaterThan(64);
+    expect(await top(heading)).toBeLessThan(200);
+    await page.setViewportSize({ width: 1280, height: 900 });
+
     // Os dados principais da atividade também se guardam sem sair da página.
-    const save = page.getByRole("button", { name: "Guardar alterações" }).first();
+    await page.getByRole("tab", { name: "Informação" }).click();
+    await openMoreOptions(page);
     await page.getByLabel("Resumo").fill("Resumo novo.");
-    await save.scrollIntoViewIfNeeded();
-    const before = await top(save);
-    await save.click();
+    await expect(page.getByRole("tab", { name: "Informação (por guardar)" })).toBeVisible();
+    // Mudar de separador e voltar não perde o que se escreveu.
+    await openPart(page, "Horários");
+    await expect(page.getByRole("button", { name: "Guardar", exact: true })).toHaveCount(0);
+    await page.getByRole("tab", { name: "Informação" }).click();
+    await expect(page.getByLabel("Resumo")).toHaveValue("Resumo novo.");
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
     await expect(savedSign(page)).toHaveText("Guardado com sucesso.");
-    await page.waitForLoadState("networkidle");
-    // O formulário volta a montar-se com os dados gravados: espera que assente.
-    await expect
-      .poll(async () => Math.abs(((await save.boundingBox())?.y ?? Infinity) - before))
-      .toBeLessThan(5);
+    await expect(page.getByRole("tab", { name: "Informação", exact: true })).toBeVisible();
+    await openMoreOptions(page);
     await expect(page.getByLabel("Resumo")).toHaveValue("Resumo novo.");
     await context.close();
   });
@@ -482,7 +528,7 @@ test.describe("página da atividade", () => {
       );
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto(`/admin/atividades/${activity.id}`);
-    const row = section(page, "Separadores da página")
+    const row = (await openPart(page, "Separadores da página"))
       .getByRole("listitem")
       .filter({ has: page.getByRole("button", { name: "Subir «Peças»" }) });
     await row.getByRole("button", { name: "Editar" }).first().click();
@@ -516,6 +562,7 @@ test.describe("página da atividade", () => {
     await expect.poll(saved).toEqual(["Peça B", "Peça C", "Peça A"]);
     await page.waitForLoadState("networkidle");
     await expect(items).toContainText(["Peça B", "Peça C", "Peça A"]);
+    // O separador aberto fica no endereço: recarregar volta ao mesmo sítio.
     await page.reload();
     await row.getByRole("button", { name: "Editar" }).first().click();
     await expect(items).toContainText(["Peça B", "Peça C", "Peça A"]);
@@ -572,11 +619,10 @@ test.describe("página da atividade", () => {
     const activity = await seedActivity();
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     await page.goto(`/admin/atividades/${activity.id}`);
-    for (const name of ["Dados da equipa", "Separadores da página"])
-      await expect(section(page, name).getByRole("button", { name: "Abrir" })).toHaveCount(0);
-    await expect(section(page, "Responsáveis").getByRole("button", { name: "Abrir" })).toHaveCount(
-      0,
-    );
+    for (const name of ["Dados da equipa", "Separadores da página", "Responsáveis"])
+      await expect(
+        (await openPart(page, name)).getByRole("button", { name: PARTS[name].add }),
+      ).toHaveCount(0);
     const region = await openAdd(page, "Horários");
     await region.getByLabel("Dia da semana").selectOption({ label: "Segunda-feira" });
     await region.getByLabel("Início").fill("17:00");
@@ -598,13 +644,13 @@ test.describe("página da atividade", () => {
 
     const editorSession = await staffPage(browser, baseURL!, editor!);
     await editorSession.page.goto(`/admin/atividades/${activity.id}`);
-    await expect(
-      section(editorSession.page, "Horários").getByRole("button", { name: "Eliminar" }),
-    ).toHaveCount(0);
+    const seen = await openPart(editorSession.page, "Horários");
+    await expect(seen.getByRole("listitem")).toHaveCount(2);
+    await expect(seen.getByRole("button", { name: "Eliminar" })).toHaveCount(0);
 
     const direcaoSession = await staffPage(browser, baseURL!, direcao!);
     await direcaoSession.page.goto(`/admin/atividades/${activity.id}`);
-    const item = section(direcaoSession.page, "Horários").getByRole("listitem").first();
+    const item = (await openPart(direcaoSession.page, "Horários")).getByRole("listitem").first();
     await item.getByRole("button", { name: "Editar" }).click();
     await item.getByRole("button", { name: "Eliminar" }).click();
     const captured = await captureAction(
@@ -687,7 +733,7 @@ test.describe("página da atividade", () => {
 
     const direcaoSession = await staffPage(browser, baseURL!, direcao!);
     await direcaoSession.page.goto(`/admin/atividades/${activity.id}`);
-    const item = section(direcaoSession.page, "Dados da equipa")
+    const item = (await openPart(direcaoSession.page, "Dados da equipa"))
       .getByRole("listitem")
       .filter({ has: direcaoSession.page.getByRole("button", { name: `Subir «Isco ${tag}»` }) });
     await item.getByRole("button", { name: "Editar" }).click();
@@ -715,7 +761,23 @@ test("a página da atividade cabe num ecrã de 360 px", async ({ browser, baseUR
     viewport: { width: 360, height: 780 },
   });
   await page.goto(`/admin/atividades/${activity.id}`);
-  await expect(page.getByRole("heading", { name: "Horários" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Informação" })).toBeVisible();
   expect(await hasNoHorizontalScroll(page)).toBe(true);
+  for (const name of Object.keys(PARTS)) {
+    await openPart(page, name);
+    expect(await hasNoHorizontalScroll(page), name).toBe(true);
+  }
+  // Ao recarregar volta-se ao mesmo separador, e vê-se qual é.
+  await page.reload();
+  const last = page.getByRole("tab", { name: "Página no site" });
+  await expect(last).toHaveAttribute("aria-selected", "true");
+  await expect(last).toBeInViewport({ ratio: 1 });
+  // Com o teclado: a seta dá a volta, e só o separador aberto entra na ordem do Tab.
+  await last.press("ArrowRight");
+  const first = page.getByRole("tab", { name: "Informação" });
+  await expect(first).toBeFocused();
+  await expect(first).toHaveAttribute("aria-selected", "true");
+  await expect(last).toHaveAttribute("tabindex", "-1");
+  await expect(page.getByLabel("Nome", { exact: true })).toBeVisible();
   await context.close();
 });

@@ -112,31 +112,32 @@ export function GalleryUploader({ galleryId }: { galleryId: string }) {
               : `${count} fotografias escolhidas.`}
         </p>
       </div>
-      <TextField
-        label="Legenda para estas fotografias"
-        name="caption"
-        id={`${id}-legenda`}
-        maxLength={500}
-        hint={CAPTION_HINT}
-        value={caption}
-        onChange={(event) => setCaption(event.target.value)}
-        disabled={running}
-      />
-      <p className="border-l-4 border-ink/30 bg-white px-4 py-2 text-sm">{MINORS_NOTICE}</p>
-      <div>
-        <button
-          type="button"
-          onClick={() => upload(files)}
-          disabled={running || count === 0}
-          className="min-h-11 bg-ink px-5 font-semibold text-white disabled:opacity-60"
-        >
-          {count === 0
-            ? "Carregar fotografias"
-            : count === 1
-              ? "Carregar 1 fotografia"
-              : `Carregar ${count} fotografias`}
-        </button>
-      </div>
+      {/* O resto só aparece depois de escolher: antes disso não há nada a preencher. */}
+      {count > 0 ? (
+        <>
+          <TextField
+            label="Legenda para estas fotografias"
+            name="caption"
+            id={`${id}-legenda`}
+            maxLength={500}
+            hint={CAPTION_HINT}
+            value={caption}
+            onChange={(event) => setCaption(event.target.value)}
+            disabled={running}
+          />
+          <p className="border-l-4 border-ink/30 bg-white px-4 py-2 text-sm">{MINORS_NOTICE}</p>
+          <div>
+            <button
+              type="button"
+              onClick={() => upload(files)}
+              disabled={running || count === 0}
+              className="min-h-11 bg-ink px-5 font-semibold text-white disabled:opacity-60"
+            >
+              {count === 1 ? "Carregar 1 fotografia" : `Carregar ${count} fotografias`}
+            </button>
+          </div>
+        </>
+      ) : null}
       <div aria-live="polite" className="flex flex-col gap-2">
         {progress ? (
           <p className="font-medium">

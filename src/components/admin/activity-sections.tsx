@@ -1,5 +1,5 @@
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
-import { InlineEditor, OpenEditorButton } from "@/components/admin/inline-editor";
+import { InlineEditor } from "@/components/admin/inline-editor";
 import { MovableList } from "@/components/admin/movable-list";
 import { MoveButtons } from "@/components/admin/move-buttons";
 import { ScheduleForm } from "@/components/admin/schedule-form";
@@ -19,24 +19,45 @@ const WEEKDAYS: Option[] = [1, 2, 3, 4, 5, 6, 7].map((day) => ({
   label: weekdayLabel(day),
 }));
 
+/** Uma parte da atividade: explicação, botão de acrescentar e a lista num cartão. */
 export function Section({
   id,
   title,
+  showTitle = false,
   intro,
+  add,
   children,
 }: {
   id: string;
   title: string;
+  /** Falso quando o separador já diz o mesmo: o título fica para os leitores de ecrã. */
+  showTitle?: boolean;
   intro: string;
+  /** Formulário de acrescentar e o nome do botão, por exemplo "+ Horário". */
+  add?: { label: string; form: React.ReactNode } | null;
   children: React.ReactNode;
 }) {
-  return (
-    <section id={id} aria-labelledby={`${id}-titulo`} className="mt-12 scroll-mt-20">
-      <h2 id={`${id}-titulo`} className="text-2xl font-bold">
+  // O título faz parte da caixa: ao fechá-la, a página volta a mostrá-lo.
+  const text = (
+    <>
+      <h2 id={`${id}-titulo`} className={showTitle ? "mb-1 text-xl font-bold" : "sr-only"}>
         {title}
       </h2>
-      <p className="mt-1 text-muted">{intro}</p>
-      <div className="mt-4">{children}</div>
+      <p className="max-w-xl text-muted">{intro}</p>
+    </>
+  );
+  return (
+    <section aria-labelledby={`${id}-titulo`}>
+      {add ? (
+        <InlineEditor summary={text} editLabel={add.label} add resetOnSave>
+          {add.form}
+        </InlineEditor>
+      ) : (
+        <div className="mb-4">{text}</div>
+      )}
+      <div className="border border-ink/15 bg-white px-4 [&_li:last-child>div]:border-b-0">
+        {children}
+      </div>
     </section>
   );
 }
@@ -57,24 +78,41 @@ export function AddBox({ label, children }: { label: string; children: React.Rea
 
 export function TeamsSection({ activity }: { activity: ActivityEditable }) {
   const { teams, canEdit } = activity;
-  const playersTab = activity.sections.find((section) => section.kind === "equipas");
   return (
     <Section
       id="equipas"
       title="Dados da equipa"
+      showTitle
       intro={
         canEdit
           ? "O nome, a época e a competição. É também a equipa que se escolhe nos resultados."
           : "Só a Direção altera a equipa."
       }
+      add={
+        canEdit
+          ? {
+              label: "+ Equipa",
+              form: (
+                <TeamForm
+                  id={null}
+                  activityId={activity.id}
+                  idPrefix="nova-equipa"
+                  initial={{
+                    name: "",
+                    age_group: "",
+                    season: "",
+                    competition: "",
+                    notes: "",
+                    is_active: "on",
+                  }}
+                />
+              ),
+            }
+          : null
+      }
     >
-      {canEdit && playersTab ? (
-        <p className="mb-4">
-          <OpenEditorButton name={playersTab.id}>Acrescentar ou alterar jogadores</OpenEditorButton>
-        </p>
-      ) : null}
-      {teams.length === 0 ? <p>Ainda não há equipas.</p> : null}
-      <MovableList ids={teams.map((row) => row.id)} className="border-t border-ink/15">
+      {teams.length === 0 ? <p className="py-4">Ainda não há equipas.</p> : null}
+      <MovableList ids={teams.map((row) => row.id)}>
         {teams.map((team) => {
           const summary = (
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -116,23 +154,6 @@ export function TeamsSection({ activity }: { activity: ActivityEditable }) {
           );
         })}
       </MovableList>
-      {canEdit ? (
-        <AddBox label="Acrescentar equipa">
-          <TeamForm
-            id={null}
-            activityId={activity.id}
-            idPrefix="nova-equipa"
-            initial={{
-              name: "",
-              age_group: "",
-              season: "",
-              competition: "",
-              notes: "",
-              is_active: "on",
-            }}
-          />
-        </AddBox>
-      ) : null}
     </Section>
   );
 }
@@ -150,9 +171,33 @@ export function SchedulesSection({
       id="horarios"
       title="Horários"
       intro="Os horários publicados só aparecem no site quando a atividade também está publicada."
+      add={{
+        label: "+ Horário",
+        form: (
+          <ScheduleForm
+            id={null}
+            activityId={activity.id}
+            idPrefix="novo-horario"
+            status={null}
+            weekdays={WEEKDAYS}
+            teams={teams}
+            locations={locations}
+            initial={{
+              weekday: "",
+              start_time: "",
+              end_time: "",
+              team_id: "",
+              location_id: "",
+              notes: "",
+              valid_from: "",
+              valid_until: "",
+            }}
+          />
+        ),
+      }}
     >
-      {activity.schedules.length === 0 ? <p>Ainda não há horários.</p> : null}
-      <ul className="border-t border-ink/15">
+      {activity.schedules.length === 0 ? <p className="py-4">Ainda não há horários.</p> : null}
+      <ul>
         {activity.schedules.map((schedule) => {
           const label = `${weekdayLabel(schedule.weekday)}, ${schedule.startTime}–${schedule.endTime}`;
           return (
@@ -201,27 +246,6 @@ export function SchedulesSection({
           );
         })}
       </ul>
-      <AddBox label="Acrescentar horário">
-        <ScheduleForm
-          id={null}
-          activityId={activity.id}
-          idPrefix="novo-horario"
-          status={null}
-          weekdays={WEEKDAYS}
-          teams={teams}
-          locations={locations}
-          initial={{
-            weekday: "",
-            start_time: "",
-            end_time: "",
-            team_id: "",
-            location_id: "",
-            notes: "",
-            valid_from: "",
-            valid_until: "",
-          }}
-        />
-      </AddBox>
     </Section>
   );
 }
@@ -247,9 +271,25 @@ export function StaffSection({
           ? "Quem orienta a atividade. Só aparece no site quem autorizou."
           : "Só a Direção altera os responsáveis."
       }
+      add={
+        canEdit
+          ? {
+              label: "+ Responsável",
+              form: (
+                <StaffForm
+                  id={null}
+                  activityId={activity.id}
+                  idPrefix="novo-responsavel"
+                  people={available()}
+                  initial={{ person_id: "", role_label: "" }}
+                />
+              ),
+            }
+          : null
+      }
     >
-      {staff.length === 0 ? <p>Ainda não há responsáveis.</p> : null}
-      <MovableList ids={staff.map((row) => row.id)} className="border-t border-ink/15">
+      {staff.length === 0 ? <p className="py-4">Ainda não há responsáveis.</p> : null}
+      <MovableList ids={staff.map((row) => row.id)}>
         {staff.map((member) => {
           const summary = (
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -292,17 +332,6 @@ export function StaffSection({
           );
         })}
       </MovableList>
-      {canEdit ? (
-        <AddBox label="Acrescentar responsável">
-          <StaffForm
-            id={null}
-            activityId={activity.id}
-            idPrefix="novo-responsavel"
-            people={available()}
-            initial={{ person_id: "", role_label: "" }}
-          />
-        </AddBox>
-      ) : null}
     </Section>
   );
 }

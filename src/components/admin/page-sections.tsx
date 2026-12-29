@@ -42,8 +42,33 @@ export function PageSections({ activity }: { activity: ActivityEditable }) {
           ? "Escolha o que a página desta atividade mostra, e por que ordem. O primeiro separador é sempre «Sobre». Um separador vazio não aparece no site."
           : "Só a Direção altera os separadores."
       }
+      add={
+        canEdit
+          ? {
+              label: "+ Separador",
+              form: (
+                <SectionForm
+                  id={null}
+                  activityId={activity.id}
+                  idPrefix="novo-separador"
+                  kinds={kinds}
+                  initial={{
+                    kind: "",
+                    title: "",
+                    is_visible: "on",
+                    league_name: "",
+                    league_position: "",
+                    league_points: "",
+                    league_played: "",
+                    league_url: "",
+                  }}
+                />
+              ),
+            }
+          : null
+      }
     >
-      <MovableList ids={sections.map((row) => row.id)} className="border-t border-ink/15">
+      <MovableList ids={sections.map((row) => row.id)}>
         {sections.map((section) => {
           const summary = (
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -62,8 +87,8 @@ export function PageSections({ activity }: { activity: ActivityEditable }) {
           return (
             <li key={section.id}>
               {canEdit ? (
-                <InlineEditor summary={summary} name={section.id}>
-                  {isListKind(section.kind) ? (
+                <InlineEditor summary={summary}>
+                  {isListKind(section.kind) && section.kind !== "equipas" ? (
                     <Items section={section} kind={section.kind} />
                   ) : null}
                   <SectionForm
@@ -100,35 +125,53 @@ export function PageSections({ activity }: { activity: ActivityEditable }) {
           );
         })}
       </MovableList>
-      {canEdit ? (
-        <AddBox label="Acrescentar separador">
-          <SectionForm
-            id={null}
-            activityId={activity.id}
-            idPrefix="novo-separador"
-            kinds={kinds}
-            initial={{
-              kind: "",
-              title: "",
-              is_visible: "on",
-              league_name: "",
-              league_position: "",
-              league_points: "",
-              league_played: "",
-              league_url: "",
-            }}
-          />
-        </AddBox>
-      ) : null}
+    </Section>
+  );
+}
+
+/** Os jogadores do separador "Equipa", no mesmo sítio que os dados da equipa. */
+export function PlayersSection({ activity }: { activity: ActivityEditable }) {
+  const section = activity.sections.find((row) => row.kind === "equipas");
+  if (!activity.canEdit) return null;
+  if (!section)
+    return (
+      <p className="text-muted">
+        Para mostrar jogadores no site, acrescente o separador da equipa em «Página no site».
+      </p>
+    );
+  return (
+    <Section
+      id="jogadores"
+      title="Jogadores"
+      showTitle
+      intro={
+        section.isVisible
+          ? "Só aparece no site quem autorizou."
+          : "O separador da equipa está escondido no site: mostre-o em «Página no site»."
+      }
+      add={{ label: "+ Jogador", form: <NewItemForm section={section} kind="equipas" /> }}
+    >
+      <ItemRows section={section} kind="equipas" />
     </Section>
   );
 }
 
 function Items({ section, kind }: { section: PageSectionAdmin; kind: ListKind }) {
-  const { items } = section;
   return (
     <div className="mb-8 border-l-4 border-ink/15 pl-4">
-      {items.length === 0 ? <p>A lista ainda está vazia.</p> : null}
+      <ItemRows section={section} kind={kind} />
+      <AddBox label="Acrescentar à lista">
+        <NewItemForm section={section} kind={kind} />
+      </AddBox>
+    </div>
+  );
+}
+
+function ItemRows({ section, kind }: { section: PageSectionAdmin; kind: ListKind }) {
+  const { items } = section;
+  return (
+    <>
+      {items.length === 0 ? <p className="py-4">A lista ainda está vazia.</p> : null}
       <MovableList ids={items.map((row) => row.id)}>
         {items.map((item) => (
           <li key={item.id}>
@@ -181,24 +224,27 @@ function Items({ section, kind }: { section: PageSectionAdmin; kind: ListKind })
           </li>
         ))}
       </MovableList>
-      <AddBox label={kind === "equipas" ? "Acrescentar jogador" : "Acrescentar à lista"}>
-        <SectionItemForm
-          id={null}
-          sectionId={section.id}
-          kind={kind}
-          idPrefix={`novo-elemento-${section.id}`}
-          initial={{
-            title: "",
-            detail: "",
-            date_label: "",
-            rating: "",
-            is_next: "",
-            is_public: "",
-            photo_media_id: "",
-          }}
-          photo={null}
-        />
-      </AddBox>
-    </div>
+    </>
+  );
+}
+
+function NewItemForm({ section, kind }: { section: PageSectionAdmin; kind: ListKind }) {
+  return (
+    <SectionItemForm
+      id={null}
+      sectionId={section.id}
+      kind={kind}
+      idPrefix={`novo-elemento-${section.id}`}
+      initial={{
+        title: "",
+        detail: "",
+        date_label: "",
+        rating: "",
+        is_next: "",
+        is_public: "",
+        photo_media_id: "",
+      }}
+      photo={null}
+    />
   );
 }

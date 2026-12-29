@@ -1,11 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useId, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { EditorContext } from "@/components/admin/saving";
 import { useReady } from "@/components/admin/use-ready";
-
-const OPEN_EVENT = "ccdm:abrir-editor";
 
 /**
  * Uma linha de uma lista com "Editar", que abre o formulário no próprio
@@ -15,15 +13,15 @@ export function InlineEditor({
   summary,
   editLabel = "Editar",
   closeLabel = "Fechar",
-  name,
+  add = false,
   resetOnSave = false,
   children,
 }: {
   summary: ReactNode;
   editLabel?: string;
   closeLabel?: string;
-  /** Nome para um OpenEditorButton noutro ponto da página abrir esta caixa. */
-  name?: string;
+  /** "+ Horário": botão cheio, com o formulário numa caixa por baixo. */
+  add?: boolean;
   /**
    * Para acrescentar: depois de gravar, o formulário volta vazio. É logo ao
    * gravar, e não quando a lista nova chega, para não apagar o que já se
@@ -54,21 +52,9 @@ export function InlineEditor({
     window.scrollBy({ top: root.getBoundingClientRect().top - target, behavior: "instant" });
   }, []);
 
-  useEffect(() => {
-    if (!name) return;
-    const onOpen = (event: Event) => {
-      if ((event as CustomEvent<string>).detail !== name) return;
-      flushSync(() => setOpen(true));
-      rootRef.current?.scrollIntoView({ block: "start" });
-      toggleRef.current?.focus({ preventScroll: true });
-    };
-    window.addEventListener(OPEN_EVENT, onOpen);
-    return () => window.removeEventListener(OPEN_EVENT, onOpen);
-  }, [name]);
-
   return (
-    <div ref={rootRef} className="scroll-mt-6 border-b border-ink/15 py-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div ref={rootRef} className={`scroll-mt-20 ${add ? "mb-4" : "border-b border-ink/15 py-3"}`}>
+      <div className={`flex items-start justify-between gap-3 ${add ? "" : "flex-wrap"}`}>
         <div className="min-w-0 flex-1">{summary}</div>
         <button
           ref={toggleRef}
@@ -77,31 +63,24 @@ export function InlineEditor({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((value) => !value)}
-          className="min-h-11 px-3 font-medium underline underline-offset-4"
+          className={
+            add && !open
+              ? "min-h-11 shrink-0 bg-ink px-5 font-semibold text-white"
+              : "min-h-11 shrink-0 px-3 font-medium underline underline-offset-4"
+          }
         >
           {open ? closeLabel : editLabel}
         </button>
       </div>
-      <div id={panelId} hidden={!open} className="mt-3">
+      <div
+        id={panelId}
+        hidden={!open}
+        className={add ? "mt-3 border border-ink/15 bg-white p-4" : "mt-3"}
+      >
         <EditorContext key={resetOnSave ? saves : undefined} value={close}>
           {children}
         </EditorContext>
       </div>
     </div>
-  );
-}
-
-/** Abre a caixa com este nome, noutro ponto da mesma página, e vai até lá. */
-export function OpenEditorButton({ name, children }: { name: string; children: ReactNode }) {
-  const ready = useReady();
-  return (
-    <button
-      type="button"
-      disabled={!ready}
-      onClick={() => window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: name }))}
-      className="min-h-11 text-left font-semibold underline underline-offset-4"
-    >
-      {children}
-    </button>
   );
 }

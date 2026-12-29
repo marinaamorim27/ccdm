@@ -1,16 +1,11 @@
-import { PreviewLink } from "@/components/admin/preview-link";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { GalleryForm } from "@/components/admin/gallery-form";
 import { GalleryGrid } from "@/components/admin/gallery-grid";
 import { GalleryUploader } from "@/components/admin/gallery-uploader";
-import { StatusBadge } from "@/components/admin/status-badge";
 import { eventOptions } from "@/lib/admin/events/queries";
 import { isUuid } from "@/lib/admin/fields";
-import { deleteGallery } from "@/lib/admin/galleries/actions";
 import { getGalleryAdmin } from "@/lib/admin/galleries/queries";
 import { activityOptions } from "@/lib/admin/news/queries";
 import { requireStaff } from "@/lib/auth/session";
@@ -21,11 +16,8 @@ export const metadata: Metadata = { title: "Galeria", robots: { index: false, fo
 
 export default function EditGalleryPage(props: PageProps<"/admin/galerias/[id]">) {
   return (
-    <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 py-8 lg:px-8">
-      <Link href="/admin/galerias" className="underline underline-offset-4">
-        Voltar às galerias
-      </Link>
-      <Suspense fallback={<p className="mt-8 text-muted">A carregar…</p>}>
+    <main id="conteudo" tabIndex={-1} className="w-full">
+      <Suspense fallback={<p className="px-4 py-8 text-muted lg:px-8">A carregar…</p>}>
         <Editor params={props.params} searchParams={props.searchParams} />
       </Suspense>
     </main>
@@ -52,89 +44,46 @@ async function Editor({
   const count = gallery.items.length;
 
   return (
-    <>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl font-bold break-words">{gallery.values.title}</h1>
-        <StatusBadge status={gallery.display} />
-      </div>
-      <p className="mt-2">
-        {gallery.display === "publicado" ? (
-          <a
-            href={`/galeria/${gallery.slug}`}
-            target="_blank"
-            rel="noreferrer"
-            className="underline underline-offset-4"
-          >
-            Ver no site<span className="sr-only"> (abre num novo separador)</span>
-          </a>
-        ) : (
-          <PreviewLink kind="galeria" id={gallery.id} />
-        )}
-      </p>
-      {query.criada === "1" ? (
-        <p role="status" className="mt-4 border-l-4 border-ink bg-white px-4 py-3">
-          Galeria criada. Acrescente agora as fotografias.
-        </p>
-      ) : null}
-      <section aria-labelledby="dados" className="mt-6 max-w-3xl">
-        <h2 id="dados" className="sr-only">
-          Dados da galeria
-        </h2>
-        <GalleryForm
-          id={gallery.id}
-          initial={gallery.values}
-          display={gallery.display}
-          publishedLabel={publishedLabel}
-          activities={activities}
-          events={events}
-        />
-      </section>
-      <section aria-labelledby="acrescentar" className="mt-12 max-w-3xl">
-        <h2 id="acrescentar" className="text-2xl font-bold">
-          Acrescentar fotografias
-        </h2>
-        <div className="mt-4">
-          <GalleryUploader galleryId={gallery.id} />
-        </div>
-      </section>
-      <section aria-labelledby="fotografias" className="mt-12">
-        <h2 id="fotografias" className="text-2xl font-bold">
+    <GalleryForm
+      id={gallery.id}
+      initial={gallery.values}
+      display={gallery.display}
+      publishedLabel={publishedLabel}
+      activities={activities}
+      events={events}
+      notice={
+        query.criada === "1" ? (
+          <p role="status" className="border-l-4 border-ink bg-white px-4 py-3">
+            Galeria criada. Acrescente agora as fotografias.
+          </p>
+        ) : null
+      }
+      removeDetails={
+        gallery.canDelete ? (
+          <p>
+            {count === 0
+              ? "Esta galeria não tem fotografias."
+              : count === 1
+                ? "A fotografia continua na biblioteca."
+                : `As ${count} fotografias continuam na biblioteca.`}
+          </p>
+        ) : null
+      }
+    >
+      <section
+        aria-labelledby="fotografias"
+        className="flex flex-col gap-5 border border-ink/15 bg-white p-4"
+      >
+        <h2 id="fotografias" className="font-semibold">
           Fotografias
         </h2>
-        <div className="mt-4">
-          <GalleryGrid
-            galleryId={gallery.id}
-            items={gallery.items}
-            coverMediaId={gallery.coverMediaId}
-          />
-        </div>
+        <GalleryUploader galleryId={gallery.id} />
+        <GalleryGrid
+          galleryId={gallery.id}
+          items={gallery.items}
+          coverMediaId={gallery.coverMediaId}
+        />
       </section>
-      {gallery.canDelete ? (
-        <section aria-labelledby="eliminar" className="mt-12 border-t border-ink/15 pt-6">
-          <h2 id="eliminar" className="font-semibold">
-            Eliminar galeria
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            A galeria sai do site e do painel. As fotografias ficam na biblioteca.
-          </p>
-          <div className="mt-3">
-            <ConfirmDelete
-              title={gallery.values.title}
-              id={gallery.id}
-              action={deleteGallery}
-              details={
-                <p>
-                  {count === 0
-                    ? "Esta galeria não tem fotografias."
-                    : count === 1
-                      ? "A fotografia continua na biblioteca."
-                      : `As ${count} fotografias continuam na biblioteca.`}
-                </p>
-              }
-            />
-          </div>
-        </section>
-      ) : null}
-    </>
+    </GalleryForm>
   );
 }

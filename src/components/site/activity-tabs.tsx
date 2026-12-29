@@ -1,13 +1,9 @@
 "use client";
 
-import { useRef, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useHashTabs } from "@/components/use-hash-tabs";
 
 export type ActivityTab = { id: string; title: string; content: ReactNode };
-
-function subscribe(onChange: () => void) {
-  window.addEventListener("hashchange", onChange);
-  return () => window.removeEventListener("hashchange", onChange);
-}
 
 /**
  * Separadores da página de uma atividade. O separador aberto fica no endereço
@@ -15,36 +11,7 @@ function subscribe(onChange: () => void) {
  * sem JavaScript aparecem todos seguidos.
  */
 export function ActivityTabs({ label, tabs }: { label: string; tabs: ActivityTab[] }) {
-  const hash = useSyncExternalStore(
-    subscribe,
-    () => window.location.hash.slice(1),
-    () => "",
-  );
-  const listRef = useRef<HTMLDivElement>(null);
-  const active = Math.max(
-    0,
-    tabs.findIndex((tab) => tab.id === hash),
-  );
-
-  function open(index: number) {
-    // replaceState não avisa quem ouve "hashchange": avisa-se aqui.
-    window.history.replaceState(window.history.state, "", `#${tabs[index].id}`);
-    window.dispatchEvent(new Event("hashchange"));
-  }
-
-  function onKeyDown(event: KeyboardEvent) {
-    const last = tabs.length - 1;
-    const next = {
-      ArrowRight: active === last ? 0 : active + 1,
-      ArrowLeft: active === 0 ? last : active - 1,
-      Home: 0,
-      End: last,
-    }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    open(next);
-    listRef.current?.querySelectorAll<HTMLButtonElement>("[role=tab]")[next]?.focus();
-  }
+  const { active, open, onKeyDown, listRef } = useHashTabs(tabs.map((tab) => tab.id));
 
   return (
     <>

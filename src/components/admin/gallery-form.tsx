@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState, type ComponentProps } from "react";
+import { useActionState, useId, useState, type ComponentProps, type ReactNode } from "react";
 import { SelectField, SubmitButton, TextArea, TextField } from "@/components/admin/form-fields";
 import { FormMessages } from "@/components/admin/form-messages";
-import { PublishControls } from "@/components/admin/publish-controls";
+import { EditorCard, EditorFrame, PublicLink } from "@/components/admin/editor-frame";
+import { PreviewLink } from "@/components/admin/preview-link";
 import {
   createGallery,
+  deleteGallery,
   saveGallery,
   type GalleryFormState,
   type NewGalleryState,
@@ -73,6 +75,9 @@ function GalleryFormFields({
   publishedLabel,
   activities,
   events,
+  removeDetails,
+  notice,
+  children,
 }: {
   id: string;
   initial: GalleryValues;
@@ -80,67 +85,98 @@ function GalleryFormFields({
   publishedLabel: string | null;
   activities: Option[];
   events: Option[];
+  /** O que acontece às fotografias ao eliminar; `null` se a pessoa não a pode eliminar. */
+  removeDetails: ReactNode;
+  notice?: ReactNode;
+  /** As fotografias, que têm formulários próprios. */
+  children: ReactNode;
 }) {
   const [state, action, pending] = useActionState<GalleryFormState, FormData>(saveGallery, {
     status: "idle",
   });
   const [dirty, setDirty] = useState(false);
   const markDirty = () => setDirty(true);
+  const formId = useId();
   const values = state.status === "idle" ? initial : state.values;
   const errors = state.status === "error" ? state.fieldErrors : {};
 
   return (
-    <form action={action} onInput={markDirty} noValidate className="flex flex-col gap-6">
-      <input type="hidden" name="id" value={id} />
-      <FormMessages error={state.status === "error" ? state.message : null} />
-      <TextField
-        label="Título"
-        name="title"
-        required
-        maxLength={200}
-        defaultValue={values.title}
-        error={errors.title}
-      />
-      <TextField
-        label="Data"
-        name="taken_on"
-        type="date"
-        defaultValue={values.taken_on}
-        error={errors.taken_on}
-      />
-      <TextArea
-        label="Descrição"
-        name="description"
-        rows={3}
-        maxLength={1000}
-        defaultValue={values.description}
-        error={errors.description}
-      />
-      <div className="grid gap-6 sm:grid-cols-2">
-        <SelectField
-          label="Atividade"
-          name="activity_id"
-          defaultValue={values.activity_id}
-          options={[{ value: "", label: "Nenhuma" }, ...activities]}
-          error={errors.activity_id}
-        />
-        <SelectField
-          label="Evento"
-          name="event_id"
-          defaultValue={values.event_id}
-          options={[{ value: "", label: "Nenhum" }, ...events]}
-          error={errors.event_id}
-        />
-      </div>
-      <details
-        open={Boolean(errors.slug || errors.seo_title || errors.seo_description)}
-        className="border border-ink/15 bg-white px-4 py-3"
-      >
-        <summary className="min-h-11 cursor-pointer content-center font-medium">
-          Mais opções
-        </summary>
-        <div className="mt-3 flex flex-col gap-4">
+    <EditorFrame
+      detached={{ formId }}
+      action={action}
+      id={id}
+      back={{ href: "/admin/galerias", label: "Galerias" }}
+      heading={initial.title}
+      state={display}
+      view={
+        display === "publicado" ? (
+          <PublicLink href={`/galeria/${initial.slug}`} />
+        ) : (
+          <PreviewLink kind="galeria" id={id} />
+        )
+      }
+      notice={notice}
+      error={state.status === "error" ? state.message : null}
+      pending={pending}
+      dirty={dirty}
+      onDirty={markDirty}
+      scheduleError={errors.schedule_date}
+      scheduleDefault={{ date: values.schedule_date, time: values.schedule_time }}
+      publishedLabel={publishedLabel}
+      moreError={Boolean(errors.slug || errors.seo_title || errors.seo_description)}
+      moreSummary="Endereço, texto para pesquisa"
+      remove={
+        removeDetails
+          ? {
+              id,
+              title: initial.title,
+              note: "a galeria sai do site e do painel. As fotografias ficam na biblioteca.",
+              details: removeDetails,
+              action: deleteGallery,
+            }
+          : null
+      }
+      aside={
+        <EditorCard title="Sobre a galeria">
           <TextField
+            form={formId}
+            label="Data"
+            name="taken_on"
+            type="date"
+            defaultValue={values.taken_on}
+            error={errors.taken_on}
+          />
+          <TextArea
+            form={formId}
+            label="Descrição"
+            name="description"
+            rows={3}
+            maxLength={1000}
+            defaultValue={values.description}
+            error={errors.description}
+          />
+          <SelectField
+            form={formId}
+            label="Atividade"
+            name="activity_id"
+            defaultValue={values.activity_id}
+            options={[{ value: "", label: "Nenhuma" }, ...activities]}
+            error={errors.activity_id}
+          />
+          <SelectField
+            form={formId}
+            label="Evento"
+            name="event_id"
+            defaultValue={values.event_id}
+            options={[{ value: "", label: "Nenhum" }, ...events]}
+            error={errors.event_id}
+          />
+        </EditorCard>
+      }
+      more={
+        <>
+          <TextField
+            form={formId}
             label="Endereço"
             name="slug"
             maxLength={120}
@@ -156,6 +192,7 @@ function GalleryFormFields({
             }
           />
           <TextField
+            form={formId}
             label="Título para pesquisa"
             name="seo_title"
             maxLength={70}
@@ -164,6 +201,7 @@ function GalleryFormFields({
             hint="Aparece no Google. Se ficar vazio, usa o título."
           />
           <TextArea
+            form={formId}
             label="Descrição para pesquisa"
             name="seo_description"
             rows={2}
@@ -171,20 +209,19 @@ function GalleryFormFields({
             defaultValue={values.seo_description}
             error={errors.seo_description}
           />
-          {publishedLabel ? (
-            <p>
-              <span className="font-medium">Data de publicação:</span> {publishedLabel}
-            </p>
-          ) : null}
-        </div>
-      </details>
-      <PublishControls
-        state={display}
-        pending={pending}
-        dirty={dirty}
-        scheduleError={errors.schedule_date}
-        scheduleDefault={{ date: values.schedule_date, time: values.schedule_time }}
+        </>
+      }
+    >
+      <TextField
+        form={formId}
+        label="Título"
+        name="title"
+        required
+        maxLength={200}
+        defaultValue={values.title}
+        error={errors.title}
       />
-    </form>
+      {children}
+    </EditorFrame>
   );
 }

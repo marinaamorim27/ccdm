@@ -5,6 +5,7 @@ import { clickAndSave, captureAction, replayAction } from "./support/actions";
 import {
   createStaff,
   hasNoHorizontalScroll,
+  openMoreOptions,
   removeStaff,
   staffPage,
   type StaffUser,
@@ -137,8 +138,9 @@ test.describe("atividades", () => {
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     // Gravar (sem mexer na ordem) atualiza logo a lista do site.
     await page.goto(`/admin/atividades/${id}`);
+    await openMoreOptions(page);
     await page.getByLabel("Resumo").fill("Resumo de teste.");
-    await page.getByRole("button", { name: "Guardar alterações" }).first().click();
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
     await expect(page.locator("[data-aviso]")).toHaveText("Guardado com sucesso.");
     for (const path of ["/admin/atividades", "/atividades"]) {
       await page.goto(path);
@@ -179,6 +181,7 @@ test.describe("atividades", () => {
       .insert({ activity_id: activity.id, name: `Equipa ${tag}` });
     const { context, page } = await staffPage(browser, baseURL!, direcao!);
     await page.goto(`/admin/atividades/${activity.id}`);
+    await openMoreOptions(page);
     await page.getByRole("button", { name: "Eliminar" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText(

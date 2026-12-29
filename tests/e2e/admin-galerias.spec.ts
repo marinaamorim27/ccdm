@@ -6,6 +6,7 @@ import { clickAndSave, captureAction, replayAction } from "./support/actions";
 import {
   createStaff,
   hasNoHorizontalScroll,
+  openMoreOptions,
   removeStaff,
   staffPage,
   type StaffUser,
@@ -168,7 +169,8 @@ test.describe("galerias", () => {
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     await page.setViewportSize({ width: 360, height: 780 });
     await page.goto(`/admin/galerias/${id}`);
-    await expect(page.getByRole("button", { name: "Carregar fotografias" })).toBeDisabled();
+    await expect(page.getByText("Nenhuma fotografia escolhida.")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Carregar/ })).toHaveCount(0);
     await chooseFiles(page, [
       { name: "a.jpg", mimeType: "image/jpeg", buffer: await jpeg("#aa0000") },
       { name: "b.jpg", mimeType: "image/jpeg", buffer: await jpeg("#00aa00") },
@@ -258,7 +260,7 @@ test.describe("galerias", () => {
     const gallery = await seedGallery(title, editor!.id, true);
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     const [a, b] = await seedPhotos(page, gallery.id, 2);
-    await page.getByRole("button", { name: `Usar «${b!.alt}» como capa` }).click();
+    await page.getByRole("button", { name: `Usar como capa «${b!.alt}»` }).click();
     await expect(
       page
         .getByRole("listitem")
@@ -284,7 +286,7 @@ test.describe("galerias", () => {
     const gallery = await seedGallery(unique("Retirar"), editor!.id);
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     const [a, b] = await seedPhotos(page, gallery.id, 2);
-    await page.getByRole("button", { name: `Retirar «${a!.alt}» da galeria` }).click();
+    await page.getByRole("button", { name: `Retirar da galeria «${a!.alt}»` }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Retirar" }).click();
     const grid = page.getByRole("region", { name: "Fotografias", exact: true });
     await expect(grid.getByRole("img")).toHaveCount(1);
@@ -300,7 +302,7 @@ test.describe("galerias", () => {
     const gallery = await seedGallery(unique("Ultima"), editor!.id, true);
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     const [a] = await seedPhotos(page, gallery.id, 1);
-    await page.getByRole("button", { name: `Retirar «${a!.alt}» da galeria` }).click();
+    await page.getByRole("button", { name: `Retirar da galeria «${a!.alt}»` }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Retirar" }).click();
     await expect(
       page.getByText(
@@ -319,11 +321,11 @@ test.describe("galerias", () => {
     const gallery = await seedGallery(unique("Sem capa"), editor!.id);
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     const [a, b, c] = await seedPhotos(page, gallery.id, 3);
-    await page.getByRole("button", { name: `Usar «${a!.alt}» como capa` }).click();
-    await expect(page.getByRole("button", { name: `Usar «${a!.alt}» como capa` })).toHaveCount(0);
-    await page.getByRole("button", { name: `Retirar «${a!.alt}» da galeria` }).click();
+    await page.getByRole("button", { name: `Usar como capa «${a!.alt}»` }).click();
+    await expect(page.getByRole("button", { name: `Usar como capa «${a!.alt}»` })).toHaveCount(0);
+    await page.getByRole("button", { name: `Retirar da galeria «${a!.alt}»` }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Retirar" }).click();
-    await expect(page.getByRole("button", { name: `Retirar «${a!.alt}» da galeria` })).toHaveCount(
+    await expect(page.getByRole("button", { name: `Retirar da galeria «${a!.alt}»` })).toHaveCount(
       0,
     );
     expect(
@@ -390,6 +392,53 @@ test.describe("galerias", () => {
     await context.close();
   });
 
+  test("os dados ao lado das fotografias gravam-se, e a legenda a carregar não conta como alteração", async ({
+    browser,
+    baseURL,
+  }) => {
+    const title = unique("Dados");
+    const { id } = await seedGallery(title, editor!.id);
+    const { context, page } = await staffPage(browser, baseURL!, editor!);
+    await page.goto(`/admin/galerias/${id}`);
+    await page.getByLabel("Título", { exact: true }).fill(`${title} novo`);
+    await page.getByLabel("Data (opcional)").fill("2026-12-05");
+    await page.getByLabel("Descrição (opcional)").fill("Descrição nova.");
+    await openMoreOptions(page);
+    await page.getByLabel("Endereço").fill("Endereço inválido!");
+    await page.getByRole("button", { name: "Guardar rascunho" }).click();
+    await expect(page.getByLabel("Endereço")).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByLabel("Descrição (opcional)")).toHaveValue("Descrição nova.");
+    await page.getByLabel("Endereço").fill(`dados-${tag}`);
+    await page.getByRole("button", { name: "Guardar rascunho" }).click();
+    await expect(page).toHaveURL(/guardado=save/);
+    const { data } = await adminClient()
+      .from("galleries")
+      .select("title, taken_on, description, slug")
+      .eq("id", id)
+      .single();
+    expect(data).toEqual({
+      title: `${title} novo`,
+      taken_on: "2026-12-05",
+      description: "Descrição nova.",
+      slug: `dados-${tag}`,
+    });
+
+    // Sair com uma legenda escrita, mas sem mexer nos dados, não pede confirmação.
+    let warned = false;
+    page.on("dialog", (dialog) => {
+      warned = true;
+      void dialog.accept();
+    });
+    await page.goto(`/admin/galerias/${id}`);
+    await chooseFiles(page, [
+      { name: "a.jpg", mimeType: "image/jpeg", buffer: await jpeg("#aa0000") },
+    ]);
+    await page.getByLabel("Legenda para estas fotografias").fill("Só a legenda");
+    await page.goto("/admin/galerias");
+    expect(warned).toBe(false);
+    await context.close();
+  });
+
   test("eliminar uma galeria sem fotografias diz que não tem fotografias", async ({
     browser,
     baseURL,
@@ -397,6 +446,7 @@ test.describe("galerias", () => {
     const { id } = await seedGallery(unique("Vazia"), editor!.id);
     const { context, page } = await staffPage(browser, baseURL!, editor!);
     await page.goto(`/admin/galerias/${id}`);
+    await openMoreOptions(page);
     await page.getByRole("button", { name: "Eliminar" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("Esta galeria não tem fotografias.")).toBeVisible();
@@ -413,6 +463,7 @@ test.describe("galerias", () => {
 
     const direcaoSession = await staffPage(browser, baseURL!, direcao!);
     await direcaoSession.page.goto(`/admin/galerias/${decoy}`);
+    await openMoreOptions(direcaoSession.page);
     await direcaoSession.page.getByRole("button", { name: "Eliminar" }).click();
     const captured = await captureAction(
       direcaoSession.page,

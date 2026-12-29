@@ -53,9 +53,9 @@ export const SECTION_SOURCE: Record<SectionKind, string> = {
   resultados: "Vem de Resultados, no menu do painel.",
   agenda: "Vem de Eventos: mostra os que têm esta atividade escolhida.",
   noticias: "Vem de Notícias: mostra as que têm esta atividade escolhida.",
-  equipas: "Os jogadores escrevem-se aqui. Só aparece no site quem autorizou.",
-  responsaveis: "Vem dos Responsáveis, mais abaixo nesta página.",
-  horarios: "Vem dos Horários, mais abaixo nesta página.",
+  equipas: "Vem de «Equipa e jogadores», no topo desta página.",
+  responsaveis: "Vem de «Responsáveis», no topo desta página.",
+  horarios: "Vem de «Horários», no topo desta página.",
 };
 
 /** Nota de 0 a 10 em português: "8", "7,5". */
