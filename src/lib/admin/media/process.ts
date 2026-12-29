@@ -1,6 +1,7 @@
 import sharp from "sharp";
 
 import { MAX_UPLOAD_BYTES } from "@/lib/admin/media/file-check";
+import { withoutStrayEdges } from "@/lib/admin/media/stray-edge";
 
 export { MAX_UPLOAD_BYTES };
 export const MAX_EDGE = 2000;
@@ -18,7 +19,8 @@ const NOT_AN_IMAGE = "Este ficheiro não é uma imagem JPEG, PNG, WebP ou AVIF."
 
 /**
  * Prepara uma fotografia para guardar: confirma o tipo real pelo conteúdo,
- * roda conforme a orientação da câmara, reduz e regrava em WebP. O sharp não
+ * roda conforme a orientação da câmara, reduz, corta uma tira branca que tenha
+ * ficado numa margem e regrava em WebP. O sharp não
  * copia metadados (EXIF, GPS, perfis) a não ser que se peça, e não se pede.
  */
 export async function processImage(
@@ -35,11 +37,16 @@ export async function processImage(
   if (!format || !ACCEPTED_FORMATS.has(format)) throw new MediaError(NOT_AN_IMAGE);
 
   try {
-    const { data, info } = await sharp(input, { failOn: "error" })
+    const raw = await sharp(input, { failOn: "error" })
       .rotate()
       .resize({ width: MAX_EDGE, height: MAX_EDGE, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 82 })
+      .raw()
       .toBuffer({ resolveWithObject: true });
+    const { width, height, channels } = raw.info;
+    const clean = sharp(raw.data, { raw: { width, height, channels } });
+    const keep = withoutStrayEdges({ data: raw.data, width, height, channels });
+    if (keep) clean.extract(keep);
+    const { data, info } = await clean.webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
     return { data, width: info.width, height: info.height };
   } catch {
     throw new MediaError("Não foi possível ler esta fotografia. Experimente outra.");
