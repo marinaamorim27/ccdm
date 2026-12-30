@@ -1,0 +1,169 @@
+@import "tailwindcss";
+
+/*
+ * Sistema de design do CCDM.
+ * Cores: as do emblema (vermelho e preto, também as do equipamento oficial)
+ * e a pedra clara das fotografias. O contraste de cada par de texto é
+ * verificado em tests/unit/contrast.test.ts.
+ */
+@theme {
+  --color-ink: #202020; /* preto do emblema */
+  --color-paper: #ece6da; /* pedra clara */
+  --color-paper-deep: #ddd4c4; /* areia: também a cor dos títulos sobre fundo escuro */
+  --color-muted: #57514a;
+  --color-rule: #b9ad9a;
+  --color-accent: #9e2a2b; /* vermelho do clube, mais escuro do que o do emblema (#d82024): fundos e filetes */
+  --color-accent-ink: #8f2224; /* vermelho para texto sobre fundo claro */
+  --color-accent-on-night: #c94f50; /* o mesmo vermelho aclarado, para texto grande e grafismo sobre o preto (3,6:1) */
+  --color-night: #202020; /* fundo da proposta "Cartaz": o mesmo preto do emblema */
+  --color-on-night: #f4efe6;
+  --color-on-night-muted: #b7afa4;
+
+  --color-snow-button: #7d766c; /* símbolo solto, visível sobre o fundo claro e sobre o preto (3:1) */
+
+  --font-sans: var(--fonte-cartaz-texto), ui-sans-serif, system-ui, sans-serif;
+  --font-cartaz: var(--fonte-cartaz), "Arial Narrow", sans-serif;
+  --font-cartaz-texto: var(--fonte-cartaz-texto), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  color: var(--color-ink);
+  background: var(--color-paper);
+}
+
+/* O cabeçalho do site fica fixo no topo: os saltos dentro da página e o foco do
+   teclado param abaixo dele, em vez de ficarem tapados. */
+html:has([data-cabecalho-fixo]) {
+  scroll-padding-top: 7.5rem;
+}
+
+/* No painel, a barra do topo; no computador junta-se a barra de edição e, nas
+   atividades, os separadores. */
+html:has([data-painel]) {
+  scroll-padding-top: 3.5rem;
+}
+@media (min-width: 64rem) {
+  html:has([data-abas-painel]) {
+    scroll-padding-top: 6.5rem;
+  }
+}
+
+/* Contorno do foco visível em cada fundo do site: conta o fundo mais próximo. */
+.bg-night {
+  --foco: var(--color-accent-on-night);
+}
+.bg-on-night {
+  --foco: var(--color-accent);
+}
+section.bg-accent {
+  --foco: white;
+}
+
+:focus-visible {
+  outline: 3px solid var(--foco, var(--color-accent));
+  outline-offset: 3px;
+}
+
+/* O conteúdo principal recebe o foco só como ponto de partida de «Saltar para
+   o conteúdo» (tabindex="-1"): não leva contorno à volta da página inteira. */
+main[tabindex="-1"]:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* O botão da neve fica fixo no canto: o foco do teclado não para por baixo dele. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-botao-neve]) {
+    scroll-padding-bottom: 4.5rem;
+  }
+}
+
+/* Flocos de neve da época de Natal (src/components/site/snow.tsx). O contorno
+   escuro, muito leve, deixa-os ver-se também sobre a pedra clara. */
+.floco {
+  position: absolute;
+  top: -2rem;
+  aspect-ratio: 1;
+  opacity: 0.85;
+  animation: nevar linear infinite;
+}
+.floco svg {
+  filter: drop-shadow(0 0 1px rgb(32 32 32 / 0.6));
+}
+.floco-miudo {
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 3px rgb(32 32 32 / 0.45);
+}
+@keyframes nevar {
+  to {
+    transform: translate(var(--deriva), calc(100vh + 4rem)) rotate(180deg);
+  }
+}
+
+/* Texto formatado escrito no painel (src/lib/richtext/render.tsx). */
+.texto {
+  max-width: 68ch;
+  font-size: 1.125rem;
+  line-height: 1.7;
+}
+.texto > * + * {
+  margin-top: 1em;
+}
+.texto h2,
+.texto h3,
+.texto h4 {
+  margin-top: 1.6em;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.texto h2 {
+  font-size: 1.6rem;
+}
+.texto h3 {
+  font-size: 1.3rem;
+}
+.texto h4 {
+  font-size: 1.125rem;
+}
+.texto ul,
+.texto ol {
+  padding-left: 1.4em;
+}
+.texto ul {
+  list-style: square;
+}
+.texto ol {
+  list-style: decimal;
+}
+.texto li + li {
+  margin-top: 0.35em;
+}
+.texto li::marker {
+  color: var(--color-accent-ink);
+}
+.texto blockquote {
+  border-left: 4px solid var(--color-accent);
+  padding-left: 1em;
+  font-style: italic;
+}
+.texto a {
+  color: var(--color-accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* No editor do painel o texto ocupa a largura do campo. */
+.texto-editor {
+  max-width: none;
+}
