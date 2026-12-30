@@ -9,7 +9,7 @@ import {
   PlayersSection,
   sectionPanelId,
 } from "@/components/admin/page-sections";
-import { hasOwnTab, isRepeatable } from "@/lib/activities/sections";
+import { hasOwnTab, isRepeatable, type SectionKind } from "@/lib/activities/sections";
 import { getActivityAdmin } from "@/lib/admin/activities/queries";
 import { locationOptions } from "@/lib/admin/events/queries";
 import { isUuid } from "@/lib/admin/fields";
@@ -51,30 +51,44 @@ async function Editor({ params }: Pick<PageProps<"/admin/atividades/[id]">, "par
     ? `${formatNewsDate(activity.publishedAt)}, ${isoToLisbonInput(activity.publishedAt).time}`
     : null;
   const { counts } = activity;
+  const has = (kind: SectionKind) => activity.sections.some((section) => section.kind === kind);
 
   return (
     <ActivityForm
       panels={[
-        {
-          id: "equipa",
-          title: "Equipa e jogadores",
-          content: (
-            <div className="flex flex-col gap-10">
-              <TeamsSection activity={activity} />
-              <PlayersSection activity={activity} />
-            </div>
-          ),
-        },
-        {
-          id: "horarios",
-          title: `Horários (${counts.schedules})`,
-          content: <SchedulesSection activity={activity} locations={locations} />,
-        },
-        {
-          id: "responsaveis",
-          title: `Responsáveis (${counts.staff})`,
-          content: <StaffSection activity={activity} people={people} />,
-        },
+        // Cada um destes separadores existe enquanto a página dele existir em "Página no site".
+        ...(has("equipas")
+          ? [
+              {
+                id: "equipa",
+                title: "Equipa e jogadores",
+                content: (
+                  <div className="flex flex-col gap-10">
+                    <TeamsSection activity={activity} />
+                    <PlayersSection activity={activity} />
+                  </div>
+                ),
+              },
+            ]
+          : []),
+        ...(has("horarios")
+          ? [
+              {
+                id: "horarios",
+                title: `Horários (${counts.schedules})`,
+                content: <SchedulesSection activity={activity} locations={locations} />,
+              },
+            ]
+          : []),
+        ...(has("responsaveis")
+          ? [
+              {
+                id: "responsaveis",
+                title: `Responsáveis (${counts.staff})`,
+                content: <StaffSection activity={activity} people={people} />,
+              },
+            ]
+          : []),
         // Só a Direção mexe nestas secções; o editor vê a lista em "Página no site".
         ...(activity.canEdit ? activity.sections : []).flatMap((section) =>
           hasOwnTab(section.kind)
@@ -94,7 +108,15 @@ async function Editor({ params }: Pick<PageProps<"/admin/atividades/[id]">, "par
         {
           id: "pagina",
           title: "Página no site",
-          content: <PageSections activity={activity} />,
+          content: (
+            <div className="flex flex-col gap-10">
+              <PageSections activity={activity} />
+              {/* Os resultados usam a equipa: sem o separador dela, os dados ficam aqui. */}
+              {!has("equipas") && activity.teams.length > 0 ? (
+                <TeamsSection activity={activity} />
+              ) : null}
+            </div>
+          ),
         },
       ]}
       removeDetails={

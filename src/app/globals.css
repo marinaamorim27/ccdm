@@ -19,6 +19,8 @@
   --color-on-night: #f4efe6;
   --color-on-night-muted: #b7afa4;
 
+  --color-snow-button: #7d766c; /* símbolo solto, visível sobre o fundo claro e sobre o preto (3:1) */
+
   --font-sans: var(--fonte-cartaz-texto), ui-sans-serif, system-ui, sans-serif;
   --font-cartaz: var(--fonte-cartaz), "Arial Narrow", sans-serif;
   --font-cartaz-texto: var(--fonte-cartaz-texto), ui-sans-serif, system-ui, sans-serif;

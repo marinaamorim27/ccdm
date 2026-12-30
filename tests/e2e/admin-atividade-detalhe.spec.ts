@@ -254,6 +254,50 @@ test.describe("página da atividade", () => {
     await context.close();
   });
 
+  test("ao eliminar uma página da atividade, o separador dela sai do painel e volta com o conteúdo", async ({
+    browser,
+    baseURL,
+  }) => {
+    const activity = await seedActivity();
+    await seedPublishedSchedule(activity.id);
+    const { error } = await adminClient()
+      .from("teams")
+      .insert({ activity_id: activity.id, name: `Seniores ${tag}` });
+    if (error) throw error;
+    const { context, page } = await staffPage(browser, baseURL!, direcao!);
+    await page.goto(`/admin/atividades/${activity.id}`);
+    const region = await openPart(page, "Separadores da página");
+    await expect(section(page, "Dados da equipa")).toHaveCount(0);
+    const remove = async (title: string, tab: RegExp) => {
+      const row = region
+        .getByRole("listitem")
+        .filter({ has: page.getByRole("button", { name: `Subir «${title}»` }) });
+      await row.getByRole("button", { name: "Editar" }).click();
+      await row.getByRole("button", { name: "Eliminar", exact: true }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Eliminar" }).click();
+      await expect(page.getByRole("tab", { name: tab })).toHaveCount(0);
+    };
+    await remove("Horários", /^Horários/);
+    await remove("Responsáveis", /^Responsáveis/);
+    await remove("Equipa", /^Equipa e jogadores/);
+    await expect(page.getByRole("tab")).toHaveText(["Informação", "Página no site"]);
+    // A equipa que os resultados usam continua a poder ser alterada.
+    await expect(
+      section(page, "Dados da equipa").getByText(`Seniores ${tag}`, { exact: true }),
+    ).toBeVisible();
+
+    await region.getByRole("button", { name: "+ Separador" }).click();
+    await region.getByLabel("O que mostrar").selectOption({ label: "Horários" });
+    await region.getByLabel("Nome do separador").first().fill("Horários");
+    await region.getByRole("button", { name: "Acrescentar separador" }).click();
+    await expect(page.getByRole("tab", { name: "Horários (1)" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(section(page, "Horários").getByRole("listitem")).toHaveCount(1);
+    await context.close();
+  });
+
   test("a direção escreve o lugar na classificação e ele aparece no site", async ({
     browser,
     baseURL,

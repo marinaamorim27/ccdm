@@ -41,25 +41,27 @@ function Crystal() {
   );
 }
 
-/** Símbolo do botão: um cristal, com o sinal de proibido por cima quando serve para parar. */
+/** Símbolo do botão: um cristal, com um corte por cima quando serve para parar. */
 function SnowIcon({ stop }: { stop: boolean }) {
   return (
     <svg
-      viewBox="-16 -16 32 32"
+      viewBox="-12 -12 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.6"
+      strokeWidth="1.8"
       strokeLinecap="round"
       aria-hidden="true"
-      className="size-8"
+      className="size-5"
     >
-      <CrystalPaths />
-      {stop ? (
-        <g className="stroke-accent-on-night" strokeWidth="2.6">
-          <circle r="14" />
-          <path d="M-9.9 -9.9L9.9 9.9" />
-        </g>
-      ) : null}
+      {/* À volta do corte, o cristal é apagado, para os dois se distinguirem. */}
+      <mask id="corte-da-neve" maskUnits="userSpaceOnUse" x="-12" y="-12" width="24" height="24">
+        <path d="M-12 -12H12V12H-12Z" fill="white" stroke="none" />
+        <path d="M-10 -10L10 10" stroke="black" strokeWidth="6" />
+      </mask>
+      <g mask={stop ? "url(#corte-da-neve)" : undefined}>
+        <CrystalPaths />
+      </g>
+      {stop ? <path d="M-10 -10L10 10" strokeWidth="2" /> : null}
     </svg>
   );
 }
@@ -89,7 +91,7 @@ export function Snow() {
         data-botao-neve
         aria-label={label}
         title={label}
-        className="fixed right-4 bottom-4 z-30 border border-on-night-muted bg-night p-1.5 text-on-night hover:border-on-night motion-reduce:hidden print:hidden"
+        className="fixed right-2 bottom-2 z-30 p-2 text-snow-button transition-transform hover:scale-125 motion-reduce:hidden print:hidden"
       >
         <SnowIcon stop={!stopped} />
       </button>

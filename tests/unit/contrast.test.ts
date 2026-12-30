@@ -52,4 +52,9 @@ describe("contraste dos tokens de cor", () => {
   it("vermelho sobre o fundo escuro ≥ 3:1 (texto grande e grafismo)", () => {
     expect(ratio(color("accent-on-night"), color("night"))).toBeGreaterThanOrEqual(3);
   });
+
+  it("símbolo da neve ≥ 3:1 sobre o fundo escuro e o claro", () => {
+    for (const background of ["night", "on-night"])
+      expect(ratio(color("snow-button"), color(background))).toBeGreaterThanOrEqual(3);
+  });
 });

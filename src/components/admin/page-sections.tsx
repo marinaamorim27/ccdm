@@ -16,6 +16,7 @@ import {
   SECTION_SOURCE,
   type ListKind,
   type OwnKind,
+  type SectionKind,
 } from "@/lib/activities/sections";
 import type { ActivityEditable, PageSectionAdmin } from "@/lib/admin/activities/queries";
 import {
@@ -123,6 +124,15 @@ export function sectionPanelId(section: PageSectionAdmin): string {
   return `separador-${section.id}`;
 }
 
+function deleteDetails(kind: SectionKind): string {
+  if (kind === "equipas")
+    return "A lista de jogadores também é apagada. O separador sai do site e do painel; os dados da equipa ficam guardados.";
+  if (isListKind(kind)) return "Tudo o que está nesta lista também é apagado.";
+  if (kind === "horarios" || kind === "responsaveis")
+    return "O separador sai do site e do painel. O conteúdo fica guardado e volta se acrescentar o separador outra vez.";
+  return "Só o separador sai da página. O conteúdo continua no painel.";
+}
+
 /** Nome, visibilidade e eliminação de um separador (e o lugar, na classificação). */
 function SectionSettings({
   section,
@@ -150,13 +160,7 @@ function SectionSettings({
           title={section.title}
           id={section.id}
           action={deleteSection}
-          details={
-            isListKind(section.kind) ? (
-              <p>Tudo o que está nesta lista também é apagado.</p>
-            ) : (
-              <p>Só o separador sai da página. O conteúdo continua no painel.</p>
-            )
-          }
+          details={<p>{deleteDetails(section.kind)}</p>}
         />
       </div>
     </>
@@ -220,13 +224,7 @@ export function OwnSection({
 /** Os jogadores do separador "Equipa", no mesmo sítio que os dados da equipa. */
 export function PlayersSection({ activity }: { activity: ActivityEditable }) {
   const section = activity.sections.find((row) => row.kind === "equipas");
-  if (!activity.canEdit) return null;
-  if (!section)
-    return (
-      <p className="text-muted">
-        Para mostrar jogadores no site, acrescente o separador da equipa em «Página no site».
-      </p>
-    );
+  if (!activity.canEdit || !section) return null;
   return (
     <Section
       id="jogadores"
