@@ -79,14 +79,10 @@ main[tabindex="-1"]:focus {
   }
 }
 
-/* O botão da neve fica fixo no canto: no fim da página, o rodapé deixa-lhe
-   espaço, e o foco do teclado não para por baixo dele. */
+/* O botão da neve fica fixo no canto: o foco do teclado não para por baixo dele. */
 @media (prefers-reduced-motion: no-preference) {
   html:has([data-botao-neve]) {
     scroll-padding-bottom: 4.5rem;
-  }
-  html:has([data-botao-neve]) footer {
-    padding-bottom: 4rem;
   }
 }
 

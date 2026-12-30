@@ -12,7 +12,7 @@ test("neva no site de 1 de dezembro ao Dia de Reis, e pode parar-se", async ({ p
   await expect(stop).toBeInViewport({ ratio: 1 });
   const privacy = page.getByRole("contentinfo").getByRole("link", { name: "Privacidade" });
   const [link, button] = [await privacy.boundingBox(), await stop.boundingBox()];
-  expect(link!.y + link!.height).toBeLessThanOrEqual(button!.y);
+  expect(link!.x + link!.width).toBeLessThan(button!.x);
   await stop.click();
   await expect(snow).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Mostrar a neve" })).toBeVisible();

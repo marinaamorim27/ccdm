@@ -27,12 +27,39 @@ const flakes = Array.from({ length: FLAKES }, (_, index) => {
 });
 
 /** Cristal de seis braços, cada um com dois ramos. */
+function CrystalPaths() {
+  return [0, 60, 120, 180, 240, 300].map((angle) => (
+    <path key={angle} transform={`rotate(${angle})`} d="M0 0V-10.5M0 -6.5L-3 -9M0 -6.5L3 -9" />
+  ));
+}
+
 function Crystal() {
   return (
     <svg viewBox="-12 -12 24 24" fill="none" stroke="white" strokeWidth="1.6" strokeLinecap="round">
-      {[0, 60, 120, 180, 240, 300].map((angle) => (
-        <path key={angle} transform={`rotate(${angle})`} d="M0 0V-10.5M0 -6.5L-3 -9M0 -6.5L3 -9" />
-      ))}
+      <CrystalPaths />
+    </svg>
+  );
+}
+
+/** Símbolo do botão: um cristal, com o sinal de proibido por cima quando serve para parar. */
+function SnowIcon({ stop }: { stop: boolean }) {
+  return (
+    <svg
+      viewBox="-16 -16 32 32"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      aria-hidden="true"
+      className="size-8"
+    >
+      <CrystalPaths />
+      {stop ? (
+        <g className="stroke-accent-on-night" strokeWidth="2.6">
+          <circle r="14" />
+          <path d="M-9.9 -9.9L9.9 9.9" />
+        </g>
+      ) : null}
     </svg>
   );
 }
@@ -43,7 +70,7 @@ const subscribe = () => () => {};
  * Neve no site durante a época de Natal. A data é a de quem visita, por isso só
  * se decide no browser: as páginas ficam guardadas em cache. Quem pede menos
  * movimento no sistema não a vê, e os outros podem pará-la no botão, sempre à
- * vista no canto inferior esquerdo.
+ * vista no canto inferior direito.
  */
 export function Snow() {
   const season = useSyncExternalStore(
@@ -53,15 +80,18 @@ export function Snow() {
   );
   const [stopped, setStopped] = useState(false);
   if (!season) return null;
+  const label = stopped ? "Mostrar a neve" : "Parar a neve";
   return (
     <>
       <button
         type="button"
         onClick={() => setStopped((value) => !value)}
         data-botao-neve
-        className="fixed bottom-4 left-4 z-30 border border-on-night-muted bg-night px-3 py-2 text-sm font-semibold text-on-night hover:bg-on-night hover:text-ink motion-reduce:hidden print:hidden"
+        aria-label={label}
+        title={label}
+        className="fixed right-4 bottom-4 z-30 border border-on-night-muted bg-night p-1.5 text-on-night hover:border-on-night motion-reduce:hidden print:hidden"
       >
-        {stopped ? "Mostrar a neve" : "Parar a neve"}
+        <SnowIcon stop={!stopped} />
       </button>
       {stopped ? null : (
         <div
